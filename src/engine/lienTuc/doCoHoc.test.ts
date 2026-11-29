@@ -140,6 +140,21 @@ describe('phép đo CÓ MẪU THẬT — chống rỗng (T742, AC-45.6)', () => 
     expect(KQ.soMau['AC-38.3(ii)']).toBeGreaterThan(1000)
   })
 
+  /*
+    📌 **MỘT, và một là con số CẤU TRÚC — không phải một phép đo may mắn.**
+
+    `doCoHoc` so thời tiết / tốc độ gió / hướng gió của tệp với
+    `dieuKienTuMaTran(ma)`: **một** mệnh đề cho cả trận. Nên mẫu của AC-38.9 là
+    **số trận**, không phải số mốc — đo lại 2026-11-29: **1** trên mã[0] và
+    **10** trên 10 mã `MA_TRAN_CO_DINH`, đúng một mẫu mỗi trận, không hơn.
+
+    Đó cũng là **lý do nó KHÔNG nằm trong `VE_NO_CO_HOC`**: một tỉ lệ `0/1`
+    không nói được gì về hồi quy, và đặt nó cạnh `88/1.508.250` trong cùng một
+    bảng là mời đúng phép trộn cỡ mẫu mà D169 cấm.
+
+    Vì mẫu là số trận, `toBe(1)` ở đây là một đẳng thức **suy ra được** — nếu nó
+    đỏ thì thứ đổi là `KQ` đã đo mấy trận, không phải món nợ.
+  */
   it('AC-38.9 đúng MỘT mẫu — nó là mệnh đề của trận, không của mốc', () => {
     expect(KQ.soMau['AC-38.9']).toBe(1)
   })
@@ -244,6 +259,15 @@ describe('phép đo CÓ MẪU THẬT — chống rỗng (T742, AC-45.6)', () => 
       Nên phép chống rỗng ở đây hôm nay **yếu hơn hôm qua** — nó vẫn chứng minh
       vế ấy có người đo, nhưng không còn chứng minh được bao nhiêu. Ghi thành
       món nợ có tên ở `T814` của `tasks.md` chứ không lặng lẽ đổi số.
+
+      📌 **Và 21 là con số của MÃ[0], không của mô hình** — đo lại 2026-11-29
+      trên cả 10 mã: tổng **268** mẫu, còn mã `M4T7K1XQ9B` (mã thứ bảy) cho
+      **0**. Nên phép chống rỗng của điều kiện RA số 3 đặt trên **TỔNG** 10 mã
+      (`NEN_10_MA` ở cuối file), không trên từng mã: một vòng lặp đòi *"mỗi vế
+      có mẫu ở mỗi mã"* sẽ đỏ vì **chọn mã**, không vì hồi quy — và nó sẽ đỏ
+      ngay hôm nay, trước khi ai kịp sửa một dòng mô hình nào.
+      📌 `2577` của vế "ngang" thì ngược lại: trên 10 mã nó cộng thành **22.713**,
+      tức ~2.271 mỗi mã. Vế ấy dày đều, nên nó không có vấn đề cỡ mẫu nào.
     */
     expect(KQ.soMau['AC-38.4(lùi)']).toBe(21)
     expect(KQ.soMau['AC-38.4(ngang)']).toBe(2577)
@@ -258,6 +282,36 @@ describe('NĂM VẾ ĐẠT trên chính tệp (T742, AC-45.6)', () => {
     toàn pha bóng rời chân nên không còn khung nào. 1.072 mẫu → 0.
     📌 Mất 1.072 mẫu ấy là mất 1.072 lần tệp nói người sở hữu chuỗi "đang dẫn
     bóng" **trong lúc cú sút của chính anh ta đang bay**. Xem `VE_CHUA_CO_MAU`.
+  */
+  /*
+    ⚠️⚠️ **NGOẠI LỆ CÓ TÊN của T857: hai dòng `toBe(0)` dưới đây được GIỮ.**
+
+    T857 gỡ mọi `toBe` ghim một **số đếm vi phạm** tuyệt đối, và `toBe(0)` đúng
+    là một số đếm — nên đây là một **lệch có tên** so với điều kiện xong của
+    T857, khai ra chứ không để nó lặng lẽ trượt qua.
+
+    Lý lẽ: `toBe(0)` và `tỉ lệ ≤ 0` là **cùng một mệnh đề**. Một số đếm **bằng
+    không** không có vấn đề cỡ mẫu nào — **không là không ở mọi mẫu số**. Điều mà
+    **D169** cấm là **trộn hai cỡ mẫu trong MỘT phép so**, và `toBe(0)` không
+    trộn gì cả. Đổi nó sang `toBeLessThanOrEqual(0)` là viết dài hơn để nói đúng
+    một điều, và đánh đổi bằng một thông báo lỗi tệ hơn.
+
+    **DANH SÁCH TRẮNG TƯỜNG MINH — ĐÚNG BỐN VẾ.** Cổng `grep` của T857 liệt đúng
+    bốn tên này, không ba:
+      • `AC-38.4(lùi)`  — vòng lặp ngay dưới
+      • `AC-38.9`       — vòng lặp ngay dưới
+      • `AC-38.10(c)`   — vòng lặp ngay dưới **và** `it` liền sau (`:281`)
+      • `AC-38.10(d)`   — vòng lặp ngay dưới
+
+    🐞 **BỐN, không ba — và chỗ sai của bản thiết kế trước nằm đúng ở đây.**
+    `AC-38.4(lùi)` nằm trong vòng lặp này **và** là một trong 11 vế nợ của
+    `VE_NO_CO_HOC`: nó là vế **duy nhất** có số đếm vi phạm ghim ở khối "ĐẠT"
+    chứ không ở khối "MÓN NỢ". Một danh sách trắng ba tên bỏ sót nó, và cổng
+    `grep` sẽ đỏ với một dòng không ai giải thích được.
+
+    📌 Và `toBe(0)` ở đây **không** là một cổng rỗng: dòng `expect(KQ.soMau[ve],
+    ve).toBeGreaterThan(0)` ngay sau nó chứng minh từng vế có mẫu thật. "Đạt" ở
+    khối này luôn là *"đã đo và bằng không"*, không bao giờ là *"không ai đo"*.
   */
   it('và mỗi vế đạt đều có mẫu — không vế nào đạt bằng cách không đo', () => {
     for (const ve of [
@@ -332,32 +386,39 @@ describe('MÓN NỢ đo được hôm nay — phép đo này KHÔNG xanh (T742)'
     */
     expect(TEP.moc.hang.length).toBe(5980)
     expect(TEP.tinh_huong.length).toBe(16)
-    expect(KQ.viPham.length).toBe(450)
+    console.log(
+      `\nMÓN NỢ mã[0] — tổng ${KQ.viPham.length} (nền ${TONG_NO_MOT_MA})\n` +
+        bangNo(NEN_MOT_MA, Object.fromEntries(DEM), KQ.soMau),
+    )
+    expect(
+      KQ.viPham.length,
+      `tổng vi phạm mã[0] — nền ${TONG_NO_MOT_MA}`,
+    ).toBeLessThanOrEqual(TONG_NO_MOT_MA)
   })
 
   it('AC-38.1 và AC-38.2: vỡ khi đo trên DỊCH CHUYỂN, dù vận tốc đúng trần', () => {
-    expect(DEM.get('AC-38.1(i)')).toBe(8)
-    expect(DEM.get('AC-38.1(ii)')).toBe(1)
-    expect(DEM.get('AC-38.2(tăng)')).toBe(2)
-    expect(DEM.get('AC-38.2(giảm)') ?? 0).toBe(0)
+    khongTangMotMa('AC-38.1(i)')
+    khongTangMotMa('AC-38.1(ii)')
+    khongTangMotMa('AC-38.2(tăng)')
+    khongTangMotMa('AC-38.2(giảm)')
   })
 
   it('AC-38.3: cả hai vế đỏ ở độ phân giải MỐC', () => {
-    expect(DEM.get('AC-38.3(i)')).toBe(1)
-    expect(DEM.get('AC-38.3(ii)')).toBe(14)
+    khongTangMotMa('AC-38.3(i)')
+    khongTangMotMa('AC-38.3(ii)')
   })
 
-  it('AC-38.4(ngang) sạch hẳn, AC-38.11 còn đúng MỘT mốc', () => {
+  it('AC-38.4(ngang) và AC-38.11 đều sạch trên mã[0] — 0 mốc, không phải không đo', () => {
     /*
       Hai vế này đo lệch giữa hướng thân người và hướng di chuyển, và gần như
       mọi mốc lệch trước T814 đều là cú xô của `tachChen` trên những cặp đứng
       trùng điểm đích: `AC-38.4(ngang)` 7 → **0**.
 
       `AC-38.11` thì 7 → 0 ở bản giãn **3,5 m**, rồi **0 → 1** khi giãn lên
-      **6,0 m**. Một mốc trên 27.012 mẫu. Nêu ra chứ không làm tròn xuống.
+      **6,0 m**. 0 mốc trên 25.787 mẫu (đo lại 2026-11-29; con số 27.012 của bản trước đã hết hạn). Nêu ra chứ không làm tròn xuống.
     */
-    expect(DEM.get('AC-38.4(ngang)') ?? 0).toBe(0)
-    expect(DEM.get('AC-38.11') ?? 0).toBe(0)
+    khongTangMotMa('AC-38.4(ngang)')
+    khongTangMotMa('AC-38.11')
   })
 
   /*
@@ -370,11 +431,27 @@ describe('MÓN NỢ đo được hôm nay — phép đo này KHÔNG xanh (T742)'
     giây, nên quãng đo giữa hai mốc là một phần của đường bay chứ không phải cả
     nó — và tốc độ đọc ra thấp hơn tốc độ thật.
   */
+  /*
+    📌 **914 và 207 là mẫu của MÃ[0]; trên 10 mã là 9.280 và 1.879** (đo
+    2026-11-29). Hai con số mẫu này **giữ đẳng thức**, khác năm mẫu số dính cổng
+    ở `NEN_10_MA`, vì chúng là chỗ **T816 mở mắt** cho AC-38.6: trước T816 cả
+    hai là 0, và việc chúng thôi là 0 là cả nội dung của task ấy. Ngày chúng đổi
+    nữa là ngày câu chuyện đổi, và câu chuyện phải được viết lại bằng tay.
+
+    ⚠️ Còn **tử số** của hai vế thì đã sang `NEN_MOT_MA` cùng chín vế kia: 280 và
+    144 là **số đếm vi phạm**, đúng thứ T857 gỡ khỏi mọi `toBe`.
+
+    📌 Và tỉ lệ nói rõ hơn số đếm từng nói: `280/914 = 0,306` với
+    `144/207 = 0,696`. Trên 10 mã hai tỉ lệ ấy là **0,286** và **0,787** — tức
+    vế "dải" khá hơn mã[0] một chút còn vế "thời gian bay" tệ hơn. Một bảng đếm
+    `280+144` không cho đọc được điều đó, và đó chính là lý do D169 đổi sang tỉ
+    lệ.
+  */
   it('AC-38.6 vừa có mẫu lần đầu, và nó đỏ — 424 trong 450 vi phạm', () => {
     expect(KQ.soMau['AC-38.6(dải)']).toBe(914)
     expect(KQ.soMau['AC-38.6(thời gian bay)']).toBe(207)
-    expect(DEM.get('AC-38.6(dải)')).toBe(280)
-    expect(DEM.get('AC-38.6(thời gian bay)')).toBe(144)
+    khongTangMotMa('AC-38.6(dải)')
+    khongTangMotMa('AC-38.6(thời gian bay)')
   })
 
   it('và tổng số vi phạm đúng bằng tổng từng vế — không vế nào bị đếm hai lần', () => {
@@ -896,3 +973,301 @@ describe('phép đo THUẦN — cùng tệp ra cùng kết quả (T742, AC-37.5)
     expect(t.khoi_dau.o[I_AR2]).toBe(MA_TRONG_TAI[2])
   })
 })
+
+/*
+  ════════════════════════════════════════════════════════════════════
+  NỀN MÓN NỢ CƠ HỌC TRÊN ĐỦ 10 MÃ, GHI BẰNG **TỈ LỆ** (T820).
+  Đây là cái nền mà **điều kiện RA số 3** của spec 009 đối chiếu.
+  ════════════════════════════════════════════════════════════════════
+
+  ⚠️ **Vì sao TỈ LỆ chứ không phải số đếm: mẫu số tự nó dịch.** Bằng chứng nằm
+  ngay trong file này — `soMau['AC-38.4(lùi)']` đi từ **180 xuống 21** trên một
+  mã sau T814; chú thích tại chỗ ở `it('AC-38.4 có mẫu ở CẢ HAI vế…')`
+  (`:239-253`). Một cổng đếm **số vi phạm** sẽ xanh chỉ vì mẫu thưa đi, tức
+  xanh vì **mất phép đo** — đúng lớp lỗi mà `VE_CHUA_CO_MAU` được viết để chặn.
+
+  ⚠️ **MƯỜI MỘT vế, không sáu.** "Sáu" là số **AC**; `CAC_VE` (`doCoHoc.ts:86`)
+  chẻ tới mức **vế** đúng để tránh phép đếm ấy: AC-38.1, 38.2, 38.3, 38.4 và
+  38.6 mỗi cái **hai** vế, chỉ AC-38.11 một vế. Chú thích của `CAC_VE`
+  (`doCoHoc.ts:79-85`) đã nêu thẳng cái bẫy: một bảng theo AC sẽ báo
+  "AC-38.3: 28.000 mẫu" trong khi vế (ii) có 0.
+
+  ⚠️ **SÁU con số `249+104 / 23+3 / 62+312 / 1 / 280+144 / 22` KHÔNG phải nền**
+  (**D169**). Chúng **trộn hai cỡ mẫu**: năm con số từ bảng nợ T742 của spec 007
+  (đo ~10 mã), còn `280+144` đo trên **MỘT** mã, từ T816. Phép đo ngày
+  2026-11-29 xác nhận suy luận ấy bằng con số: mẫu AC-38.1 trên 10 mã là
+  **1.508.250**, **đúng bằng** mẫu mà bảng T742 ghi — nên T742 thật sự là một
+  bảng 10 mã, và `280+144` thật sự là một bảng một mã.
+
+  ⚠️ **Cộng dồn tử và mẫu RỒI MỚI chia** — không lấy trung bình của 10 tỉ lệ,
+  và **không** đòi "mỗi vế có mẫu ở mỗi mã". `AC-38.4(lùi)` có `soMau = 0` ở mã
+  `M4T7K1XQ9B` (mã thứ bảy của `MA_TRAN_CO_DINH`): một vòng lặp theo **từng** mã
+  sẽ đỏ vì **chọn mã**, không vì hồi quy. Trên tổng 10 mã vế ấy có **268** mẫu,
+  và đó là con số duy nhất đọc được.
+
+  📌 **GIÁ, đo thật ngày 2026-11-29 bằng `--reporter=verbose`, trong `vitest`:**
+  `it` dưới đây **2.180 / 2.203 / 2.219 / 2.319 / 2.557 ms** (năm lượt, đo
+  **tại chỗ trong file này**, không trong một file trống — thứ tự quan trọng:
+  cùng việc ấy trong một file trống chỉ mất **1.794-1.871 ms**). Cả file đi từ
+  **367 ms** lên **≈ 2,6 giây**.
+  ⚠️ **Máy KHÔNG rảnh khi đo:** có việc khác chạy song song, `LoadPercentage`
+  trung bình **25%**. Đây là con số của một máy có việc.
+  ⚠️ **Công cụ là một phần của con số:** cùng mã này đo qua `vite-node` lệch tới
+  **×2,8** so với `vitest`. Bộ kiểm sống trong `vitest`, nên chỉ con số `vitest`
+  có nghĩa ở đây.
+  📌 Một con số riêng, hữu ích cho ai muốn hạ giá: trong 10 mã ấy `dungTepXuat`
+  chiếm **≈ 2,9-3,1 giây** còn `doCoHoc` chỉ **≈ 0,8 giây**. Tiền nằm ở việc
+  **dựng tệp xuất**, không ở phép đo.
+
+  🐞 **`timeout` dưới đây là một LỜI KHAI VỀ GIÁ, KHÔNG phải cái phanh.** Một
+  `it` **đồng bộ** không bao giờ tự đỏ vì timeout: đồng hồ của `vitest` nằm trên
+  chính luồng đang bị chặn. `coHoc.test.ts:798-805` ghi điều ấy bằng chữ từ
+  T715, kèm số đo — một `it` **6.043 ms** vẫn **XANH**. Thứ canh giá thật là
+  **con số ms trong chú thích này** cộng `--reporter=verbose`.
+*/
+
+/** Tử số (số vi phạm) và mẫu số (số mẫu đã đo) của một vế. */
+interface TuMau {
+  readonly tu: number
+  readonly mau: number
+}
+
+/**
+ * Mười một vế của **sáu** AC làm nên món nợ cơ học — đúng danh sách mà điều
+ * kiện RA số 3 đối chiếu.
+ *
+ * Không phải cả `CAC_VE`, và chỗ khác nhau là có lý. `AC-38.5(đánh đầu)` và
+ * `AC-38.7` có **0** mẫu trên cả 10 mã; `AC-38.5(khống chế)` có **13** — không
+ * rỗng, nhưng thưa tới mức chuẩn của chính file này gạt đi, nên nó ở ngoài nền
+ * vì **thưa**, không vì **rỗng**.
+ * 🐞 Bản nháp của khối này viết *"`AC-38.5` và `AC-38.7` chưa có mẫu, xem
+ * `VE_CHUA_CO_MAU`"*. Câu ấy đúng cho **mã[0]** (nơi `VE_CHUA_CO_MAU` được đo)
+ * và **sai** cho 10 mã — đúng lớp lỗi mà cả T820 đi sửa: một mệnh đề đo trên
+ * một cỡ mẫu rồi đem dùng cho một cỡ mẫu khác.
+ * `AC-38.9` và `AC-38.10` thì đã **đạt**. Riêng AC-38.9 không thể vào đây dù muốn: mẫu của nó là
+ * **số trận** (1 mỗi trận), nên một tỉ lệ `0/1` không nói gì về hồi quy.
+ */
+const VE_NO_CO_HOC: readonly Ve[] = [
+  'AC-38.1(i)',
+  'AC-38.1(ii)',
+  'AC-38.2(tăng)',
+  'AC-38.2(giảm)',
+  'AC-38.3(i)',
+  'AC-38.3(ii)',
+  'AC-38.4(lùi)',
+  'AC-38.4(ngang)',
+  'AC-38.6(dải)',
+  'AC-38.6(thời gian bay)',
+  'AC-38.11',
+]
+
+/**
+ * Nền đo ngày **2026-11-29** trên 10 mã `MA_TRAN_CO_DINH`, trong `vitest`.
+ *
+ * Ghi **cả tử và mẫu**, không chỉ tỉ lệ: một tỉ lệ không có mẫu số là một con
+ * số không đọc được — `0/268` và `0/1.508.250` đều bằng 0 mà nói hai chuyện
+ * hoàn toàn khác nhau về việc *"có ai đo không"*.
+ */
+const NEN_10_MA: Readonly<Record<string, TuMau>> = {
+  'AC-38.1(i)': { tu: 88, mau: 1_508_250 },
+  'AC-38.1(ii)': { tu: 23, mau: 1_508_250 },
+  'AC-38.2(tăng)': { tu: 8, mau: 1_508_000 },
+  'AC-38.2(giảm)': { tu: 1, mau: 1_508_000 },
+  'AC-38.3(i)': { tu: 10, mau: 177_231 },
+  'AC-38.3(ii)': { tu: 190, mau: 177_231 },
+  'AC-38.4(lùi)': { tu: 0, mau: 268 },
+  'AC-38.4(ngang)': { tu: 0, mau: 22_713 },
+  'AC-38.6(dải)': { tu: 2_652, mau: 9_280 },
+  'AC-38.6(thời gian bay)': { tu: 1_478, mau: 1_879 },
+  'AC-38.11': { tu: 25, mau: 265_335 },
+}
+
+/**
+ * Cộng dồn tử/mẫu của **mọi** vế trên một danh sách mã, kèm **hai** cỡ lưới
+ * cấu trúc để ghim mẫu số.
+ *
+ * Hai cỡ lưới chứ không một, và đó là một sự thật về `doCoHoc`: nó đếm mẫu cho
+ * AC-38.1 ngay từ `h = 1` (`doCoHoc.ts:413`, `dem('AC-38.1(i)')`), nhưng những
+ * vế cần **hai bước liền nhau** bị `if (h < 2) continue` (`doCoHoc.ts:439`)
+ * chặn lại, nên chúng chỉ bắt đầu từ `h = 2`. Vì thế mẫu của AC-38.1 là
+ * `số ô × (số mốc − 1)` còn mẫu của AC-38.2 là `số ô × (số mốc − 2)`.
+ */
+function congDonNo(cacMa: readonly string[]) {
+  const tu: Record<string, number> = {}
+  const mau: Record<string, number> = {}
+  for (const v of CAC_VE) {
+    tu[v] = 0
+    mau[v] = 0
+  }
+  let oNhanCapMoc = 0
+  let oNhanCapMocTuBuocHai = 0
+  for (const ma of cacMa) {
+    const tep = dungTepXuat(cauHinhMau(ma))
+    const kq = doCoHoc(tep)
+    const soO = tep.khoi_dau.o.length
+    oNhanCapMoc += soO * (tep.moc.hang.length - 1)
+    oNhanCapMocTuBuocHai += soO * (tep.moc.hang.length - 2)
+    for (const v of CAC_VE) mau[v] = (mau[v] ?? 0) + (kq.soMau[v] ?? 0)
+    for (const vp of kq.viPham) tu[vp.ve] = (tu[vp.ve] ?? 0) + 1
+  }
+  return { tu, mau, oNhanCapMoc, oNhanCapMocTuBuocHai }
+}
+
+/**
+ * Một bảng đọc được bằng mắt: `vế  tử/mẫu  tỉ lệ  (nền)`.
+ *
+ * Dùng cho **cả hai** bảng nền, vì hình dạng của chúng giống nhau từng cột —
+ * hai bản chép tay cho cùng một khuôn in là hai bản sẽ lệch.
+ */
+function bangNo(
+  nen: Readonly<Record<string, TuMau>>,
+  tu: Readonly<Record<string, number>>,
+  mau: Readonly<Record<string, number>>,
+): string {
+  return VE_NO_CO_HOC.map((v) => {
+    const t = tu[v] ?? 0
+    const m = mau[v] ?? 0
+    const n = nen[v]!
+    const ti = m > 0 ? (t / m).toExponential(6) : 'KHÔNG CÓ MẪU'
+    return `${v}\t${t}/${m}\t${ti}\t(nền ${n.tu}/${n.mau})`
+  }).join('\n')
+}
+
+describe('NỀN nợ cơ học trên 10 mã, canh bằng TỈ LỆ (T820, điều kiện RA số 3)', () => {
+  it(
+    'mười một tỉ lệ vi phạm/mẫu KHÔNG tăng so với nền 10 mã',
+    () => {
+      const { tu, mau, oNhanCapMoc, oNhanCapMocTuBuocHai } = congDonNo(MA_TRAN_CO_DINH)
+
+      /*
+        ⚠️ **In cả bảng TRƯỚC mọi `expect`**, và đó là thứ thay cho việc ghim
+        đẳng thức những mẫu số còn lại (**D171**).
+
+        `vitest` dừng ở assertion **ĐẦU TIÊN** hỏng trong mỗi `it`. Chú thích về
+        T813 ở đầu file này đã trả giá cho điều ấy bằng chữ: nó phải chạy **năm**
+        lượt mới thấy hết chín con số đổi. Một `console.log` đi trước là chỗ duy
+        nhất đọc được **cả** bảng trong **một** lượt chạy — cả khi cổng đỏ, và
+        nhất là khi nợ **tốt lên** mà `toBeLessThanOrEqual` xanh im lặng.
+      */
+      console.log(
+        `\nNỀN NỢ CƠ HỌC — ${MA_TRAN_CO_DINH.length} mã, ${oNhanCapMoc} ô×cặp-mốc\n` +
+          bangNo(NEN_10_MA, tu, mau),
+      )
+
+      /*
+        ⚠️ **So bằng phép nhân chéo, không bằng hai phép chia.**
+        `t/m ≤ T/M` tương đương `t·M ≤ T·m` khi `m, M > 0`, và vế sau là **số
+        nguyên**: tích lớn nhất ở đây là `88 × 1.508.250 ≈ 1,3·10⁸`, cách
+        `Number.MAX_SAFE_INTEGER` rất xa. Hai phép chia float có thể lệch ở chữ
+        số cuối khi mẫu đổi mà tỉ lệ không đổi — tức một cổng **đỏ vì float**,
+        đúng loại hồi quy giả mà cổng này tồn tại để không tạo ra.
+
+        📌 `expect` trong vòng lặp ở đây **có** chủ ý, khác lời cảnh báo ở
+        `coHoc.test.ts:796`: vòng này chạy **11** lượt, không 500.000. Và đổi lại
+        là thông báo lỗi gọi đúng **tên vế** — thứ mà một phép `expect` gộp không
+        cho được.
+      */
+      for (const ve of VE_NO_CO_HOC) {
+        const n = NEN_10_MA[ve]!
+        const t = tu[ve] ?? 0
+        const m = mau[ve] ?? 0
+        expect(m, `${ve}: mẫu RỖNG trên cả 10 mã — tỉ lệ dưới vô nghĩa`).toBeGreaterThan(0)
+        expect(
+          t * n.mau,
+          `${ve}: tỉ lệ nợ TĂNG — đo ${t}/${m}, nền ${n.tu}/${n.mau}`,
+        ).toBeLessThanOrEqual(n.tu * m)
+      }
+
+      /*
+        ⚠️ **Chỉ HAI mẫu số được ghim bằng đẳng thức, và chúng là hai mẫu số
+        SUY RA ĐƯỢC** — `số ô × số cặp mốc`. Bốn vế dùng chung hai con số ấy:
+        AC-38.1(i) và (ii) dùng **1.508.250**, AC-38.2(tăng) và (giảm) dùng
+        **1.508.000**. Ghim chúng không tốn một dòng lý do viết tay nào, vì
+        chúng là một **phép tính**: nếu chúng lệch thì thứ lệch là số mốc của lô,
+        không phải món nợ.
+
+        ⚠️ **BẢY vế còn lại chỉ đòi `> 0`, không đòi đẳng thức** (**D171**). Mẫu
+        của chúng đi qua một **cổng**: cổng góc `a.quang`/`b.quang` ≥ `QUANG_TOI_THIEU_GOC` (`doCoHoc.ts:236`)
+        (`doCoHoc.ts:455`) cho AC-38.3; cổng hướng mặt `b.quang ≥ 1 &&
+        !laTrongTai[i]` (`doCoHoc.ts:503`) cho AC-38.4 và AC-38.11; cổng
+        `nguoi_giu === -1` (`doCoHoc.ts:546`) cho AC-38.6. Mỗi lát sửa chỗ đứng
+        sẽ dời chúng, nên ghim đẳng thức cả bảy là dựng một dây bẫy đỏ ở **mỗi**
+        lát, mỗi lần đòi một dòng lý do viết tay — đúng cái nhiễu mà D171 được
+        viết ra để tránh. Cổng **tỉ lệ** ở trên đã canh hồi quy; mẫu số ở đây chỉ
+        còn một việc là chứng minh **không rỗng**, và `console.log` trên kia lo
+        phần cho người đọc.
+
+        🐞 **Bảy, không "năm" — đếm lại bằng máy ngày 2026-11-29.** Bảy vế ấy có
+        **sáu** mẫu số khác nhau, vì AC-38.3(i) và AC-38.3(ii) đi qua **cùng một**
+        cổng góc nên **dùng chung** mẫu số: 177.231 · 268 · 22.713 · 265.335 ·
+        9.280 · 1.879. Và 4 + 7 = 11, khớp `VE_NO_CO_HOC`.
+      */
+      expect(mau['AC-38.1(i)']).toBe(oNhanCapMoc)
+      expect(mau['AC-38.1(ii)']).toBe(oNhanCapMoc)
+      expect(mau['AC-38.2(tăng)']).toBe(oNhanCapMocTuBuocHai)
+      expect(mau['AC-38.2(giảm)']).toBe(oNhanCapMocTuBuocHai)
+    },
+    10_000,
+  )
+})
+
+/**
+ * Nền **MỘT mã** — `MA_TRAN_CO_DINH[0]`, đúng cái mã mà `TEP` và `KQ` ở đầu
+ * file này (`:55-57`) đo.
+ *
+ * ⚠️ **HAI bảng nền, không một, và D169 KHÔNG cấm điều đó.** D169 cấm **trộn**
+ * hai cỡ mẫu **trong MỘT phép so** — nó không cấm hai phép so. Khối "MÓN NỢ"
+ * ngay dưới kể mạch chuyện `T813 → T814 → T815 → T816` **trên mã[0]**, với
+ * những con số mà bốn task ấy đã đo; chuyển nó sang nền 10 mã là xoá cả mạch
+ * chuyện cùng khả năng đọc lại nó. Nên: khối "MÓN NỢ" so với `NEN_MOT_MA`, còn
+ * cổng ra của spec 009 so với `NEN_10_MA`. Mỗi phép so **một** cỡ mẫu, và
+ * không phép so nào trộn.
+ *
+ * Đo ngày **2026-11-29** trong `vitest`. Mẫu số cấu trúc khớp phép tính:
+ * `25 ô × (5.980 − 1) = 149.475` cho AC-38.1, `25 × (5.980 − 2) = 149.450` cho
+ * AC-38.2.
+ */
+const NEN_MOT_MA: Readonly<Record<string, TuMau>> = {
+  'AC-38.1(i)': { tu: 8, mau: 149_475 },
+  'AC-38.1(ii)': { tu: 1, mau: 149_475 },
+  'AC-38.2(tăng)': { tu: 2, mau: 149_450 },
+  'AC-38.2(giảm)': { tu: 0, mau: 149_450 },
+  'AC-38.3(i)': { tu: 1, mau: 17_249 },
+  'AC-38.3(ii)': { tu: 14, mau: 17_249 },
+  'AC-38.4(lùi)': { tu: 0, mau: 21 },
+  'AC-38.4(ngang)': { tu: 0, mau: 2_577 },
+  'AC-38.6(dải)': { tu: 280, mau: 914 },
+  'AC-38.6(thời gian bay)': { tu: 144, mau: 207 },
+  'AC-38.11': { tu: 0, mau: 25_787 },
+}
+
+/**
+ * Tổng vi phạm của mã[0] — một **trần**, không một đẳng thức.
+ *
+ * T857 gỡ mọi `toBe` ghim một **số đếm vi phạm**, và `450` là con số đếm lớn
+ * nhất trong file. Nó thành trần chứ không mất hẳn, vì nó là phép kiểm duy nhất
+ * canh **tổng** — mười một cổng tỉ lệ ở trên canh từng vế, nhưng một vế **mới**
+ * mở mắt (đúng như AC-38.6 đã mở mắt ở T816, 424 vi phạm trong một hôm) sẽ
+ * không chạm cổng nào trong số ấy.
+ */
+const TONG_NO_MOT_MA = 450
+
+/**
+ * Đòi tỉ lệ `vi phạm / mẫu` của một vế trên **mã[0]** không tăng so với
+ * `NEN_MOT_MA`, và đòi vế ấy có mẫu thật.
+ *
+ * Hai `expect`, không một, và thứ tự có nghĩa: một vế **mất hết mẫu** cho tỉ lệ
+ * `0/0`, và `0/0` sẽ **xanh** qua phép nhân chéo (`0 ≤ 0`). Phép chống rỗng đi
+ * trước là chỗ duy nhất phân biệt "đã đo và đạt" với "không còn ai đo" — đúng
+ * điều mà chú thích đầu `describe('phép đo CÓ MẪU THẬT…')` (`:88-93`) nói.
+ */
+function khongTangMotMa(ve: Ve): void {
+  const n = NEN_MOT_MA[ve]!
+  const tu = DEM.get(ve) ?? 0
+  const mau = KQ.soMau[ve] ?? 0
+  expect(mau, `${ve}: mẫu RỖNG trên mã[0] — tỉ lệ vô nghĩa`).toBeGreaterThan(0)
+  expect(
+    tu * n.mau,
+    `${ve}: tỉ lệ nợ TĂNG trên mã[0] — đo ${tu}/${mau}, nền ${n.tu}/${n.mau}`,
+  ).toBeLessThanOrEqual(n.tu * mau)
+}

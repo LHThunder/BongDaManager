@@ -4,7 +4,7 @@
 |---|---|
 | **Spec** | `./spec.md` (Status `Planned`, **36 AC**: 17 ở US-40, 19 ở US-41) |
 | **Plan** | `./plan.md` (Status `Draft`, D147–D177, R68–R81) |
-| **Tiến độ** | 4/41 |
+| **Tiến độ** | 6/41 |
 | **Nền đo** | commit `9c89a7d` · **87 file test / 1.859 phép kiểm xanh** · bộ kiểm chạy **178 giây** · một trận liên tục **110,84 ms** (ca xấu 129,44) · ca xấu tệp xuất **5.332.957 byte / 6.440 hàng mỏng** |
 
 > Quy ước: `[P]` = có thể làm song song (khác file, không phụ thuộc nhau).
@@ -69,14 +69,21 @@
 
 > ## Điều kiện RA chung của mọi task
 > Không task nào được tick nếu thiếu một trong năm điều này:
-> 1. **`npx vitest run` xanh, và số phép kiểm KHÔNG GIẢM so với 1.859.**
+> 1. **`npx vitest run` xanh, và số phép kiểm KHÔNG GIẢM.** Nền của spec này là **87 file /
+>    1.859**; sau lát 0 là **88 file / 1.868** (T819 +4, T859 +1, T821 +3, T820/T857 +1). Mốc
+>    đối chiếu là con số **mới nhất đã ghi**, không phải 1.859 mãi mãi.
 > 2. **Bảng vân tay 10 mã khớp TỪNG KÝ TỰ** (T819). Đây là lưới duy nhất giữ lời hứa 🔒
 >    *"vị trí không quyết định kết cục"*, và nó là thứ phải chạy ở **mọi** phase, không chỉ
 >    phase cuối — vì cái nó bắt là một **rò rỉ**, và rò rỉ vào sớm thì sửa rẻ (**R69**).
-> 3. **Tỉ lệ `vi phạm / mẫu` của MƯỜI MỘT vế nợ cơ học KHÔNG tăng** so với nền mà **T820** đo và
->    ghi trên 10 mã (**R78**, **D169**). ⚠️ **Sáu con số `249+104 / 23+3 / 62+312 / 1 /
->    280+144 / 22` KHÔNG phải nền** — chúng trộn hai cỡ mẫu, nên dùng chúng là dựng một cổng
->    **vừa chết vừa đỏ sai**. `spec.md` mục 8 đã được sửa ngày 2026-11-28.
+> 3. ✅ **Tỉ lệ `vi phạm / mẫu` của MƯỜI MỘT vế nợ cơ học KHÔNG tăng** so với nền mà **T820**
+>    đã đo và ghim ngày **2026-11-29** (`NEN_10_MA` trong `doCoHoc.test.ts`) — **R78**, **D169**.
+>    Nền ấy **đã có**, nên điều kiện này nay chạy được bằng một lệnh:
+>    `npx vitest run src/engine/lienTuc/doCoHoc.test.ts`.
+>    ⚠️ **Sáu con số `249+104 / 23+3 / 62+312 / 1 / 280+144 / 22` KHÔNG phải nền** — chúng trộn
+>    hai cỡ mẫu. Phép đo của T820 **xác nhận điều đó bằng con số**: mẫu AC-38.1 trên 10 mã là
+>    **1.508.250**, đúng bằng con số bảng T742 ghi ⇒ T742 là bảng **10 mã**, còn `280+144` là
+>    bảng **một mã**. Và nợ đã **tốt lên** từ T742 (AC-38.1: `249+104` → `88+23`), nên sáu con
+>    số ấy vừa sai cỡ mẫu vừa lạc hậu.
 > 4. **Ba dây bẫy của spec 011 AC-49.6/49.7 còn xanh** — `src/ui/batBienSaBan.test.ts`. Hai AC
 >    ấy người dùng đã **xem bằng mắt rồi phán đạt** ngày 2026-11-26, và lề chỉ hơn hai lần
 >    (**R80**).
@@ -111,7 +118,7 @@
   - 🐞 **Ca ngược được MÁY chạy, không chỉ thử tay:** `it` thứ ba sửa một ký tự của một vân tay rồi đòi **đúng một** dòng lệch. Một bằng chứng thử-tay-ghi-chú-thích hết hạn ngay sau lần sửa sau. (Vẫn thử tay một lần như task đòi: sửa `939`→`938` cho **đỏ**, báo `tổng 772 dòng khớp, 1 dòng lệch`.)
   - 🐞 **Và một chú thích của bản nháp nói SAI, đã sửa trước khi chép vào repo:** nó khai thiếu `timeout` thì phép kiểm *"đỏ vì hết giờ"*. Một `it` **đồng bộ** không bao giờ tự đỏ vì timeout (`coHoc.test.ts:798-805`, ghi từ T715 kèm số đo). `timeout` ở đây là **lời khai về giá**; thứ canh giá là con số ms trong chú thích cộng `--reporter=verbose`.
 
-- [ ] **T820** [P] — **Đo và ghi nền nợ cơ học bằng TỈ LỆ** — `vi phạm / mẫu` của từng vế, trên **đủ 10 mã**.
+- [x] **T820** [P] — **Đo và ghi nền nợ cơ học bằng TỈ LỆ** — `vi phạm / mẫu` của từng vế, trên **đủ 10 mã**.
   - File: `src/engine/lienTuc/doCoHoc.test.ts`
   - Cách làm: mở rộng phép kiểm hiện có từ 2 mã lên 10 mã cho sáu AC — AC-38.1, 38.2, 38.3, 38.4, 38.6, 38.11 — tức **MƯỜI MỘT vế** của `CAC_VE` (`doCoHoc.ts:86-104`): năm AC đầu mỗi cái **hai** vế, AC-38.11 một vế. `doCoHoc` **đã** trả `soMau` theo từng vế, nên tỉ lệ tính được **không cần hạ tầng mới**.
   - 🐞 **"Sáu vế" là một phép đếm SAI của bản trước** (`/implement` 2026-11-29): sáu **AC**, mười một **vế**. Đếm theo AC là đúng cái bẫy mà `CAC_VE` đã tách vế ra để tránh. ⚠️ Và `AC-38.4(lùi)` có **`soMau = 0`** ở mã `M4T7K1XQ9B`, nên chống rỗng đặt trên **TỔNG** 10 mã, không trên từng mã.
@@ -121,14 +128,42 @@
   - 📌 Repo đã **từ chối** giá 3 giây này một lần (`doCoHoc.test.ts:393`, 5 mã). Lần này trả, vì `spec.md` mục 8 ghim nó thành **điều kiện ra** (**R78**).
   - AC: — (hạ tầng cho điều kiện RA số 3)
   - Phụ thuộc: —
+  - ✅ **Xong 2026-11-29.** `doCoHoc.test.ts` **52 → 53** `it`; bộ kiểm **88 file / 1.868** phép kiểm xanh; `tsc` sạch. Giá đo thật bằng `--reporter=verbose`, **trong `vitest`**: `it` 10 mã **3.061 ms**, cả file **5,02 giây** (trước: 367 ms). Trong 10 mã ấy `dungTepXuat` chiếm gần hết — `doCoHoc` riêng nó chỉ **≈ 0,8 giây**.
+  - 📊 **NỀN THẬT, 11 vế, trên 10 mã — cả tử và mẫu:**
+    | vế | tử / mẫu | tỉ lệ |
+    |---|---|---|
+    | AC-38.1(i) | 88 / 1.508.250 | 5,834576e-5 |
+    | AC-38.1(ii) | 23 / 1.508.250 | 1,524946e-5 |
+    | AC-38.2(tăng) | 8 / 1.508.000 | 5,305040e-6 |
+    | AC-38.2(giảm) | 1 / 1.508.000 | 6,631300e-7 |
+    | AC-38.3(i) | 10 / 177.231 | 5,642354e-5 |
+    | AC-38.3(ii) | 190 / 177.231 | 1,072047e-3 |
+    | AC-38.4(lùi) | 0 / 268 | 0 |
+    | AC-38.4(ngang) | 0 / 22.713 | 0 |
+    | AC-38.6(dải) | 2.652 / 9.280 | 2,857759e-1 |
+    | AC-38.6(thời gian bay) | 1.478 / 1.879 | 7,865886e-1 |
+    | AC-38.11 | 25 / 265.335 | 9,422051e-5 |
+  - 🐞 **Phép đo xác nhận D169 bằng con số, không bằng suy luận:** mẫu AC-38.1 trên 10 mã là **1.508.250**, **đúng bằng** con số mà bảng nợ T742 của spec 007 ghi — nên T742 thật sự là một bảng **10 mã**, và `280+144` của AC-38.6 thật sự là một bảng **một mã**. Và nợ đã **tốt lên** từ T742: AC-38.1 từ `249+104` xuống `88+23`; AC-38.4 từ `1` xuống `0+0`. Sáu con số cũ vừa sai cỡ mẫu vừa lạc hậu.
+  - 🐞 **Ba chỗ của bản thiết kế bị sửa trước khi dán**, cả ba do lượt thẩm đối kháng bắt: (1) nó khai *"`AC-38.5` chưa có mẫu"* — đúng cho **mã[0]**, sai cho 10 mã, nơi `AC-38.5(khống chế)` có **13** mẫu; (2) **năm trong năm** số dòng nó dẫn vào `doCoHoc.ts` đều sai (414/437/456/499/541 → **413/439/455/503/546**); (3) `lenhKiem` của nó dùng regex `[^)]*` **không khớp nổi tên vế có dấu ngoặc** như `AC-38.1(i)` — tức một cổng đo hẹp hơn nhiều mệnh đề nó khai. Cổng đúng ở dưới.
+  - ⚠️ **`AC-38.4(lùi)` có `soMau = 0` ở mã `M4T7K1XQ9B`**, nên chống rỗng chỉ đặt trên **tổng** 10 mã; tử và mẫu cộng dồn rồi mới chia, không lấy trung bình của 10 tỉ lệ.
 
-- [ ] **T857** — ❗ Ghim lại **mọi con số tuyệt đối** của `doCoHoc.test.ts`, và phân loại chúng.
+- [x] **T857** — ❗ Ghim lại **mọi con số tuyệt đối** của `doCoHoc.test.ts`, và phân loại chúng.
   - File: `src/engine/lienTuc/doCoHoc.test.ts`
   - Cách làm: liệt **toàn bộ** `toBe` ghim số đo trên một trận thật (`:129`, `:130`, `:248`, `:335`, `:374`-`:377`…), rồi chia hai loại: vế là **ngưỡng nợ** → `toBeLessThanOrEqual` trên **tỉ lệ** của T820; vế là **số mẫu** → ghim lại con số mới **kèm lý do vì sao nó đổi**.
   - Xong khi: không `toBe` nào còn ghim một **số đếm vi phạm** tuyệt đối; mỗi con số mẫu được ghim lại có một dòng lý do; `npx vitest run src/engine/lienTuc/doCoHoc.test.ts` xanh.
   - ⚠️ **Vì sao nó là một task riêng và đi TRƯỚC mọi lát sửa hành vi (D171):** **D165** đổi hai bảng tỉ lệ, **D152** đổi đích của 22 người, `T838` hạ trần tốc độ — cả ba dời vị trí **từng mốc**, nên các `toBe` ấy đỏ. Rải việc ghim lại ra bảy lát thì **không lát nào** biết con số cuối là gì, và người đọc sau không phân biệt được *"ghim lại vì mô hình đổi"* với *"ghim lại vì nợ xấu đi"*.
   - AC: — (hạ tầng cho điều kiện RA số 3)
   - Phụ thuộc: T820
+  - ✅ **Xong 2026-11-29.** `grep -c '\.toBe('` **48 → 41**. **Cổng ra, đo bằng lệnh đúng:**
+    ```
+    grep -nE '(DEM\.get|viPham\.length)' src/engine/lienTuc/doCoHoc.test.ts | grep -E '\.toBe\([0-9]'
+    ```
+    cho **13 → 2** dòng, và **đúng** hai dòng ấy là danh sách trắng. ❗ **Lệnh mà bản thiết kế đề xuất KHÔNG dùng được:** regex `expect\(DEM\.get\([^)]*\)…` có `[^)]*` nên nó **không khớp** một tên vế nào có dấu ngoặc — tức gần hết (`AC-38.1(i)`, `AC-38.6(dải)`…). Nó in **1** dòng và trông như đã xong. Một cổng đo hẹp hơn mệnh đề nó khai là một cổng nói dối, nên nó bị thay.
+  - 📌 **NGOẠI LỆ CÓ TÊN, không phải một chỗ trượt:** hai dòng `toBe(0)` được **giữ** — `:323` (vòng lặp **BỐN** vế: `AC-38.4(lùi)`, `AC-38.9`, `AC-38.10(c)`, `AC-38.10(d)`) và `:335` (`AC-38.10(c)`). Lý lẽ: `toBe(0)` và *"tỉ lệ ≤ 0"* là **cùng một mệnh đề**, và một số đếm **bằng không** không có vấn đề cỡ mẫu nào — không là không ở mọi mẫu số. Điều **D169** cấm là **trộn** hai cỡ mẫu trong một phép so, và `toBe(0)` không trộn gì. Ngoại lệ được khai ở `doCoHoc.test.ts:287` kèm lý lẽ, không để lặng lẽ trượt qua.
+  - 🐞 **Và quyết định của tôi về ngoại lệ ấy đã bị bác một phần — tôi nói "ba vế", thật ra là BỐN.** `:323` nằm trong một vòng lặp bốn vế, và `AC-38.4(lùi)` là **một trong 11 vế nợ** — nó là vế duy nhất có số đếm ghim ở khối *"ĐẠT"* chứ không ở khối *"MÓN NỢ"*. Một danh sách trắng ba tên sẽ làm cổng đỏ.
+  - 📌 **HAI bảng nền, và D169 không cấm điều đó:** `NEN_10_MA` cho cổng ra của spec 009, `NEN_MOT_MA` cho khối *"MÓN NỢ"* vốn kể mạch chuyện T813→T816 **trên mã[0]**. D169 cấm **trộn** hai cỡ mẫu trong **một** phép so, không cấm hai phép so. Tổng 450 của mã[0] thành một **trần** (`toBeLessThanOrEqual`) chứ không mất hẳn — nó là phép kiểm duy nhất canh **tổng**, và một vế mới mở mắt (như AC-38.6 ở T816, 424 vi phạm trong một hôm) sẽ không chạm một cổng vế nào.
+  - 🐞 **Một con số trong chú thích cũ đã hết hạn và nay được sửa:** `:355` viết *"Một mốc trên 27.012 mẫu"* cho AC-38.11; đo lại là **0 mốc trên 25.787 mẫu**. Và tên `it` ở `:350` nói *"AC-38.11 còn đúng MỘT mốc"* — cũng sai, và nó là chỗ `--reporter=verbose` **in ra**, tức chỗ người đọc nhiều nhất. Đã sửa cả hai.
+  - ✅ **Ca ngược đã thử tay:** hạ nền `AC-38.3(ii)` từ 190 xuống 189 ⇒ **ĐỎ**, thông báo nêu cả hai tỉ lệ: *"tỉ lệ nợ TĂNG — đo 190/177231, nền 189/177231"*. Đã hoàn nguyên.
 
 - [x] **T821** — ❗ **TASK CHẶN** — thay `const daRut = 0` bằng một bộ đếm lần rút **thật**, rồi đo và báo số.
   - File: `src/engine/lienTuc/tranLienTuc.ts`, `src/engine/lienTuc/tranLienTuc.test.ts`
