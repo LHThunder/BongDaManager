@@ -282,8 +282,19 @@ quả bóng**.
       có. *(Người dùng chốt 2026-11-27, để giữ ngân sách thời gian — xem mục 7.)*
 - [ ] AC-41.20 — KHI mục đích được chọn thưa hơn mốc THÌ việc ấy PHẢI KHÔNG làm trận mất khả
       năng sinh lại: cùng mã trận và cùng chuỗi can thiệp PHẢI cho đúng từng khung hình.
-- [ ] AC-41.6 — KHI đo số lượt người không tham gia **đứng im hoàn toàn** giữa hai mốc THÌ tỉ
-      lệ ấy PHẢI **dưới 10%**. *(Spec 007 đo được **28,2%**.)*
+- [ ] AC-41.6 — KHI đo số lượt người không tham gia **đứng im** giữa hai mốc THÌ tỉ lệ ấy PHẢI
+      **dưới 10%**. *"Đứng im"* nghĩa là **tốc độ dưới `NGUONG_DUNG_YEN` = 0,3 m/s** — chính
+      ngưỡng mà dữ liệu trận đã dùng để gọi một người là `dung_yen`. *"Không tham gia"* nghĩa là
+      **mọi ô người không phải người giữ bóng của mốc ấy**.
+      > ✅ **Người dùng chốt 2026-11-29.** Bản trước viết *"đứng im **hoàn toàn**"* mà không nói
+      > đo bằng gì, và cả hai cách đọc đều có lý: dịch chuyển dưới 1 cm (đúng nghĩa chữ *"hoàn
+      > toàn"*) hay tốc độ dưới 0,3 m/s (*"trông như đứng im"*). Chọn cách thứ hai vì **hằng số
+      > ấy đã tồn tại** và đang được dùng để ghi dữ liệu trận, nên spec này **không thêm một cái
+      > tên thứ hai** cho cùng một ý. Cái giá đã nói trước: cách này **khó hơn** — nhiều lượt bị
+      > tính là đứng im hơn.
+      > ⚠️ **Nền 28,2% của bản trước KHÔNG dùng được**, vì nó đo bằng một đại lượng không ai ghi
+      > lại. Nền được **đo lại ở lát 0** bằng đúng định nghĩa trên (`plan.md` **D168**, **D173**,
+      > task `T823`), và con số ấy mới là thứ AC này so với.
 
 *Hình dạng so với đối phương:*
 
@@ -361,12 +372,23 @@ quả bóng**.
 
 - **Tái lập (P1):** mọi quyết định mới — chọn mục đích, chọn hành động, kết quả hành động, chấn
   thương — PHẢI lấy ngẫu nhiên từ **mã trận**, không từ một nguồn toàn cục nào.
-- **Hiệu năng:** một trận liên tục hôm nay tốn **100 ms**; ngân sách mùa giải là **78,95 ms**
-  một trận, tức **đã vượt trước khi spec này bắt đầu**. Người dùng chốt 2026-11-27: **tính mục
-  đích thưa hơn mốc** — nhiều nhất một lần mỗi **nửa giây trận** (AC-41.19), thay vì ở cả 5.400
-  mốc. Spec này vẫn PHẢI **đo lại và báo số**; nếu vẫn vượt thì đó là **một câu hỏi cho người
-  dùng**, và việc nới con số 78,95 ms là một lần **sửa hiến pháp**, không phải quyết định của
-  spec 009.
+- **Hiệu năng:** ngân sách của chế độ liên tục là **3.000 ms một trận** — *"một trận xem
+  được"* ở hiến pháp mục 3. **Người dùng chốt 2026-11-29**, sau khi `/implement` đo lại nền.
+  Một trận liên tục tốn **173,38 ms** (10 mã cố định, máy rảnh, một lượt làm nóng không tính;
+  dải 139,69–283,03), nên nó **dư 17,3 lần** — không vỡ.
+  > ⚠️ **Ba con số của bản trước đều sai, và phải ghi lại để không ai dựng lập luận trên
+  > chúng.** *"Một trận liên tục tốn 100 ms"* (bản này) và *"110,84 ms"* (`plan.md`) đều thấp
+  > hơn thực tế; đo thật là **173,38 ms**, tức **×1,56** con số của plan. Và **78,95 ms KHÔNG
+  > phải ngân sách của chế độ này**: nó suy ra từ *"380 trận dưới 30 giây"*, một yêu cầu của
+  > **mùa giải** — mà mùa giải chạy bằng **v6**, đo được **13,48 ms** một trận, tức 380 trận
+  > mất **5,1 giây**, dư **5,9 lần**. Nên câu *"đã vượt trước khi spec này bắt đầu"* là một
+  > tiền đề **sai**: nó so chế độ liên tục với ngân sách của một chế độ khác. Xem `plan.md`
+  > **mục 10.4** và **D178**.
+  >
+  > 📌 AC-41.19 (*tính mục đích thưa hơn mốc*) **ở lại** — người dùng chốt nó ngày 2026-11-27 và
+  > nó là một AC. Nhưng lý do của nó nay là **đúng về nghĩa** (mục đích không nên đổi 6.440 lần
+  > một trận), **không** phải tiết kiệm thời gian: `plan.md` **D153** đã đo và nó mua **0,00 ms**.
+  > Spec này vẫn PHẢI **đo lại và báo số** ở lát 5.
 - **Kích thước dữ liệu trận xuất ra:** trần **11.000.000 byte** cho một trận 90 phút là một AC
   **đã đóng** của spec 007; ca xấu hiện tại là **5.332.957 byte**. Thêm một mục đích cho 22
   người ở mỗi mốc là thêm khoảng **131.000 giá trị**. Spec này PHẢI đo lại và báo số trước/sau.
@@ -412,7 +434,8 @@ quả bóng**.
       minh nó
 - [ ] **Hai AC đã đóng của spec 007 được đo lại và báo số:** so sánh hai chế độ trên 200 mã
       (0,5 bàn và 10 điểm phần trăm), và trần kích thước dữ liệu trận xuất ra (AC-41.21)
-- [ ] Ngân sách một trận liên tục được **đo và báo số**, đối chiếu 78,95 ms
+- [ ] Ngân sách một trận liên tục được **đo và báo số**, đối chiếu **3.000 ms** (hiến pháp mục
+      3, *"một trận xem được"* — người dùng chốt 2026-11-29). Nền trước spec này: **173,38 ms**
 - [ ] **Người dùng tự xem một trận trọn vẹn và phán** rằng bốn câu họ nói ở mục 1 không còn
       đúng nữa — lớp kiểm cuối, đúng tiền lệ của spec 005, 006 và 007
 
@@ -534,3 +557,56 @@ nền, vì nó **trông như** đã được canh.
 📌 **Và ghi lại để không ai sửa ngược:** `spec.md` vốn nói **đúng** (*"trên tổng mẫu"*). Chỗ
 nói sai là `plan.md` R78 và `tasks.md` T820 — chúng chép sáu con số rồi đòi *"khớp"*, tức bỏ mất
 đúng ba chữ *"trên tổng mẫu"* mà spec đã viết. Lỗi nằm ở hai tài liệu dưới, không ở spec.
+
+---
+
+### Lượt sáu — 2026-11-29, trong lúc `/implement` (lát 0)
+
+Hai câu, và cả hai mở ra vì `/implement` **đo** thay vì tin con số đã ghi. Đây là lần đầu trong
+spec này mà một con số của **chính `spec.md`** bị bác bởi một phép đo, nên nó được ghi dài.
+
+**Câu 1 — ngân sách hiệu năng: 3.000 ms, không phải 78,95 ms.**
+
+| đại lượng | bản trước ghi | đo được 2026-11-29 | lệch |
+|---|---|---|---|
+| một trận **v6 cổ điển** | 9,0 ms | **13,48 ms** (10,08–18,17) | ×1,50 |
+| một trận **liên tục** | 100 ms (`spec.md`) · 110,84 ms (`plan.md`) | **173,38 ms** (139,69–283,03) | ×1,56 so với plan |
+| `dungTepXuat` một mã | — | **369,91 ms** (316,71–574,28) | mới |
+
+Cách đo, để ai cũng chạy lại được: `vite-node` trên 10 mã `MA_TRAN_CO_DINH`, **máy rảnh**, một
+lượt làm nóng **không tính**, `process.hrtime.bigint()`.
+
+⚠️ **Một con số thứ ba cũng bị bác, và nó là con số của chính lượt soát này:** lượt thẩm đối
+kháng của `T819` khai *"~2,5 giây một trận, lệch nền 20 lần"*. Sai — nó đo trong lúc **mười
+agent giành CPU**. Bài học ghi lại: một phép đo hiệu năng chạy song song với việc khác **không
+phải một phép đo**, và điều đó đúng cho cả hai chiều lệch.
+
+**Cái đã vỡ không phải ngân sách, mà là tiền đề.** Câu *"đã vượt trước khi spec này bắt đầu"*
+so chế độ liên tục với **78,95 ms**, con số suy từ *"380 trận dưới 30 giây"* — một yêu cầu của
+**mùa giải**. Mùa giải chạy **v6**: 13,48 × 380 = **5,1 giây**, dư **5,9 lần**. Chế độ liên tục
+là để **xem một trận**, nên trần của nó là **3.000 ms** ở hiến pháp mục 3 — và 173,38 ms dư
+**17,3 lần**. ✅ **Người dùng chốt: 3.000 ms.**
+
+📌 **AC-41.19 ở lại, nhưng lý do của nó đổi.** Nó được chốt ngày 2026-11-27 như một khoản **tiết
+kiệm thời gian**; `plan.md` **D153** đã đo và nó mua **0,00 ms**. Nay nó ở lại vì nó **đúng về
+nghĩa** — mục đích không nên đổi 6.440 lần một trận. Một AC đúng vì lý do khác với lý do nó được
+viết ra thì phải nói ra, không im lặng giữ.
+
+**Câu 2 — AC-41.6 đo tốc độ, không đo dịch chuyển.**
+
+`/analyze` ngày 2026-11-28 đã ghi rằng *"ngưỡng đứng yên"* không có tên và không có giá trị
+(`plan.md` **D173**), và lượt sửa ấy đặt ra `NGUONG_DUNG_YEN_MET = 0,01` m. `/implement` tìm ra
+điều mà `/analyze` **bỏ sót**: `NGUONG_DUNG_YEN = 0.3` **đã tồn tại** ở `tepXuat.ts:97`, là
+**ngưỡng tốc độ m/s**, và đang được dùng để gọi một người là `dung_yen` trong **chính dữ liệu
+trận mà bộ đo đọc**. Hai cái tên cách nhau bốn ký tự cho hai đại lượng khác nhau là đúng cái bẫy
+trôi mà dự án này đã bắt bốn lần.
+
+✅ **Người dùng chốt: dùng lại `NGUONG_DUNG_YEN = 0,3 m/s`.** Cái giá đã nói trước và người dùng
+nhận: cách này **khó hơn** cách đo dịch chuyển — một người đi 0,2 m/s bị tính là đứng im, nên tỉ
+lệ nền cao hơn. Đổi lại, spec này **không thêm một cái tên thứ hai** cho cùng một ý, và AC đo
+đúng thứ người dùng phàn nàn: *"trông như"* đứng im, không phải *"đứng im đến từng xentimét"*.
+
+⚠️ **Nền 28,2% rụng theo.** Nó đo bằng một đại lượng không ai ghi lại được, nên nó không so được
+với bất cứ gì. `T823` đo lại nền bằng đúng định nghĩa đã chốt. Đây là **con số nền thứ hai** của
+spec này bị khai là không dùng được, sau sáu con số nợ cơ học ở Lượt năm — và cả hai lần, chỗ sai
+là **một con số được chép mà không có phương pháp đi kèm**.

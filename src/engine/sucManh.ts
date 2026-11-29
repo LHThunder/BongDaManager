@@ -63,7 +63,7 @@ const CHI_SO_THU_MON = new Set<string>(GK_ATTRIBUTES.map((a) => a.id))
  * hồ sơ chưa hoàn tất đã bị AC-5.7 chặn khỏi đội hình, nên đây chỉ là đường
  * lui an toàn chứ không phải đường đi thường gặp.
  */
-function giaTriChiSo(
+export function giaTriChiSo(
   hoSo: HoSoCauThu,
   chiSo: AttributeId | GkAttributeId,
 ): number {

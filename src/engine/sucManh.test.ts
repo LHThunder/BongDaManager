@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { ATTRIBUTES } from '../domain/attributes'
 import type { AttributeValues, PositionId } from '../domain/types'
+import { CHI_SO_MIN } from '../domain/types'
 import {
+  giaTriChiSo,
   heSoSanNha,
   heSoTheLuc,
   LOI_THE_SAN_NHA,
@@ -41,6 +43,49 @@ function boiCanh(ghiDe: Partial<BoiCanhSucManh> = {}): BoiCanhSucManh {
     ...ghiDe,
   }
 }
+
+describe('giaTriChiSo — một phép đọc chỉ số cho cả hai bộ chỉ số (quyết định D172)', () => {
+  it('đọc đúng chỉ số sân, đúng chỉ số thủ môn, và hồ sơ khuyết lui về CHI_SO_MIN', () => {
+    /*
+      Thứ duy nhất `T859` đổi là TẦM NHÌN của `giaTriChiSo` (`sucManh.ts:66`):
+      thân hàm đã chạy sẵn mỗi lần `nenTheoVaiTro` (`sucManh.ts:77`) cộng dồn
+      chỉ số, nên cái chưa ai đo được là "gọi được từ ngoài module". Nó cũng
+      ghim luôn đường lui mà D172 chọn, nên quy ước lui không còn chỉ là một
+      câu trong plan.
+    */
+    const nguoi = cauThu(['ST'], 12, { 'quyet-doan': 17 })
+    expect(giaTriChiSo(nguoi, 'quyet-doan')).toBe(17)
+
+    /*
+      Nhánh `CHI_SO_THU_MON` (`sucManh.ts:59`): `phan-xa` KHÔNG nằm trong
+      `attributes`, nên nếu nhánh ấy không chạy thì vế này ra CHI_SO_MIN = 1
+      chứ không ra 19 — tức con số 19 là bằng chứng nhánh đã chạy, không phải
+      một con số trùng hợp.
+    */
+    const thuMon: HoSoCauThu = {
+      id: 'tm',
+      positions: ['GK'],
+      attributes: chiSo(10),
+      gkAttributes: { 'phan-xa': 19, 'bat-bong': 15, 'phat-dong': 11 },
+    }
+    expect(giaTriChiSo(thuMon, 'phan-xa')).toBe(19)
+
+    /*
+      Hồ sơ khuyết lui về ĐẦU AN TOÀN của dải, không lui về giữa dải như
+      `tocDoToiDa` của `coHoc.ts` làm. Repo có đúng hai quy ước lui khác nhau,
+      và hai công thức của `plan.md` mục 4.5 dựa vào quy ước này — nên nó phải
+      có một phép kiểm đứng tên nó.
+    */
+    const khuyet: HoSoCauThu = {
+      id: 'x',
+      positions: ['ST'],
+      attributes: {},
+      gkAttributes: null,
+    }
+    expect(giaTriChiSo(khuyet, 'nhan-quan')).toBe(CHI_SO_MIN)
+    expect(giaTriChiSo(khuyet, 'bat-bong')).toBe(CHI_SO_MIN)
+  })
+})
 
 describe('nền sức mạnh tính theo VAI TRÒ (quyết định D25)', () => {
   it('cùng một cầu thủ ở hai vai trò khác nhau ra hai số khác nhau', () => {

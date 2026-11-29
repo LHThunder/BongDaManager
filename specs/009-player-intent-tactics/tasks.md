@@ -4,7 +4,7 @@
 |---|---|
 | **Spec** | `./spec.md` (Status `Planned`, **36 AC**: 17 ở US-40, 19 ở US-41) |
 | **Plan** | `./plan.md` (Status `Draft`, D147–D177, R68–R81) |
-| **Tiến độ** | 0/41 |
+| **Tiến độ** | 2/41 |
 | **Nền đo** | commit `9c89a7d` · **87 file test / 1.859 phép kiểm xanh** · bộ kiểm chạy **178 giây** · một trận liên tục **110,84 ms** (ca xấu 129,44) · ca xấu tệp xuất **5.332.957 byte / 6.440 hàng mỏng** |
 
 > Quy ước: `[P]` = có thể làm song song (khác file, không phụ thuộc nhau).
@@ -73,7 +73,7 @@
 > 2. **Bảng vân tay 10 mã khớp TỪNG KÝ TỰ** (T819). Đây là lưới duy nhất giữ lời hứa 🔒
 >    *"vị trí không quyết định kết cục"*, và nó là thứ phải chạy ở **mọi** phase, không chỉ
 >    phase cuối — vì cái nó bắt là một **rò rỉ**, và rò rỉ vào sớm thì sửa rẻ (**R69**).
-> 3. **Tỉ lệ `vi phạm / mẫu` của sáu vế nợ cơ học KHÔNG tăng** so với nền mà **T820** đo và
+> 3. **Tỉ lệ `vi phạm / mẫu` của MƯỜI MỘT vế nợ cơ học KHÔNG tăng** so với nền mà **T820** đo và
 >    ghi trên 10 mã (**R78**, **D169**). ⚠️ **Sáu con số `249+104 / 23+3 / 62+312 / 1 /
 >    280+144 / 22` KHÔNG phải nền** — chúng trộn hai cỡ mẫu, nên dùng chúng là dựng một cổng
 >    **vừa chết vừa đỏ sai**. `spec.md` mục 8 đã được sửa ngày 2026-11-28.
@@ -84,8 +84,10 @@
 >    Ba file ấy là **đường kết cục**. Một dòng sửa ở đó là một task phải lùi (**D163**).
 >    ⚠️ **Ngoại lệ DUY NHẤT của cả spec, và nó thuộc đúng một task:** `T859` thêm từ khoá
 >    `export` vào `function giaTriChiSo` (`sucManh.ts:66`). Diff mong đợi, kiểm từng ký tự:
->    `git diff -U0 src/engine/sucManh.ts` cho **đúng hai** dòng `+`/`-`, và dòng `+` bằng dòng
->    `-` cộng đúng bảy ký tự `export `. Mọi diff khác, ở `T859` hay ở task nào, vẫn là một task
+>    `git diff -U0 src/engine/sucManh.ts`, **sau khi loại hai dòng đầu tệp `--- a/…` và
+>    `+++ b/…`**, cho **đúng hai** dòng `+`/`-`, và dòng `+` bằng dòng `-` cộng đúng bảy ký tự
+>    `export `. 🐞 Thiếu mệnh đề loại-hai-dòng-đầu thì phép kiểm **không bao giờ xanh**: một
+>    `grep -cE '^[-+]'` hồn nhiên cho **4**. Lệnh đã chạy thử cả hai phía ở `T859`. Mọi diff khác, ở `T859` hay ở task nào, vẫn là một task
 >    phải lùi. Cần một ngoại lệ **thứ hai** thì **dừng và hỏi người dùng** (**D172**, **R81**).
 >
 > ⚠️ Bộ kiểm chạy **178 giây** và T820 cộng thêm **≈ 3,3 giây** — đừng chạy nó sau từng dòng
@@ -108,8 +110,10 @@
 
 - [ ] **T820** [P] — **Đo và ghi nền nợ cơ học bằng TỈ LỆ** — `vi phạm / mẫu` của từng vế, trên **đủ 10 mã**.
   - File: `src/engine/lienTuc/doCoHoc.test.ts`
-  - Cách làm: mở rộng phép kiểm hiện có từ 2 mã lên 10 mã cho sáu vế AC-38.1, 38.2, 38.3, 38.4, 38.6, 38.11. `doCoHoc` **đã** trả `soMau` theo từng vế, nên tỉ lệ tính được **không cần hạ tầng mới**.
-  - Xong khi: với **từng** vế, chú thích ghi **cả tử số và mẫu số** cộng tỉ lệ; phép kiểm đòi tỉ lệ **không tăng**; `it` khai `timeout` riêng (mặc định vitest là 5.000 ms, repo **không** đặt `testTimeout`); thời gian thêm ghi vào chú thích.
+  - Cách làm: mở rộng phép kiểm hiện có từ 2 mã lên 10 mã cho sáu AC — AC-38.1, 38.2, 38.3, 38.4, 38.6, 38.11 — tức **MƯỜI MỘT vế** của `CAC_VE` (`doCoHoc.ts:86-104`): năm AC đầu mỗi cái **hai** vế, AC-38.11 một vế. `doCoHoc` **đã** trả `soMau` theo từng vế, nên tỉ lệ tính được **không cần hạ tầng mới**.
+  - 🐞 **"Sáu vế" là một phép đếm SAI của bản trước** (`/implement` 2026-11-29): sáu **AC**, mười một **vế**. Đếm theo AC là đúng cái bẫy mà `CAC_VE` đã tách vế ra để tránh. ⚠️ Và `AC-38.4(lùi)` có **`soMau = 0`** ở mã `M4T7K1XQ9B`, nên chống rỗng đặt trên **TỔNG** 10 mã, không trên từng mã.
+  - Xong khi: với **từng** vế trong **11** vế, chú thích ghi **cả tử số và mẫu số** cộng tỉ lệ; phép kiểm đòi tỉ lệ **không tăng**; `it` khai `timeout` riêng; thời gian thật đo bằng `--reporter=verbose` và ghi vào chú thích.
+  - 🐞 **`timeout` KHÔNG phải cái phanh ở đây** (**D160** đã sửa 2026-11-29): một `it` **đồng bộ** không bao giờ tự đỏ vì hết giờ — `coHoc.test.ts:798-805` ghi điều ấy từ T715 kèm số đo (một `it` **6.043 ms** vẫn **xanh**). Khai `timeout` như một **lời tuyên bố về giá**; thứ canh giá thật là **con số ms trong chú thích** cộng `--reporter=verbose`.
   - ⚠️ **KHÔNG dùng sáu con số `249+104 / 23+3 / 62+312 / 1 / 280+144 / 22` làm nền** (**D169**). Chúng trộn hai cỡ mẫu: năm con số từ bảng nợ **T742** của spec 007 (`specs/007/spec.md:611`), và `280+144` của AC-38.6 đo trên **MỘT** mã, từ `T816`. Bằng chứng: `soMau['AC-38.10(c)']` là **11.958** một mã so với **120.660** ở T742 ⇒ T742 đo ~10 mã; còn `280+144 = 424` đúng là **424 trong 450** vi phạm của một mã. Dùng chúng thì AC-38.1 thành **cổng chết** (đo được 8+1 một mã, ngưỡng 249 cho nợ tăng gấp ba vẫn xanh) và AC-38.6 thành **cổng đỏ sai** (10 mã ra ~2.800+1.440).
   - 📌 Repo đã **từ chối** giá 3 giây này một lần (`doCoHoc.test.ts:393`, 5 mã). Lần này trả, vì `spec.md` mục 8 ghim nó thành **điều kiện ra** (**R78**).
   - AC: — (hạ tầng cho điều kiện RA số 3)
@@ -139,7 +143,7 @@
   - AC: — (hạ tầng cho 36 AC)
   - Phụ thuộc: —
 
-- [ ] **T859** [P] — ❗ Xuất `giaTriChiSo` — **một dòng**, và nó là ngoại lệ duy nhất của cổng RA số 5.
+- [x] **T859** [P] — ❗ Xuất `giaTriChiSo` — **một dòng**, và nó là ngoại lệ duy nhất của cổng RA số 5.
   - File: `src/engine/sucManh.ts`, `src/engine/sucManh.test.ts`
   - Cách làm: thêm từ khoá `export` vào `function giaTriChiSo` (`sucManh.ts:66`). **Không** đổi thân hàm, **không** đổi chữ ký, **không** chạm dòng nào khác của file sản phẩm. Rồi thêm vào `sucManh.test.ts` **một** phép kiểm cho đúng thứ vừa đổi: gọi `giaTriChiSo` **từ ngoài module** và khẳng định ba vế — chỉ số sân đọc đúng, chỉ số thủ môn đọc đúng (nhánh `CHI_SO_THU_MON`), và hồ sơ khuyết trả `CHI_SO_MIN`.
   - Xong khi: `git diff -U0 src/engine/sucManh.ts` cho **đúng hai** dòng `+`/`-`, và dòng `+` bằng dòng `-` cộng **đúng bảy ký tự** `export `; `npx vitest run src/engine/sucManh.test.ts` xanh và **số phép kiểm tăng đúng 1**; bảng vân tay 10 mã (T819) khớp từng ký tự.
@@ -148,6 +152,7 @@
   - 📌 Phương án *"viết lại phép đọc chỉ số trong `mucDich.ts`"* bị loại: nó nhân bản **tập chỉ số thủ môn** (`CHI_SO_THU_MON`) và **đường lui**, mà repo đã có **hai** quy ước lui khác nhau (`sucManh.ts` lui về `CHI_SO_MIN`; `coHoc.ts` lui về giữa dải — `tocDoToiDa(undefined) === tocDoToiDa(10)`), nên bản thứ ba là một chỗ nữa để chọn sai.
   - AC: — (hạ tầng cho AC-40.17 và AC-41.22)
   - Phụ thuộc: —
+  - ✅ **Xong 2026-11-29.** `tsc --noEmit` sạch; `sucManh.test.ts` **16 → 17** phép kiểm; cổng RA số 5 kiểm được: sau khi loại hai dòng đầu tệp `---`/`+++`, diff đúng **hai** dòng và dòng `+` bằng dòng `-` cộng đúng bảy ký tự `export `. 🐞 **Câu chữ của cổng thiếu một mệnh đề:** `git diff -U0` in **bốn** dòng mở đầu bằng `+`/`-` vì có thêm `--- a/…` và `+++ b/…`, nên phép kiểm phải loại hai dòng ấy trước khi đếm — đã sửa cách diễn đạt ở điều kiện RA số 5, D172 và R81.
 
 - [ ] **T823** — Đo **bốn con số nền của US-40** mà `spec.md` không có, cộng nền AC-41.6 sau khi `D168` chốt mẫu số.
   - File: `src/engine/lienTuc/doMucDich.test.ts`, `specs/009-player-intent-tactics/plan.md`
@@ -417,19 +422,21 @@
 
 ## Phase 72 — Lát 5: đo và báo số ngân sách, rồi hỏi
 
-- [ ] **T852** — Đo thời gian một trận liên tục sau spec 009, đối chiếu **78,95 ms**, ghi vào plan.
+- [ ] **T852** — Đo thời gian một trận liên tục sau spec 009, đối chiếu **3.000 ms**, ghi vào plan.
   - File: `specs/009-player-intent-tactics/plan.md`
-  - Cách làm: đo trên **10 mã** đúng điều kiện đã đo nền (110,84 ms trung bình, 129,44 ms ca xấu, 0,0201 ms mỗi mốc), cùng tiến trình, cùng máy.
-  - Xong khi: bảng **Nền đo** của `plan.md` có thêm cột **sau spec 009**; chênh lệch so với dự báo (**≈ 123 ms** sau khi **D161** cắt 29,6 ms) được ghi ra, kể cả khi nó tệ hơn dự báo.
-  - ⚠️ **AC-41.19 cắt 0,00 ms** (**D153**). Nếu con số vượt: đó là **một câu hỏi cho người dùng**, không phải một chỗ tự nới — nới 78,95 là một lần **sửa hiến pháp**.
+  - Cách làm: đo trên **10 mã** đúng điều kiện đã đo nền — `vite-node`, **máy rảnh**, một lượt làm nóng **không tính**, `process.hrtime.bigint()`. Nền: **173,38 ms** trung bình (139,69–283,03), đo lại 2026-11-29.
+  - ⚠️ **Nền 110,84 ms của bản trước SAI ×1,56**, và *"máy rảnh"* không phải một chi tiết phụ: một lượt đo chạy song song với mười agent cho **~2,5 giây**, lệch 14 lần. Một phép đo hiệu năng chạy cùng việc khác **không phải một phép đo**.
+  - Xong khi: bảng **Nền đo** của `plan.md` có thêm cột **sau spec 009**; chênh lệch so với dự báo (**≈ 186 ms** sau khi **D161** cắt 29,6 ms) được ghi ra, kể cả khi nó tệ hơn dự báo.
+  - ⚠️ **AC-41.19 cắt 0,00 ms** (**D153**) — nó ở lại vì nó **đúng về nghĩa**, không vì nó tiết kiệm. Trần nay là **3.000 ms** (**D178**, người dùng chốt 2026-11-29), nên chỉ một con số vượt **3.000** mới là câu hỏi cho người dùng. Dự báo dư **16,1 lần**, nhưng con số đã dư **không miễn cho việc đo**: bốn con số nền trước của spec này đều sai khi đem ra đo.
   - AC: — (yêu cầu phi chức năng ở `spec.md` mục 7)
   - Phụ thuộc: T851
 
-- [ ] **T853** — Trả lời câu hỏi **10.4**: 78,95 ms có phải ngân sách của chế độ liên tục không.
+- [x] **T853** — ✅ Câu hỏi **10.4** đã được trả lời **trước** lát 5: người dùng chốt **2026-11-29** rằng ngân sách của chế độ liên tục là **3.000 ms**, không phải 78,95 ms.
   - File: `specs/009-player-intent-tactics/plan.md`
-  - Cách làm: đặt con số của T852 cạnh **hai** ngân sách — mùa giải (78,95 ms/trận, suy từ 380 trận < 30 giây) và một trận xem được (**3.000 ms**, hiến pháp mục 3). Rồi **hỏi người dùng** mùa giải sẽ chạy v6 (9,0 ms, dư 8,8 lần) hay chế độ liên tục.
+  - Đã làm: `/implement` đo lại nền ở lát 0 và tìm ra rằng **tiền đề** của câu hỏi sai — `spec.md` so chế độ liên tục với ngân sách của **mùa giải**. Mùa giải chạy **v6**: đo được **13,48 ms** ⇒ 380 trận mất **5,1 giây**, dư **5,9 lần**. Người dùng chốt: chế độ liên tục lấy trần **3.000 ms**.
   - Xong khi: mục 10.4 của `plan.md` chuyển từ `- [ ]` sang `- [x]` kèm **ngày người dùng chốt**.
-  - 📌 Task này **không chặn** gì: T852 đo và báo số dù câu hỏi được trả lời thế nào.
+  - ✅ **Xong 2026-11-29.** Mục 10.4 của `plan.md` đã `- [x]` kèm ngày; **D178** ghi quyết định cùng ba con số cũ bị bác; `spec.md` mục 7, DoD và nhật ký **Lượt sáu** đã sửa theo.
+  - 📌 Task này **không chặn** gì: T852 đo và báo số dù câu hỏi được trả lời thế nào. 📌 Nó xong **sớm hơn phase của nó** vì phép đo ở lát 0 vô tình trả lời nó — ghi `[x]` tại chỗ thay vì dời task, đúng tiền lệ `T857`/`T858`.
   - AC: —
   - Phụ thuộc: T852
 
@@ -526,12 +533,12 @@ chưa xong dù hành vi đã có.
 - **Ba file là đường kết cục và không được sửa một dòng:** `src/engine/tran.ts`,
   `src/engine/theLuc.ts`, `src/engine/sucManh.ts`. Một dòng sửa ở đó là một task phải lùi.
   ⚠️ **Ngoại lệ duy nhất của cả spec:** `T859` thêm từ khoá `export` vào `function giaTriChiSo`
-  (`sucManh.ts:66`) — **đúng hai** dòng `+`/`-`, dòng `+` bằng dòng `-` cộng đúng bảy ký tự
-  `export `. Cần một ngoại lệ **thứ hai** thì **dừng và hỏi người dùng** (**D172**, **R81**).
+  (`sucManh.ts:66`) — sau khi loại hai dòng đầu tệp `---`/`+++`, diff đúng **hai** dòng `+`/`-`,
+  và dòng `+` bằng dòng `-` cộng đúng bảy ký tự `export `. Cần một ngoại lệ **thứ hai** thì **dừng và hỏi người dùng** (**D172**, **R81**).
 - **Mỗi phép đo tỉ lệ đi kèm một `it` ⚠️ CHỐNG RỖNG**, và mỗi vế mới có **một ca ngược**. Bốn
   AC của spec này đo *"ở ít nhất 70% số mốc **thoả điều kiện**"* — nếu phép lọc không bao giờ
   thoả thì `0/0` và phép kiểm **xanh mà không đo gì** (**R74**).
-- **Mỗi `it` chạy 10 mã trận phải khai `timeout` riêng.** Repo **không** đặt `testTimeout`, nên
+- **Mỗi `it` chạy 10 mã trận phải khai `timeout` riêng** — nhưng như một **lời tuyên bố về giá**, không như cái phanh: một `it` **đồng bộ** không bao giờ tự đỏ vì hết giờ (`coHoc.test.ts:798-805`, **D160**). Thứ canh giá là **con số ms trong chú thích** cộng `--reporter=verbose`. Repo **không** đặt `testTimeout`, nên
   mặc định là **5.000 ms** và 10 mã tốn **≈ 3,3 giây** — sát. Thiếu nó là một phép kiểm đỏ **vì
   hết giờ**, không vì sai.
 - **Tên test mang mã AC và mã task**, tên `it` là một mệnh đề tiếng Việt khẳng định hành vi.
