@@ -10,10 +10,12 @@
 
 > Tài liệu này mô tả **HOW**. Không thêm yêu cầu mới — nếu cần thì quay lại sửa `spec.md`.
 
-> **Dải đánh số của spec này:** quyết định **D147 → D171** (25 quyết định; spec 011 dừng ở
-> D146), rủi ro **R68 → R80** (13 rủi ro; spec 011 dừng ở R67, và R67 còn là một tham chiếu
-> treo ở spec 007). **D169, D170, D171 do `/analyze` ngày 2026-11-28 thêm**, và cả ba sửa một
-> lỗi của chính plan này — không phải của spec.
+> **Dải đánh số của spec này:** quyết định **D147 → D177** (31 quyết định; spec 011 dừng ở
+> D146), rủi ro **R68 → R81** (14 rủi ro; spec 011 dừng ở R67, và R67 còn là một tham chiếu
+> treo ở spec 007). **D169 → D177 do `/analyze` thêm** (D169–D171 ngày **2026-11-28**, ở lượt sửa
+> ba chỗ chặn; D172–D177 ngày **2026-11-29**, ở lượt sửa sáu chỗ HIGH), và **cả chín sửa một lỗi
+> của chính plan hoặc tasks này — không phải của spec**. `spec.md` đổi **đúng một dòng** ở lượt
+> đầu và **không một chữ nào** ở lượt sau.
 > **Luật dẫn chứng** của spec 007 vẫn áp: hợp đồng là **tên hàm**, không phải số dòng — số dòng
 > ghi kèm để tra, và nó sẽ lệch sau lần sửa đầu tiên.
 
@@ -219,6 +221,12 @@ Số D tiếp nối spec 011 (dừng ở **D146**).
 | **D169** | ❗ **Món nợ cơ học canh bằng TỈ LỆ kèm mẫu số, không bằng số đếm — và sáu con số cũ KHÔNG dùng được làm nền** | **`T820` đo và ghi `số vi phạm / tổng mẫu` cho từng vế trên mười mã cố định**, cả tử và mẫu. Sáu con số của bản trước bị khai là **không phải nền**. | (a) Giữ sáu con số làm nền, đúng như bản trước của plan này và `tasks.md` T820 ghi. (b) Bỏ hẳn gate nợ cơ học. | 🐞 **Đây là lỗi của chính plan này, `/analyze` ngày 2026-11-28 tìm ra.** Sáu con số `249+104 / 23+3 / 62+312 / 1 / 280+144 / 22` đến từ **hai phép đo khác cỡ mẫu**: năm con số từ bảng nợ **T742** của spec 007 (`specs/007/spec.md:611`, mẫu 1.508.250 cho AC-38.1) và **một** con số — `280+144` của AC-38.6 — đo trên **MỘT** mã, từ `T816`. Bằng chứng hệ số: `soMau['AC-38.10(c)']` là **11.958** một mã so với **120.660** ở T742 ⇒ T742 đo **~10 mã**; còn `280+144 = 424` đúng là **424 trong 450** vi phạm của một mã. (a) làm gate vỡ **hai chiều**: AC-38.1 đo được **8+1** một mã nên ngưỡng 249 cho nợ **tăng gấp ba** vẫn xanh (**cổng chết**), còn AC-38.6 trên 10 mã sẽ ra ~**2.800+1.440** nên đòi *"khớp 280+144"* là **đỏ vì cỡ mẫu**, chặn mọi task. Và mẫu số tự nó đã dịch: `soMau['AC-38.4(lùi)']` đi từ **180 xuống 21** một mã. (b) bỏ gate là bỏ lưới duy nhất canh *"nợ không tệ đi"* — một **điều kiện ra** của `spec.md` mục 8. 📌 `doCoHoc` **đã** trả `soMau` theo từng vế, nên tỉ lệ tính được **không cần hạ tầng mới**: cái thiếu chỉ là plan đã không dùng nó. |
 | **D170** | ❗ **AC-41.9 KHÔNG đúng sẵn — và nó phải được dựng, không được tick** | **Trong một đoạn `'re-bong'`, quả bóng ĐI THEO NGƯỜI:** vị trí bóng dẫn xuất từ vị trí người dẫn, lệch nhiều nhất `TAM_CHAM_BONG`; còn **đích của người dẫn** là điểm đến của đoạn. | (a) Khai *"đã đúng từ T816"* — đúng như bảng phủ AC của bản trước ghi. (b) Loại `'re-bong'` khỏi `dangBay` để người dẫn lấy bóng làm đích. | 🐞 **(a) sai theo cấu trúc, truy được từng bước:** `cacDiemCuaPha` (`tranLienTuc.ts:288`) quy **mọi** hành động — `'re-bong'` trong đó — thành một điểm vùng, và `moTaDoanTaiBuoc` trả một đoạn `c${i}` cho **mọi** hành động bất kể `loai`. Nên một đoạn dẫn bóng có `quang > 0` ⇒ `dangBay = true` ⇒ `giuThucSu = KHONG_AI_GIU` ⇒ người dẫn **rơi về `dichNguoiKhongBong`**, tức **đi về chỗ đứng sơ đồ trong khi quả bóng đi**. Khoảng cách người–bóng khi ấy không có trần nào. (b) đỡ hơn nhưng **không** bảo đảm: tốc độ của đoạn **không bị** trần tốc độ của người, nên quả bóng vẫn **vượt** anh ta và khoảng cách vẫn qua 2 m. Phương án đã chọn làm AC-41.9 đúng **theo cấu trúc**, và nó đúng nguyên văn điều người dùng yêu cầu: *"dẫn bóng thì bóng sẽ đi theo người"*. ⚠️ **Cái giá, phải đo chứ không đoán:** tốc độ bóng trong pha dẫn nay bị kẹp bởi trần tốc độ **của người** (6,4–8,6 m/s, thấp hơn khi mệt) thay vì tốc độ của đoạn, nên nó **có thể** chạm vế dải tốc độ của **AC-38.6** — `T858` phải kiểm vế ấy có lọc theo loại hành động không, và **báo số**. Và `dangBay` còn nuôi hai thứ khác: neo trọng tài (`neoTrongTai`) và `duongChuyen` của AC-38.10(b) — cả hai đổi nghĩa cho pha dẫn, theo chiều **đúng hơn** (trọng tài bám quả bóng đang được dẫn, không bám một điểm đến xa). |
 | **D171** | **Ai sở hữu việc ghim lại các con số tuyệt đối của `doCoHoc.test.ts`** | **Một task riêng ở lát 0 (`T857`), đi NGAY SAU `T820`.** Nó phân loại từng `toBe`: vế nào là **ngưỡng nợ** thì thành `toBeLessThanOrEqual` trên **tỉ lệ**; vế nào là **số mẫu** thì ghim lại con số mới kèm lý do. | (a) Để mỗi task tự ghim lại phần nó làm đỏ. (b) Nới hết thành `toBeGreaterThan(0)`. | 🐞 **Không task nào sở hữu việc này trong bản trước, và đó là một lỗ thật:** `doCoHoc.test.ts` ghim **bằng đẳng thức tuyệt đối** hàng chục con số đo trên **một** mã (`:129`, `:130`, `:248`, `:335`, `:374`-`:377`…). **D165** đổi hai bảng tỉ lệ, **D152** đổi đích của 22 người, `T838` hạ trần tốc độ — cả ba dời vị trí **từng mốc**, nên các `toBe` ấy đỏ. (a) rải việc ấy ra bảy lát: mỗi lát ghim lại một phần, nên **không lát nào** biết con số cuối là gì, và người đọc sau không phân biệt được *"ghim lại vì mô hình đổi"* với *"ghim lại vì nợ xấu đi"*. (b) là bỏ gate: `toBeGreaterThan(0)` xanh với mọi mức nợ. 📌 Task này đi **trước** mọi lát sửa hành vi, cùng lý lẽ của cả lát 0: một thước ghim lại **sau** khi sửa là một thước đo chính thứ mình vừa sửa. |
+| **D172** | ❗ **`giaTriChiSo` nằm trong file mà cổng RA số 5 đòi diff RỖNG — và hai công thức của mục 4.5 cần nó** | **Cổng RA số 5 có ĐÚNG MỘT ngoại lệ, bị chặn ở một dòng, kiểm được bằng máy:** thêm từ khoá `export` vào `function giaTriChiSo` (`sucManh.ts:66`). Nó do **một task riêng ở lát 0 (`T859`)** sở hữu, không do task nào cần nó. | (a) Viết lại phép đọc chỉ số trong `mucDich.ts`. (b) Dời `giaTriChiSo` sang một module mới rồi cho `sucManh.ts` nhập lại. (c) Để `tranLienTuc.ts` đọc chỉ số rồi truyền số đã chuẩn hoá vào. | 🐞 **Bản trước kẹp T840 và T845 giữa hai điều kiện không cùng thoả được:** mục 4.5 nói *"chúng rơi về giá trị lui (`sucManh.ts:66`)"*, mà `giaTriChiSo` **không được xuất** (`grep` cho đúng hai dòng, cả hai trong `sucManh.ts`), trong khi cổng RA số 5 đòi `git diff --stat src/engine/sucManh.ts` **rỗng** ở **mọi** task. (a) nhân bản hai thứ, và cái thứ hai mới là chỗ trôi: tập chỉ số thủ môn (`CHI_SO_THU_MON`) và **giá trị lui**. Repo đã có **hai quy ước lui khác nhau** — `sucManh.ts` lui về `CHI_SO_MIN`, còn `coHoc.ts` lui về **giữa dải** (`tocDoToiDa(undefined) === tocDoToiDa(10)`) — nên một bản thứ ba là một chỗ nữa để chọn sai. (b) và (c) **vẫn** sửa `sucManh.ts` hoặc đẩy cùng việc ấy sang `tranLienTuc.ts`. ⚠️ **Nói thẳng: đây là tôi NỚI một cổng do chính tôi viết, và việc ấy phải thấy được.** Lý lẽ để nới là lý lẽ của **D163**: cổng ấy gác **đường kết cục**, và thêm `export` **không đổi một phép tính nào** — nó chỉ mở một phép **đọc một chiều**, đúng thứ D163 nói là an toàn. Lý lẽ để **không** nới cũng thật: một cổng có ngoại lệ là một cổng dễ có ngoại lệ thứ hai (**R81**). Nên ngoại lệ này **ghi rõ diff mong đợi từng ký tự**: `git diff -U0 src/engine/sucManh.ts` phải cho **đúng hai** dòng `+`/`-`, và dòng `+` phải bằng dòng `-` cộng đúng bảy ký tự `export `. Mọi thứ khác là một task phải lùi. |
+| **D173** | **AC-41.6 đo *"đứng im hoàn toàn"* nhưng *"ngưỡng đứng yên"* chưa có tên và chưa có giá trị** | **`NGUONG_DUNG_YEN_MET = 10 ** −SO_LE_MET = 0,01` m**, đặt cạnh `SO_LE_MET` và **dẫn xuất từ nó**, không viết tay. Mệnh đề: một lượt là *"đứng im"* khi `|Δvị trí| < NGUONG_DUNG_YEN_MET`. | (a) Chọn một con số tròn (0,05 hay 0,1 m). (b) Đòi `Δ === 0` đúng bằng không. | 📌 **Nó không phải một con số được chọn, nó là độ phân giải của chính nguồn đo.** Bộ đo chạy trên **tệp xuất** (`doMucDich(tep)`), và tệp làm tròn toạ độ về `SO_LE_MET = 2` chữ số. Nên *"hai mốc liền nhau ghi CÙNG một vị trí"* ⟺ `Δ < 0,01`: dưới ngưỡng ấy không có gì để đo, trên ngưỡng ấy tệp đã thấy người ta dịch. (a) là một con số **mịn hơn dữ liệu**, tức một ngưỡng đo thứ gì đó không có trong tệp; (b) đúng về số học nhưng nó **cùng một mệnh đề** viết dễ vỡ hơn (một Δ bằng 0,0000001 do làm tròn float sẽ tính là *"đã dịch"*). ⚠️ **KHÔNG lẫn nó với 0,2 m của AC-41.4**: con số ấy là bộ **lọc ý nghĩa hướng** (một vectơ ngắn hơn 0,2 m không nói được hướng nào), không phải ngưỡng đứng yên. Hai ngưỡng, hai việc, hai cái tên. 📌 Nền **28,2% / 66,08%** của **D168** được **đo lại** ở `T823` bằng đúng ngưỡng này — nên con số nền và con số đích cuối cùng dùng **một** định nghĩa. |
+| **D174** | **Mục 4.5 nội suy đích thủ môn tới *"điểm chắn góc sút"*, mà cái điểm ấy chưa ai định nghĩa** | **Định nghĩa bằng hằng số đã có, không thêm con số nào:** `diemChanGocSut` là điểm trên **phân giác của góc (cột gần — bóng — cột xa)**, cách **tâm vạch vôi** đúng `SAU_VONG_CAM = 16,5` m. Bóng ở gần hơn thế ⇒ chính vị trí bóng. Dùng `Y_COT_GAN`, `Y_COT_XA`, `SAU_VONG_CAM`, `TAM_Y` của `hinhHocSan.ts`. | (a) Lấy điểm trên đoạn [tâm vạch vôi → bóng]. (b) Chọn một khoảng cách mới (ví dụ 6 m). | 📌 **Ba điều kiện phải thoả cùng lúc, và định nghĩa này thoả cả ba:** nó **xác định hoàn toàn** (một giao điểm tia–đường tròn, một nghiệm về phía khung thành), nó **không thêm một hằng số nào** vào repo, và nó **đúng với cái tên**: phân giác là đường mà đứng trên đó thì hai khoảng hở hai bên người bằng nhau — tức *"chắn góc sút"* theo nghĩa hình học, không phải theo nghĩa ước lệ. (a) rẻ hơn nhưng đường tâm-vạch-vôi → bóng **không** phân giác góc ấy, nên cái tên sẽ sai; (b) thêm một con số không ai đo. ⚠️ **Cái giá, và nó lớn:** `chonViTri = 1` đẩy thủ môn ra **16,5 m** khỏi vạch vôi, và `kepDichThuMon` **không chặn** điều đó — hộp của nó là **35 m** (`MOT_PHAN_BA_SAN`). Nên `T840` phải đo lại **AC-30.7 của spec 005** chứ không được cho rằng nó còn đúng. 📌 Chỉ số thiếu ⇒ `chonViTri = 0` ⇒ **đứng trên vạch vôi**, đầu an toàn của dải — xem D172 về hai quy ước lui. |
+| **D175** | ❗ **Mục đích đi vào lô bằng đường nào — `ghiMoc` có ĐÚNG MỘT nơi gọi sản phẩm, và nó không biết mục đích** | **`MocDaDien` nhận thêm `cacMucDich: readonly number[]` (22 ô), và `dienPha.ts` chỉ *chuyển tiếp*.** Nhánh không có `thucTheCuaMoc` ghi 22 số **0**, tức `maMucDich['giu-vi-tri'] = 0` — nên **D175 ghim luôn rằng `giu-vi-tri` là mã 0**. `khoa_muc_dich` của `KhoiMocMong` là trường **bắt buộc**, không phải tuỳ chọn. | (a) `dienPha.ts` tự suy mục đích. (b) Cho `oMucDich` một tham số thứ năm của `ghiMoc` mà `dienPha.ts` truyền mảng rỗng. (c) Để `khoa_muc_dich` là trường tuỳ chọn (`?`) để không phải sửa tệp kiểm nào. | 🐞 **Bản trước của `T847` liệt `loMoc.ts`, `loMoc.test.ts`, `tranLienTuc.ts` — và bỏ sót `dienPha.ts`, nơi gọi `ghiMoc` SẢN PHẨM DUY NHẤT** (`dienPha.ts:221`; `grep` cho 11 nơi gọi khác và **cả 11 đều trong `loMoc.test.ts`**). `MocDaDien` và `ThucTheCuaMoc` cũng sống ở đó. (a) vỡ đúng điều chú thích của `MocDaDien` đã nói trước về `nguoiGiuTaiMoc`: *"File này không biết — và không được biết — điều đó… nên nó **hỏi** nơi gọi thay vì tự suy"*. Mục đích là **cùng một loại** thông tin, nên nó đi **cùng một đường**, và đó là lý do chọn `MocDaDien` chứ không chọn (b). (c) rẻ nhất hôm nay và **đắt nhất về sau**: một tệp v2 thiếu mục đích sẽ **không phân biệt được** với một tệp v1 ở tầng kiểu, nên `tsc` thôi gác AC-41.2. 🐞 **Và hệ quả biên dịch mà bản trước bỏ sót:** `doCoHoc.test.ts:441` dựng `tepSach()` bằng một **object literal `TepXuat` đầy đủ**, nên một trường bắt buộc mới ở `KhoiMocMong` làm **`tsc` đỏ** — file ấy phải nằm trong danh sách của `T848`. Đã kiểm: `doCoHoc.ts` tra cột **bằng tên** và **không** đọc `phien_ban` hay độ dài hàng, nên `PHIEN_BAN_TEP` 1 → 2 và 22 cột nối **sau** khối 25 ô **không** làm bộ đo sai — vỡ duy nhất là vỡ **kiểu**. |
+| **D176** | **`T839` sửa ba file sản phẩm mà không có một file test nào** | **`T839` nhận thêm `theLucCoHoc.test.ts` (hàm thuần `quangDuongCongDon`) và `doMucDich.test.ts` (dải 9–12 km / 5–6 km là phép đo mức trận).** Và **`T841` mất dấu `[P]`**: nó phụ thuộc `T839`. | (a) Để `T843` gánh toàn bộ phần test của lát 3. (b) Giữ `[P]` của `T841` và tin vào may mắn. | 🐞 **(a) vỡ chính cổng mà mục 7 của plan này viết ra:** *"không task nào ở đây xong mà không có test — đó là cổng chặn, không phải lựa chọn"*, và hiến pháp mục 4 đòi unit test cho `engine`. `quangDuongCongDon` là một **hàm thuần mới**, nên nó thuộc tầng một của bảng 7.1, không thuộc tầng hai. 🐞 **(b) sai theo dữ liệu:** `T839` chạm `theLucCoHoc.ts` và `tranLienTuc.ts`; `T841` chạm **cả hai** file ấy. Đây là **cặp `[P]` sai thứ ba** tìm được bằng phép kiểm máy (hai cặp trước: T841–T842 cùng `theLucCoHoc.ts`, T845–T846 cùng `hanhDong.ts`) — nên phép kiểm ấy phải chạy **so mọi cặp task không có quan hệ phụ thuộc**, không chỉ so các cặp liền số. Giá: chuỗi phụ thuộc dài nhất **27 → 28** (rồi **→ 30** vì **D177**); số task song song vẫn **5**, vì `T859` vào đúng chỗ `T841` ra. |
+| **D177** | ❗ **Hai cổng của plan này là CÂU CHỮ chứ chưa phải cạnh trong đồ thị phụ thuộc** | **Cả hai thành cạnh:** `T825` phụ thuộc `T821`, và `T830` phụ thuộc `T823`. | (a) Để nguyên — hai cổng đã được viết rõ bằng chữ ở đầu `tasks.md`. (b) Thêm một phép kiểm chỉ **đọc** đồ thị mà không sửa nó. | 🐞 **Cả hai do phép kiểm `[P]` mới (D176) tìm ra, không do `/analyze`** — và cả hai cho `/implement` quyền chạy task theo một thứ tự **sai mà hợp lệ**. **(1)** Đầu `tasks.md` ghi *"không task nào của Phase 68–71 được bắt đầu khi `tranLienTuc.ts` còn `const daRut = 0`"*, nhưng `T825` ở **Phase 68**, chạm `tranLienTuc.ts`, và khai `Phụ thuộc: —` — nên cổng chặn **T821** không chặn được nó. **(2)** `doMucDich.ts` do `T822` **tạo ra** và `T823` điền nền, nhưng **không có đường phụ thuộc nào** từ `T830` (task đo đầu tiên sau lát 0) về hai task ấy — nên đồ thị cho phép bảy task đo (`T830`, `T835`, `T839`, `T843`, `T849`, `T851`, `T854`) chạy **trước khi file tồn tại**. Một cạnh ở `T830` xử cả bảy, vì sáu task kia đều là con cháu của nó. (a) là tin rằng người đọc sẽ nhớ một câu ở đầu file khi đang ở task thứ 25; (b) biết mà không sửa. 📌 **Bài học ghi lại:** một cổng chặn chỉ **là** một cổng khi nó là một cạnh — chữ nghĩa ở đầu file giải thích cổng, nó không thi hành cổng. |
 | **D159** | Bộ đo của spec 009 nằm ở đâu | **Một file mới `doMucDich.ts`**, theo khuôn `doCoHoc.ts` nhưng **không** nhồi vào nó. | Thêm 20 vế mới vào `doCoHoc(tep)` đang có. | `doCoHoc.ts` là **749 dòng** và xuất **đúng một** hàm đo; nó **không có registry vế**, nên mọi phép đo mới phải vào trong thân một hàm vốn đã dài. Hai bộ đo tách ra thì mỗi bộ còn đọc được, và `doCoHoc.ts` giữ nguyên vai trò **lưới canh không-tệ-đi** của sáu món nợ spec 007 — một việc khác hẳn việc đo AC mới. **Dùng lại** từ `doCoHoc.ts`: khuôn `CAC_VE` / `VE_CHUA_CO_MAU` (một vế 0 mẫu **phải** được khai kèm lý do), khuôn mệnh đề mức-trận của AC-38.9 (`o = 'TRAN'`, `giay = 0`), và `bangCot` tra cột **bằng tên** từ hàng tiêu đề — cái cuối quan trọng vì **D151 thêm một cột**, và một bộ đo tra cột bằng chỉ số sẽ lệch hết. |
 | **D160** | Ngân sách thời gian của chính bộ đo | **Mười mã trận cho phép kiểm AC mới, và nói ra giá: ≈ 3,3 giây.** | (a) Hai mã như `doCoHoc.test.ts` đang làm. (b) 200 mã như `sosanh.haiCheDo.test.ts`. | Đo được: một mã trận ≈ **330 ms** cho cả dựng tệp xuất và đo. (a) Hai mã **không đủ** cho các AC dạng *"ở ít nhất 70% số mốc thoả điều kiện"* — điều kiện lọc có thể để lại quá ít mẫu ở một mã lẻ. (b) 200 mã là **66 giây**, và `doCoHoc.test.ts:393` đã **từ chối** 5 mã chính xác vì 3 giây — tiền lệ của repo là không trả giá ấy ở phép kiểm chạy mọi lượt. ⚠️ Timeout mặc định của vitest là **5.000 ms** và repo **không** đặt `testTimeout` trong `vite.config.ts`, nên mọi `it` chạy 10 mã **phải khai `timeout` riêng** — thiếu nó là một phép kiểm đỏ vì hết giờ, không vì sai. |
 
@@ -380,10 +388,34 @@ chonViTri = 0,45 · chuanHoa(phan-xa)
 ```
 
 Thủ môn giỏi chọn vị trí **đứng cao hơn và lệch theo bóng nhiều hơn**: đích của `giu-khung` nội
-suy giữa tâm vạch vôi và điểm chắn góc sút theo đúng `chonViTri`. ⚠️ **Không dùng
+suy giữa tâm vạch vôi và **điểm chắn góc sút** theo đúng `chonViTri`. ⚠️ **Không dùng
 `doc-tinh-huong` hay `nhan-quan`** — thủ môn **không điền** hai chỉ số ấy, nên chúng rơi về giá
 trị lui (`sucManh.ts:66`) và làm mọi thủ môn giống nhau. Đó là **D156**, và nó sửa ví dụ trong
 AC.
+
+**Điểm chắn góc sút, định nghĩa đủ để dựng** (**D174**). Bản trước của mục này dùng cái tên ấy
+mà **không định nghĩa nó**, nên `T840` không dựng được. Nó là:
+
+```
+phanGiac   = chuẩnHoá(cộtGần − bóng) + chuẩnHoá(cộtXa − bóng)   // cột ở Y_COT_GAN / Y_COT_XA
+chắn       = điểm trên tia (bóng, phanGiac) cách tâm vạch vôi đúng SAU_VONG_CAM = 16,5 m
+             (bóng gần tâm vạch vôi hơn 16,5 m ⇒ chắn = chính vị trí bóng)
+đích        = (1 − chonViTri) · tâm_vạch_vôi + chonViTri · chắn      // rồi qua kepDichThuMon
+```
+
+Không một hằng số mới nào: `Y_COT_GAN`, `Y_COT_XA`, `SAU_VONG_CAM`, `TAM_Y` đều của
+`hinhHocSan.ts`. ⚠️ **Và cái giá phải nói trước:** `chonViTri = 1` đẩy thủ môn ra **16,5 m** khỏi
+vạch vôi, mà `kepDichThuMon` **không chặn** — hộp của nó là **35 m** (`MOT_PHAN_BA_SAN`). Nên
+`T840` **đo lại AC-30.7 của spec 005**, không cho rằng nó còn đúng.
+
+**Phép đọc chỉ số, và nó cần một ngoại lệ đã được ghi tên** (**D172**). `chuanHoa` nhận giá trị
+chỉ số thô, mà việc **lấy** giá trị ấy phải phân nhánh chỉ số thủ môn / chỉ số sân và phải có
+đường lui khi hồ sơ khuyết — đúng việc `giaTriChiSo` (`sucManh.ts:66`) đang làm. Hàm ấy
+**chưa được xuất**, và `sucManh.ts` nằm trong ba file mà cổng RA số 5 đòi diff **rỗng**. `T859`
+sở hữu đúng một dòng sửa ấy; **D172** ghi diff mong đợi từng ký tự. ⚠️ Đường lui là
+`CHI_SO_MIN` ⇒ `chuanHoa = 0` — **đầu an toàn**, không phải giữa dải. Repo có **hai** quy ước lui
+(`coHoc.ts` lui về giữa: `tocDoToiDa(undefined) === tocDoToiDa(10)`), nên đây là một **lựa chọn**
+và nó được chọn để khớp hàm đang dùng lại.
 
 **Độ mạo hiểm** (AC-41.22). Nhóm `tinh-than` có đúng **hai** mã, và dùng cả hai:
 
@@ -393,6 +425,19 @@ doMaoHiem = 0,60 · chuanHoa(nhan-quan)
 ```
 
 ⚠️ **Không có chỉ số *"bình tĩnh"*** trong 18 mã của repo — đó là **D157**.
+
+**Ngưỡng đứng yên** (AC-41.6, **D173**). Bản trước nói *"tỉ lệ lượt dịch chuyển < ngưỡng đứng
+yên"* mà ngưỡng ấy **không có tên và không có giá trị**:
+
+```
+NGUONG_DUNG_YEN_MET = 10 ** -SO_LE_MET = 0,01 m        // dẫn xuất, không viết tay
+đứng im ⟺ |Δvị trí giữa hai mốc| < NGUONG_DUNG_YEN_MET
+```
+
+Nó **là độ phân giải của chính nguồn đo**: bộ đo chạy trên tệp xuất, và tệp làm tròn toạ độ về
+`SO_LE_MET = 2` chữ số, nên *"hai mốc ghi cùng một vị trí"* ⟺ `Δ < 0,01`. ⚠️ **Không lẫn với
+0,2 m của AC-41.4** — con số ấy lọc **ý nghĩa hướng**, không đo đứng yên. Nền 28,2% / 66,08% của
+**D168** được đo lại ở `T823` bằng **đúng** ngưỡng này.
 
 `doMaoHiem` vào **đúng một chỗ, và chỗ ấy phải chính xác** để AC-41.22 đạt mà kết cục không
 đổi. Bốn `LoaiHanhDong` của v6 ánh xạ sang bốn nhánh của AC-41.12 **không phải 1:1**:
@@ -436,12 +481,14 @@ mục 3. Không con số nào trong hai công thức này đi ngược về `tra
 | `theLucSauMotMoc` | `theLuc`, `quangDuongMoc`, `thoiTiet` | `number` trong `[0, 100]` | Không ném; kẹp hai đầu |
 | `heSoTocDoTheoTheLuc` | `theLuc` | `number` trong `(0, 1]` | Không ném; bảo đảm trần ≥ `SAN_TOC_DO` |
 | `chanThuongTaiMoc` | `theLucCoHoc`, `quangDuongMoc`, `rng` | `boolean` | Không ném |
-| `chonViTriThuMon` | `ChiSoCauThu`, `bong: Diem`, `ben: BenSan` | `Diem` | Không ném; đi tiếp qua `kepDichThuMon` |
-| `doMaoHiem` | `ChiSoCauThu` | `number` trong `[0, 1]` | Không ném; chỉ số thiếu → giá trị giữa |
+| `chonViTriThuMon` | `HoSoCauThu` (`sucManh.ts:33`), `bong: Diem`, `ben: BenSan` | `Diem` | Không ném; đi tiếp qua `kepDichThuMon` |
+| `doMaoHiem` | `HoSoCauThu` | `number` trong `[0, 1]` | Không ném; chỉ số thiếu → **0** (`CHI_SO_MIN`), không phải giữa dải |
+| `giaTriChiSo` | `HoSoCauThu`, `AttributeId \| GkAttributeId` | `number` 1..20 | Không ném; chưa điền → `CHI_SO_MIN`. ❗ **Đã có ở `sucManh.ts:66` nhưng CHƯA xuất** — `T859` xuất nó, và đó là ngoại lệ duy nhất của cổng RA số 5 (**D172**) |
 | `hanhDongCuaPha` | `HanhDong` của v6, `BoiCanhHanhDong` | `HanhDongNguoi` | Không ném — tập đóng, mọi `LoaiHanhDong` có ảnh |
 | `nhanhCuaHanhDong` | `HanhDong` của v6, `BoiCanhHanhDong`, `doMaoHiem` | `NhanhQuyetDinh` | Không ném |
 | `nguoiDonDuongChuyen` | `KetCucPhaV6`, `chiSoHanhDong` | `number` (ô người) hoặc `KHONG_AI_GIU` | Không ném; `gan` khuyết → không ai đón |
-| `maMucDich` | `MucDich` | `number` 0..5 | Lỗi **biên dịch** nếu danh mục thiếu một mục |
+| `maMucDich` | `MucDich` | `number` 0..5, với `giu-vi-tri` = **0** | Lỗi **biên dịch** nếu danh mục thiếu một mục |
+| `MocDaDien` | *(kiểu, `dienPha.ts:153`)* | thêm `cacMucDich: readonly number[]` dài 22 | `ghiMoc` ném nếu khác 22 ô. ❗ `dienPha.ts` **chỉ chuyển tiếp**, không tự suy — cùng lý lẽ chú thích của `nguoiGiuTaiMoc` (**D175**) |
 
 **Hai chữ ký đáng nói riêng.**
 
@@ -515,7 +562,7 @@ hữu huấn luyện viên máy**, nên spec 009 còn **36 AC** và bảng dư�
 | AC-41.5 | Đích đổi, nhưng phép bước vẫn là `buocCoHoc` — mọi trần gia tốc, giảm tốc và quay người của spec 007 **không đổi một dòng**. Phép kiểm chạy lại bộ đo `doCoHoc.ts` đã có |
 | AC-41.19 | `phanMucDich` chỉ chạy khi `chiSoMoc - mocChonTruoc >= 1` (1 bước = 0,5 s); giữa hai lần, mục đích đọc từ `TrangThaiLienTuc`. ⚠️ **Nói thẳng: AC này mua rất ít ngân sách** — xem D-số riêng |
 | AC-41.20 | Mục đích và mốc hết hạn nằm trong `TrangThaiLienTuc`, mang sang phút sau đúng như `coHoc`. Phép kiểm **P5**: cùng mã trận + cùng chuỗi can thiệp → so từng khung hình |
-| AC-41.6 | Hệ quả của việc mọi người luôn có một đích khác chỗ đang đứng. ⚠️ ***"Người không tham gia"* chưa ai định nghĩa**, và mẫu số quyết định con số: nền là **28,2%** (spec 007) hay **66,08%** (cả 22 người) — cách nhau **2,3 lần**. **D168** chốt định nghĩa là *"mọi ô người không phải `nguoi_giu` của mốc ấy"* và **đo lại nền** ở lát 0. Phép kiểm đếm tỉ lệ lượt dịch chuyển < ngưỡng đứng yên, đòi < 10% |
+| AC-41.6 | Hệ quả của việc mọi người luôn có một đích khác chỗ đang đứng. ⚠️ ***"Người không tham gia"* chưa ai định nghĩa**, và mẫu số quyết định con số: nền là **28,2%** (spec 007) hay **66,08%** (cả 22 người) — cách nhau **2,3 lần**. **D168** chốt định nghĩa là *"mọi ô người không phải `nguoi_giu` của mốc ấy"* và **đo lại nền** ở lát 0. Phép kiểm đếm tỉ lệ lượt dịch chuyển `< NGUONG_DUNG_YEN_MET = 10 ** -SO_LE_MET = 0,01` m, đòi < 10%. Ngưỡng ấy **dẫn xuất từ độ phân giải của tệp xuất**, không viết tay, và **không phải** 0,2 m của AC-41.4 (**D173**) |
 
 *Hình dạng so với đối phương:*
 
@@ -548,6 +595,12 @@ hữu huấn luyện viên máy**, nên spec 009 còn **36 AC** và bảng dư�
 
 Hiến pháp mục 4: *"unit test là **bắt buộc** cho lớp `engine`"*, và mọi dòng của spec 009 ở trong
 `engine`. Nên không task nào ở đây xong mà không có test — đó là cổng chặn, không phải lựa chọn.
+
+⚠️ **Và cổng ấy phải kiểm được bằng máy, vì bản trước của `tasks.md` vỡ nó đúng một lần.** Mọi
+task sửa một file `src/**/*.ts` **không** đuôi `.test.ts` phải liệt **ít nhất một** file
+`.test.ts` trong danh sách file của nó. Chạy phép kiểm ấy trên cả `tasks.md` bắt được `T839` —
+ba file sản phẩm, không file test nào (**D176**). Hai ngoại lệ **duy nhất**, và cả hai khai rõ
+`File: —`: `T831` và `T836` chỉ **chạy và báo số**.
 
 ### 7.1 Bốn tầng, và tầng nào gác cái gì
 
@@ -626,6 +679,7 @@ spec 009 bắt từ **R68** cho sạch).
 | **R68** | **Ngân sách thời gian vỡ thêm — và bây giờ có số.** Nền thật **110,84 ms** (ca xấu **129,44**), không phải 100 ms. Spec 009 thêm **≈ 42,35 ms** nếu làm theo cách thẳng nhất: kèm người 31,03 · chọn mục đích 5,43 · quãng đường + thể lực 3,92 · khối đội hình 1,97 | **Cao** — và nó đã vỡ **×1,40 trước** khi spec bắt đầu | `110,84 → ≈ 153 ms` (ca xấu `≈ 172`), tức **×1,94–×2,18** ngân sách 78,95 ms | **D161** cắt **29,6 ms** của khoản ấy bằng cách phân công kèm người theo **lần bóng đổi chủ** (297 lần) thay vì theo mốc (6.440 lần) → `≈ 123 ms`, **×1,56**. **D153** nói thẳng AC-41.19 cắt **0,00 ms**. Lát 5 **đo và báo số**. ❗Và **mục 10.4** hỏi một câu đứng trước tất cả: **78,95 ms có phải ngân sách của chế độ liên tục không?** Không một ngưỡng nào được hạ ở đây |
 | **R78** | **Mô hình chỗ đứng mới làm sáu món nợ cơ học của spec 007 tệ hơn.** Thay `phanDichCuaO` là đổi toạ độ của **cả 22 người ở mọi mốc**, nên mọi trần cơ học bị thử lại từ đầu | **Cao** — một mô hình đích mới chạy nhanh hơn thì AC-38.1/38.2/38.3 đỏ thêm ngay | Vỡ một **điều kiện ra** của `spec.md` mục 8 | `T820` đo **tỉ lệ `vi phạm / mẫu`** của từng vế trên **đủ 10 mã** và ghi **cả tử lẫn mẫu** làm nền, rồi `T857` ghim lại các con số tuyệt đối của `doCoHoc.test.ts` — cả hai **trước** khi `viTriMet.ts` bị chạm (**D169**, **D171**). Giá: **≈ 3,3 giây** mỗi lượt chạy test, và lần này **trả** giá ấy, khác `doCoHoc.test.ts:393` đã từ chối nó cho 5 mã. ⚠️ **Sáu con số cũ KHÔNG dùng được làm nền** — chúng trộn hai cỡ mẫu, xem **D169**; dùng chúng là dựng một cổng vừa chết vừa đỏ sai. Trần tốc độ mới thấp hơn (`tocDoToiDa` 6,4–8,6 thay cho `TRAN_TOC_DO_TUYET_DOI` 9) nên nó **có thể** làm nợ tốt lên — nhưng đó là một **phỏng đoán**, và chỉ phép đo nói được |
 | **R80** | **Mô hình chỗ đứng mới làm vỡ AC-49.6 / AC-49.7 của spec 011** — hai AC người dùng đã **xem bằng mắt rồi phán đạt** ngày 2026-11-26, và **AC-40.1 đòi nén khối**, tức đẩy đúng chiều xấu | **Cao** | Phá hai AC của một spec **đang mở**, và phá đúng thứ người dùng vừa nói là *"nhìn hơn"* | Ba dây bẫy ở `src/ui/batBienSaBan.test.ts` chạy **mỗi lượt** `npm test`, nên chúng đỏ ngay — lề là **hơn hai lần** (8,8–10,9% so với 0,2) và **năm lần** (0,041% so với 0,002). Nên rủi ro là **đỏ ồn ào**, không phải vỡ âm thầm. `tachChen` vẫn là lưới cuối (**R76**). Và lát 1 **cho người dùng xem ngay**, vì hai AC ấy vốn được đóng bằng mắt |
+| **R81** | **Ngoại lệ của cổng RA số 5 trở thành tiền lệ.** `D172` nới một cổng do chính plan này viết, và lý lẽ *"thay đổi của tôi vô hại"* là lý lẽ mà **mọi** task sắp vỡ cổng sẽ dùng | **Trung bình** — nó không vỡ gì hôm nay, nó mở một cách lập luận | Cổng gác **đường kết cục** mất lực, và lời hứa 🔒 *"vị trí không quyết định kết cục"* mất lưới cuối | Ngoại lệ **ghi diff mong đợi từng ký tự** chứ không ghi một nguyên tắc: `git diff -U0 src/engine/sucManh.ts` phải cho **đúng hai** dòng `+`/`-` và dòng `+` phải bằng dòng `-` cộng đúng bảy ký tự `export `. Nên nó là một **phép kiểm**, không phải một quyền tự quyết — và nó thuộc **một** task (`T859`) ở **một** lát (lát 0). Mọi diff khác ở ba file ấy vẫn là một task phải lùi. ⚠️ Nếu một task sau này cần một ngoại lệ thứ hai: **dừng và hỏi người dùng**, đừng suy ra từ ngoại lệ này |
 | **R79** | **Một mốc tiêu quá `RUT_MOI_MOC = 64` lần rút**, và cổng canh `throw` **giữa lúc mô phỏng** | Trung bình | Trận ném lỗi giữa đường; và nếu dải bị nới **sau** khi trận đầu tiên được lưu thì `hatGiongMoc` của mọi mốc `k > 0` dịch | **D164** đặt một task **CHẶN**: thay `const daRut = 0` bằng bộ đếm thật, **đo** số lần rút lớn nhất một mốc trên 10 mã, **báo số**, rồi mới ghim. **D152** giữ nhu cầu rút thấp theo thiết kế: phân công mục đích **tất định theo thứ tự ô**, nên 22 người tiêu **0** lần rút. Nếu đo ra vượt: nới lên **256** (`11.508 × 256 ≪ 2^30`), và nó đổi **vị trí** chứ không đổi **tỉ số** |
 | **R69** | **Rò rỉ kết cục.** Một dòng đọc vị trí mét rồi cho nó ảnh hưởng tới một quyết định của v6 — rất dễ xảy ra **vô tình** khi `tranLienTuc.ts` đã có cả hai thứ trong cùng một hàm | **Cao** | Phá **lời hứa nền** của cả spec, và phá nó **âm thầm** — tỉ số đổi mà không AC nào đỏ | Phép kiểm tệp vàng ở **mục 7.2**: 10 mã, so dòng sự kiện và tỉ số **từng ký tự**, chạy ở **mọi** lát cắt. Tệp vàng sinh ở **lát 0**, trước khi một dòng nào của spec 009 chạy. Cộng `rutMoiMoc` đã có sẵn: nó đếm số lần rút mỗi mốc và ném khi quá 64 |
 | **R70** | **Quãng đường 9–12 km không ra.** Đó là một bài hiệu chỉnh, không phải một bài cấu trúc: trung bình phải đúng **1,85 m/s** trên 90 phút | **Cao** | AC-40.10 và AC-40.11 đỏ | Đo **sớm**, ở lát 0, để biết nền là bao nhiêu (hôm nay gần như chắc chắn thấp hơn nhiều: 28,2% số lượt đứng im hoàn toàn). Nếu dải không ra: **hỏi người dùng**, và nhớ rằng chính AC-40.10 tự ghi *"⏳ hợp đồng có ngày hết hạn"* — spec 010 sở hữu phân bổ cường độ, và tổng quãng đường là **hàm của** nó |
@@ -688,6 +742,14 @@ thật, rồi **đo và báo số** số lần rút lớn nhất một mốc đ�
 task chặn:** cho tới khi nó xong, cổng `if (daRut > RUT_MOI_MOC)` là **mã chết** và dải 64
 **không có ai canh** — xem **D164** và **R79**.
 
+**0f. Xuất `giaTriChiSo` — một dòng, và nó ở lát 0 vì nó KHÔNG đổi một hành vi nào.** Thêm từ
+khoá `export` vào `function giaTriChiSo` (`sucManh.ts:66`), để hai công thức của mục 4.5 đọc
+chỉ số qua **một** đường thay vì nhân bản tập chỉ số thủ môn và đường lui. Đây là **ngoại lệ duy
+nhất** của cổng RA số 5, và **D172** ghi diff mong đợi từng ký tự: `git diff -U0` cho **đúng
+hai** dòng, dòng `+` bằng dòng `-` cộng đúng bảy ký tự `export `. ⚠️ Nó ở lát 0 **đúng vì** lát
+này không sửa hành vi: một ngoại lệ của cổng gác đường kết cục phải xảy ra ở chỗ **không có hành
+vi nào đang đổi** để trộn lẫn vào.
+
 **0d. Bốn con số nền của US-40 mà `spec.md` KHÔNG có.** AC-41.3/41.4/41.6/41.7 đều mang một dòng
 *"hôm nay con số này là X"*; **AC-40.1/40.2/40.3/40.5 không mang dòng nào**. Đo chúng trên 10 mã
 hiện tại và ghi bốn con số vào plan, đúng như spec đã làm cho US-41.
@@ -714,7 +776,7 @@ hướng, tỉ lệ đứng im, tỉ lệ việt vị, quãng đường), chạy
 **Xong khi:** `npm test` xanh · bảng vân tay 10 mã tồn tại và ghim · **tỉ lệ nợ 007 của sáu vế,
 cả tử lẫn mẫu**, ghi vào chú thích · các `toBe` tuyệt đối của `doCoHoc.test.ts` đã được phân loại
 và ghim lại · bộ đếm rút báo một con số thật · bốn con số nền của US-40 ghi vào plan · bộ đo in
-ra sáu con số nền khớp bảng `spec.md` mục 1.
+ra sáu con số nền khớp bảng `spec.md` mục 1 · `giaTriChiSo` đã xuất và diff đúng **hai** dòng.
 
 ### Lát 1 — mục đích, và 22 người đi bốn hướng khác nhau
 
