@@ -427,18 +427,31 @@ doMaoHiem = 0,60 · chuanHoa(nhan-quan)
 
 ⚠️ **Không có chỉ số *"bình tĩnh"*** trong 18 mã của repo — đó là **D157**.
 
-**Ngưỡng đứng yên** (AC-41.6, **D173**). Bản trước nói *"tỉ lệ lượt dịch chuyển < ngưỡng đứng
-yên"* mà ngưỡng ấy **không có tên và không có giá trị**:
+**Ngưỡng đứng yên** (AC-41.6, **D173**). ✅ **Người dùng chốt 2026-11-29 — đo TỐC ĐỘ, không đo
+dịch chuyển.** Không có hằng số mới nào:
 
 ```
-NGUONG_DUNG_YEN_MET = 10 ** -SO_LE_MET = 0,01 m        // dẫn xuất, không viết tay
-đứng im ⟺ |Δvị trí giữa hai mốc| < NGUONG_DUNG_YEN_MET
+NGUONG_DUNG_YEN = 0,3 m/s                      // ĐÃ CÓ, tepXuat.ts:97
+đứng im ⟺ tốc_độ(ô, giữa hai mốc) < NGUONG_DUNG_YEN
+tốc_độ  = |Δvị trí| / Δt, Δt lấy từ cột `t` của chính hai hàng ấy
 ```
 
-Nó **là độ phân giải của chính nguồn đo**: bộ đo chạy trên tệp xuất, và tệp làm tròn toạ độ về
-`SO_LE_MET = 2` chữ số, nên *"hai mốc ghi cùng một vị trí"* ⟺ `Δ < 0,01`. ⚠️ **Không lẫn với
-0,2 m của AC-41.4** — con số ấy lọc **ý nghĩa hướng**, không đo đứng yên. Nền 28,2% / 66,08% của
-**D168** được đo lại ở `T823` bằng **đúng** ngưỡng này.
+Đó là **chính** ngưỡng mà `trangThaiCuaNguoi` (`tepXuat.ts:221`) dùng để gọi một người là
+`dung_yen` trong dữ liệu trận mà bộ đo đọc, nên spec 009 **không thêm một cái tên thứ hai** cho
+cùng một ý. 🐞 **Bản trước của khối này đề xuất `NGUONG_DUNG_YEN_MET = 0,01` m và nó ĐÃ BỊ GỠ**
+— hai cái tên cách nhau bốn ký tự cho hai đại lượng khác nhau là đúng cái bẫy trôi mà repo đã
+bắt bốn lần. ⚠️ **Không lẫn với 0,2 m của AC-41.4** — con số ấy lọc **ý nghĩa hướng** của một
+vectơ, không đo đứng yên.
+
+⚠️ **Cái giá của phép SUY tốc độ, và nó phải nằm cạnh con số:** khối mỏng **không có cột tốc
+độ** (`KHOA_NGUOI = ['x','y','huong_nguoi']`), nên tốc độ suy từ hai mốc và mang `LE_TOC =
+LE_QUANG / DT_NHO_NHAT = 0,04` m/s — **13,3%** của ngưỡng 0,3. `doMucDich.ts` **không nới ngưỡng
+thêm lề** (nới là tự cho mình một tỉ lệ thấp hơn thực tế); nó **đếm riêng** số lượt rơi vào dải
+mờ `[0,26; 0,34]` m/s và báo ra: **11.162 / 1.278.500 = 0,87%**, nhỏ hơn khoảng cách từ 72,31%
+tới 10% **tám mươi lần**.
+
+Nền **28,2% / 66,08%** của **D168** đã được đo lại ở `T823` bằng đúng ngưỡng này: **72,3130%**
+(924.522 / 1.278.500 lượt trên 10 mã) — xem bảng mục 9.
 
 `doMaoHiem` vào **đúng một chỗ, và chỗ ấy phải chính xác** để AC-41.22 đạt mà kết cục không
 đổi. Bốn `LoaiHanhDong` của v6 ánh xạ sang bốn nhánh của AC-41.12 **không phải 1:1**:
@@ -527,8 +540,8 @@ hữu huấn luyện viên máy**, nên spec 009 còn **36 AC** và bảng dư�
 | AC | Được đáp ứng bởi |
 |---|---|
 | AC-40.1 | `khoiDoiHinh.ts` → `hinhKhoi(boiCanh)` trả **dải dọc đích** 30–40 m; `phanMucDich` cấp `lui-ve-giu-khoi` cho đủ người để khối co lại. Phép kiểm **P5** trong `doMucDich.ts`: đo dải dọc của 10 người ngoài thủ môn ở mọi mốc thoả điều kiện, trên nhiều mã, đòi ≥ 70% |
-| AC-40.2 | Cùng `hinhKhoi`, dải ngang 35–45 m. Cùng phép đo, cột ngang |
-| AC-40.3 | `tamKhoiTheoBong` — tâm ngang khối là hàm **đơn điệu tăng** của `bong.y`. Hệ số tương quan ≥ 0,6 đo trên cả trận. Tương quan là **tính chất của công thức**, không phải một hiệu ứng phụ |
+| AC-40.2 | Cùng `hinhKhoi`, dải ngang 35–45 m. Cùng phép đo, cột ngang. 🐞 **KHÔNG đạt sẵn — dự báo ✅ ≈38,08 m của mục 9 đã BỊ BÁC bằng phép đo:** `T823` đo được **29,33 m**, và **0 / 17.284** mốc nằm trong dải. Nên đây là một AC `T835` phải chuyển từ ❌ sang ✅, không phải một AC để canh hồi quy |
+| AC-40.3 | `tamKhoiTheoBong` — tâm ngang khối là hàm **đơn điệu tăng** của `bong.y`. Hệ số tương quan ≥ 0,6 đo trên cả trận. Tương quan là **tính chất của công thức**, không phải một hiệu ứng phụ. ✅ **ĐẠT SẴN trước spec 009, và là AC DUY NHẤT đạt sẵn:** `T823` đo **r = 0,9310** (dải 0,9163–0,9481 trên 20 giá trị = 10 mã × 2 đội). Phép kiểm của nó ở lại làm **dây bẫy chống hồi quy**, vì **D165** thay chính hai bảng tỉ lệ đang làm nó affine |
 | AC-40.4 | `phanUngMatBong(chiSoMoc, ketCucChuoiTruoc, rng)` — cửa sổ 3–5 s mở ở **biên chuỗi** (nơi v6 trả `mat-bong`), chọn `ep-lai` hoặc `lui-ve` từ **dòng rút 2**. Đọc được trong dữ liệu trận **qua chính cột mục đích**: `ep-lai` ⇒ ≥ 2 người `kem-nguoi`; `lui-ve` ⇒ tâm dọc khối lùi. **Không thêm một cột nào** |
 | AC-40.5 | `hinhKhoi` nhận `coBong: boolean`; dải ngang khi có bóng = dải khi không có bóng **+ `GIAN_KHI_CO_BONG`**, hằng đặt ≥ 5 m và chỉ tồn tại ở một chỗ. Phép kiểm đo trung bình hai nhóm mốc trên cả trận |
 
@@ -563,7 +576,7 @@ hữu huấn luyện viên máy**, nên spec 009 còn **36 AC** và bảng dư�
 | AC-41.5 | Đích đổi, nhưng phép bước vẫn là `buocCoHoc` — mọi trần gia tốc, giảm tốc và quay người của spec 007 **không đổi một dòng**. Phép kiểm chạy lại bộ đo `doCoHoc.ts` đã có |
 | AC-41.19 | `phanMucDich` chỉ chạy khi `chiSoMoc - mocChonTruoc >= 1` (1 bước = 0,5 s); giữa hai lần, mục đích đọc từ `TrangThaiLienTuc`. ⚠️ **Nói thẳng: AC này mua rất ít ngân sách** — xem D-số riêng |
 | AC-41.20 | Mục đích và mốc hết hạn nằm trong `TrangThaiLienTuc`, mang sang phút sau đúng như `coHoc`. Phép kiểm **P5**: cùng mã trận + cùng chuỗi can thiệp → so từng khung hình |
-| AC-41.6 | Hệ quả của việc mọi người luôn có một đích khác chỗ đang đứng. ⚠️ ***"Người không tham gia"* chưa ai định nghĩa**, và mẫu số quyết định con số: nền là **28,2%** (spec 007) hay **66,08%** (cả 22 người) — cách nhau **2,3 lần**. **D168** chốt định nghĩa là *"mọi ô người không phải `nguoi_giu` của mốc ấy"* và **đo lại nền** ở lát 0. Phép kiểm đếm tỉ lệ lượt dịch chuyển `< NGUONG_DUNG_YEN_MET = 10 ** -SO_LE_MET = 0,01` m, đòi < 10%. Ngưỡng ấy **dẫn xuất từ độ phân giải của tệp xuất**, không viết tay, và **không phải** 0,2 m của AC-41.4 (**D173**) |
+| AC-41.6 | Hệ quả của việc mọi người luôn có một đích khác chỗ đang đứng. ✅ **Mẫu số và ngưỡng đều đã chốt, và nền đã ĐO LẠI ở lát 0 (`T823`).** Mẫu số (**D168**): *"mọi ô người không phải `nguoi_giu` của mốc ấy"*, cả hai đội, **kể cả thủ môn**. Ngưỡng (**D173**, người dùng chốt 2026-11-29): **tốc độ `< NGUONG_DUNG_YEN = 0,3` m/s** — hằng số **đã có** ở `tepXuat.ts:97`, chính cái `trangThaiCuaNguoi` dùng để ghi `dung_yen` vào dữ liệu trận. Phép kiểm đòi tỉ lệ **< 10%**. 📊 **Nền đo được: 72,3130%** (924.522 / 1.278.500 lượt trên 10 mã) — nên **cả hai** con số cũ (28,2% và 66,08%) đều sai, và AC này phải giảm **7,2 lần**, không 2,8 hay 6,6. ⚠️ **Không phải** `NGUONG_DUNG_YEN_MET` — cái tên ấy do bản trước của D173 đặt và **đã bị gỡ**; cũng **không phải** 0,2 m của AC-41.4, con số lọc **ý nghĩa hướng** |
 
 *Hình dạng so với đối phương:*
 
@@ -769,19 +782,32 @@ hiện tại và ghi bốn con số vào plan, đúng như spec đã làm cho US
 
 📌 **Dự báo bằng số học, và nó phải được kiểm chứ không được tin** — xem **D165**:
 
-| AC | dự báo | vì sao |
-|---|---|---|
-| AC-40.1 dải dọc 30–40 m | ❌ **≈ 57,75 m** | tâm dải 30,75 → 88,5 sau khi trừ `LUI_VE_SAN_MINH` |
-| AC-40.2 dải ngang 35–45 m | ✅ **≈ 38,08 m** | `(0,78 − 0,22) × 68` — **đạt sẵn, bằng một hằng số** |
-| AC-40.3 tương quan ≥ 0,6 | ✅ **≈ 1** | `đích_i = (1−p_i)·chỗ_i + p_i·bóng` là **affine** theo bóng, nên tâm ngang khối cũng affine — tương quan Pearson xấp xỉ 1 |
-| AC-40.5 chênh ≥ 5 m | ❌ **0 m** | bề ngang là hằng số, và hiệu của một hằng số với chính nó là 0 |
-| AC-40.9 không nhảy quá 1 m/s | ✅ **≤ 0,86 m/s** | `8,6 × 0,10` là bậc lớn nhất AC-40.8 sinh được — **đạt sẵn** |
-| AC-41.6 tỉ lệ đứng im | ⏳ **28,2% hay 66,08%?** | mẫu số chưa định nghĩa — **D168** chốt rồi đo lại |
+| AC | dự báo | **đo được** (10 mã, 2026-11-29, trong `vitest`) | vì sao / chênh |
+|---|---|---|---|
+| AC-40.1 dải dọc 30–40 m | ❌ **≈ 57,75 m** | ❌ **44,80 m** · trong dải ở **4 / 17.284** mốc = **0,023%** (cần ≥ 70%) | dự báo **thừa 12,95 m**: nó lấy dải chỗ-đứng `(0,9 − 0,35) × 105` mà **quên hệ số bám bóng**. `viTriMet.ts:71-76` viết sẵn đại số ấy: `đích_i = (1−p)·chỗ_i + p·bóng` co dải lại `(1−p)` lần, `PHAN_DICH_THEO_BONG = 0,25`. 44,80 / 57,75 = **0,776** |
+| AC-40.2 dải ngang 35–45 m | ✅ **≈ 38,08 m** *("đạt sẵn")* | ❌ **29,33 m** · trong dải ở **0 / 17.284** mốc = **0,00%** | **DỰ BÁO BỊ BÁC — AC này KHÔNG đạt sẵn.** Cùng một lỗi: 29,33 / 38,08 = **0,770**, đúng cùng hệ số `(1−p)` với AC-40.1. Hai dự báo sai **cùng một thừa số**, nên đó là lỗi của **phương pháp dự báo**, không phải hai lần rủi |
+| AC-40.3 tương quan ≥ 0,6 | ✅ **≈ 1** | ✅ **0,9310** (dải **0,9163–0,9481** trên 20 giá trị = 10 mã × 2 đội) | **đạt sẵn, và đây là AC duy nhất đạt sẵn.** Affine đúng như dự báo, nhưng `p_i` **khác nhau từng ô** (`BIEN_DO_PHAN_DICH = 0,06`) nên không đúng 1. Biến thể tâm = trung điểm min-max cho **0,9501** |
+| AC-40.5 chênh ≥ 5 m | ❌ **0 m** | ❌ **−0,0901 m** · **19/20** giá trị **ÂM** (−0,2256 … +0,1004) | dự báo đúng về hạng, **sai về dấu**: khối **hẹp hơn** khi có bóng, nên khoảng cách tới đích không phải 5 m mà **5,09 m**. Có bóng 29,2948 m, không bóng 29,3849 m |
+| AC-40.9 không nhảy quá 1 m/s | ✅ **≤ 0,86 m/s** | — *(ngoài phạm vi T823)* | `8,6 × 0,10` là bậc lớn nhất AC-40.8 sinh được — **đạt sẵn** |
+| AC-41.6 tỉ lệ đứng im | ⏳ **28,2% hay 66,08%?** | ❌ **72,3130%** (**924.522 / 1.278.500** lượt) | **cả hai con số cũ đều sai.** Mẫu số chốt theo **D168** (mọi ô người ≠ `nguoi_giu` của mốc sau, cả hai đội, **kể cả thủ môn**), ngưỡng chốt theo **D173** (`tốc độ < NGUONG_DUNG_YEN = 0,3` m/s). Biến thể: **bỏ thủ môn** → 72,1143% (834.978/1.157.854); **loại ô giữ bóng ở cả hai mốc** → 72,3966% (924.364/1.276.806). Dải mờ `±LE_TOC = 0,04` m/s chỉ chứa **11.162 lượt = 0,87%** |
 
-⚠️ **Hai AC đạt sẵn thì phải nói ra, không được nhận công.** Nếu phép đo khẳng định AC-40.2 và
-AC-40.3 đạt **trước** spec 009, mục 6 ghi đúng điều đó và phép kiểm của chúng ở lại làm **dây
-bẫy chống hồi quy** — vì **D165** thay chính cái hằng số đang làm AC-40.2 đạt, nên nó rất có thể
-làm AC ấy đỏ.
+⚠️ **MỘT AC đạt sẵn, không phải hai — và việc ấy phải nói ra, không được nhận công.** Phép đo
+khẳng định **AC-40.3** đạt **trước** spec 009; phép kiểm của nó ở lại làm **dây bẫy chống hồi
+quy**, vì **D165** thay chính hai bảng tỉ lệ đang làm nó affine. **AC-40.2 thì KHÔNG đạt sẵn**:
+29,33 m nằm **ngoài** dải 35–45 m ở **100%** số mốc, nên nó là một AC `T835` phải **chuyển từ
+❌ sang ✅**, không phải một AC để canh hồi quy.
+
+🐞 **Và đây là lỗi của chính mục này, `T823` tìm ra bằng phép đo ngày 2026-11-29.** Hai dự báo
+❌57,75 và ✅38,08 đều bỏ quên **cùng một** thừa số, và hệ số ấy
+nằm ngay trong khối đại số mà `viTriMet.ts:71-76` viết sẵn cho đúng mục đích này. Bài học ghi
+lại: một dự báo bằng số học phải **đi qua mọi phép biến đổi** giữa hằng số và đại lượng đo được,
+chứ không chỉ qua phép biến đổi dễ thấy nhất.
+
+⚠️ **MẪU SỐ của AC-40.1 và AC-40.2 là một quyết định, không phải một phép đếm** — xem khối chú
+thích đầu `doMucDich.ts`. Đọc *"đội không có bóng"* theo **cái chạm** (`nguoi_giu` của mốc) cho
+**34 mốc trên cả 10 mã**, một mã cho **0**; đọc theo **pha** (lấp tiến đội của lần chạm gần nhất)
+cho **17.284**. Cả hai con số được khẳng định trong `doMucDich.test.ts`, nên lựa chọn ấy bác được
+bằng một dòng.
 
 Cộng khung `doMucDich.ts` với các phép đo **đo được ngay hôm nay** (dải khối, số mục đích, nhóm
 hướng, tỉ lệ đứng im, tỉ lệ việt vị, quãng đường), chạy và **ghi con số nền vào chú thích**.

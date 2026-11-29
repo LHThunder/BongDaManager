@@ -4,7 +4,7 @@
 |---|---|
 | **Spec** | `./spec.md` (Status `Planned`, **36 AC**: 17 ở US-40, 19 ở US-41) |
 | **Plan** | `./plan.md` (Status `Draft`, D147–D177, R68–R81) |
-| **Tiến độ** | 6/41 |
+| **Tiến độ** | 8/41 |
 | **Nền đo** | commit `9c89a7d` · **87 file test / 1.859 phép kiểm xanh** · bộ kiểm chạy **178 giây** · một trận liên tục **110,84 ms** (ca xấu 129,44) · ca xấu tệp xuất **5.332.957 byte / 6.440 hàng mỏng** |
 
 > Quy ước: `[P]` = có thể làm song song (khác file, không phụ thuộc nhau).
@@ -70,8 +70,8 @@
 > ## Điều kiện RA chung của mọi task
 > Không task nào được tick nếu thiếu một trong năm điều này:
 > 1. **`npx vitest run` xanh, và số phép kiểm KHÔNG GIẢM.** Nền của spec này là **87 file /
->    1.859**; sau lát 0 là **88 file / 1.868** (T819 +4, T859 +1, T821 +3, T820/T857 +1). Mốc
->    đối chiếu là con số **mới nhất đã ghi**, không phải 1.859 mãi mãi.
+>    1.859**; **hết lát 0 là 89 file / 1.886** (T819 +4, T859 +1, T821 +3, T820/T857 +1,
+>    T822/T823 +18). Mốc đối chiếu là con số **mới nhất đã ghi**, không phải 1.859 mãi mãi.
 > 2. **Bảng vân tay 10 mã khớp TỪNG KÝ TỰ** (T819). Đây là lưới duy nhất giữ lời hứa 🔒
 >    *"vị trí không quyết định kết cục"*, và nó là thứ phải chạy ở **mọi** phase, không chỉ
 >    phase cuối — vì cái nó bắt là một **rò rỉ**, và rò rỉ vào sớm thì sửa rẻ (**R69**).
@@ -178,13 +178,17 @@
   - 🐞 **Phép kiểm cũ `toBe(0)` tự gọi mình là "cái bẫy CỐ Ý" mà không bao giờ bẫy được gì** — nó khẳng định chính hằng số viết tay. Thay bằng **bốn** mệnh đề: trần đo được · ⚠️ CHỐNG RỖNG (10 mã, > 50.000 mốc) · **ca ngược** (cổng cắn: rút 65 lần thì nó đúng — mệnh đề mà bản cũ *không thể* có) · **bộ đếm không đổi một giá trị rút nào** (so **từng số** của 40 lần rút trên 5 mốc với một `Rng` trần).
   - 🐞 **Và một bẫy của chính bản thiết kế, bắt được trước khi dán:** hai khối chú thích đề xuất **trích nguyên văn** chuỗi mà cổng `grep` của task này đang đếm, nên sau khi dán thì `grep` in **2** thay vì 0 — tức cổng chặn **không mở**. Đã viết lại hai khối ấy để nói cùng một điều mà không trích chuỗi.
 
-- [ ] **T822** [P] — Khung bộ đo `doMucDich.ts`, theo khuôn `doCoHoc.ts` nhưng **tách khỏi nó**.
+- [x] **T822** [P] — Khung bộ đo `doMucDich.ts`, theo khuôn `doCoHoc.ts` nhưng **tách khỏi nó**.
   - File: `src/engine/lienTuc/doMucDich.ts` (**mới**), `src/engine/lienTuc/doMucDich.test.ts` (**mới**)
   - Cách làm: dùng lại ba khuôn của `doCoHoc.ts`: `CAC_VE` / `VE_CHUA_CO_MAU` (một vế 0 mẫu **phải** được khai kèm lý do), khuôn mệnh đề mức-trận của AC-38.9 (`o = 'TRAN'`, `giay = 0`), và `bangCot` tra cột **bằng tên** từ hàng tiêu đề.
   - Xong khi: `doMucDich(tep)` trả `{ viPham, soMau }`; có **ít nhất một** vế chạy được và một ca ngược; mỗi vế có `it` **⚠️ CHỐNG RỖNG** riêng (quy ước 37 lần trong 15 file).
   - 📌 Tách khỏi `doCoHoc.ts` vì file ấy **749 dòng**, xuất **đúng một** hàm đo và **không có registry vế** — nhồi 20 vế mới vào đó là làm cả hai bộ đo không đọc được (**D159**).
   - AC: — (hạ tầng cho 36 AC)
   - Phụ thuộc: —
+  - ✅ **Xong 2026-11-29.** `doMucDich.ts` + `doMucDich.test.ts` mới, **18** `it` xanh, `tsc` sạch. Năm vế `CAC_VE_MUC_DICH`, `VE_CHUA_CO_MAU_MUC_DICH` **rỗng** (cả năm đều có mẫu), khuôn mệnh đề mức-trận của AC-38.9 (`o = 'TRAN'`, `giay = 0`) được một `it` canh. Giá: `it` bảng nền **2.130 ms**, cả file **3,62 giây**.
+  - 📌 **`bangCot` được CHÉP, và `doCoHoc.ts` không bị sửa một ký tự** — `grep -c 'export function bangCot' src/engine/lienTuc/doCoHoc.ts` = **0**, mà T822 không có `doCoHoc.ts` trong danh sách file. Bản chép đòi **ít cột hơn** bản gốc (`['x','y','nguoi_giu']` thay vì `['x','y','z','nguoi_giu']`) vì bộ đo mục đích **không đọc** `z` và `huong_nguoi` — đòi một cột mình không dùng là dựng một phép kiểm đỏ vì lý do sai. Khác biệt ấy được **khai trong chú thích** và có một `it` canh.
+  - 🐞 **Hai `it` mang nhãn ⚠️ CHỐNG RỖNG của bản thiết kế KHÔNG chống rỗng gì, và lượt thẩm chứng điều đó bằng cách chạy.** `soMau['AC-40.3']` và `soMau['AC-40.5']` đếm **mệnh đề** (một mỗi đội), không đếm mốc — nên trên một tệp **hai mốc**, nơi Pearson vô định, chúng vẫn báo **2** và `it` vẫn xanh (`r-nha = NaN`). Đã sửa: mẫu **nền** thật ghi ra `soDo['AC-40.3:soMoc-<đội>']` và `soDo['AC-40.5:soMocCoBong/KhongBong-<đội>']`, rồi **ghim bằng con số** trong test (5.980 / 5.980 và 3.191 / 2.787 / 2.787 / 3.191). Bốn `toBeGreaterThan(0)` trên bốn giá trị **trung bình** đã bị thay — chúng dương trên mọi tệp có một mốc mỗi nhánh, nên chúng không nói gì về cỡ mẫu.
+  - 🐞 **Và một dải "đo được" trong chú thích SAI ở cả hai đầu:** bản thiết kế ghi `nguoi_giu ≥ 0` ở **1.764–1.916** mốc; đo lại trên đúng 10 mã ấy là **1.691–1.966**. Hai con số nó ghi **có** trong danh sách, nhưng là mã thứ 2 và thứ 3, không phải biên. Kết luận ≈30% không đổi, nhưng một dải không đo được bằng chính lệnh đã khai là một dải người đọc sau sẽ tin.
 
 - [x] **T859** [P] — ❗ Xuất `giaTriChiSo` — **một dòng**, và nó là ngoại lệ duy nhất của cổng RA số 5.
   - File: `src/engine/sucManh.ts`, `src/engine/sucManh.test.ts`
@@ -197,13 +201,30 @@
   - Phụ thuộc: —
   - ✅ **Xong 2026-11-29.** `tsc --noEmit` sạch; `sucManh.test.ts` **16 → 17** phép kiểm; cổng RA số 5 kiểm được: sau khi loại hai dòng đầu tệp `---`/`+++`, diff đúng **hai** dòng và dòng `+` bằng dòng `-` cộng đúng bảy ký tự `export `. 🐞 **Câu chữ của cổng thiếu một mệnh đề:** `git diff -U0` in **bốn** dòng mở đầu bằng `+`/`-` vì có thêm `--- a/…` và `+++ b/…`, nên phép kiểm phải loại hai dòng ấy trước khi đếm — đã sửa cách diễn đạt ở điều kiện RA số 5, D172 và R81.
 
-- [ ] **T823** — Đo **bốn con số nền của US-40** mà `spec.md` không có, cộng nền AC-41.6 sau khi `D168` chốt mẫu số.
+- [x] **T823** — Đo **bốn con số nền của US-40** mà `spec.md` không có, cộng nền AC-41.6 sau khi `D168` chốt mẫu số.
   - File: `src/engine/lienTuc/doMucDich.test.ts`, `specs/009-player-intent-tactics/plan.md`
   - Cách làm: đo AC-40.1, 40.2, 40.3, 40.5 và AC-41.6 trên 10 mã **hiện tại**, rồi ghi năm con số vào `plan.md` mục 9 — đúng như spec đã làm cho AC-41.3/41.4/41.6/41.7.
   - Xong khi: bảng dự báo ở `plan.md` mục 9 có thêm một cột **"đo được"**; nếu AC-40.2 và AC-40.3 **đạt sẵn** thì mục 6 ghi đúng điều đó và phép kiểm của chúng ở lại làm **dây bẫy chống hồi quy**.
   - ⚠️ **Hai AC đạt sẵn thì phải nói ra, không được nhận công.** Và **D165** thay chính cái hằng số đang làm AC-40.2 đạt, nên nó rất có thể làm AC ấy đỏ ở Phase 69.
   - AC: AC-40.1, AC-40.2, AC-40.3, AC-40.5, AC-41.6 *(đo nền, chưa đạt)*
   - Phụ thuộc: T822
+  - ✅ **Xong 2026-11-29.** `plan.md` mục 9 có thêm cột **"đo được"**; mục 4 khối *"Ngưỡng đứng yên"* viết lại theo **D173**; mục 6 ghi AC-40.3 **đạt sẵn** và AC-40.2 **KHÔNG** đạt sẵn.
+  - 📊 **NĂM CON SỐ NỀN, đo trong `vitest` trên 10 mã:**
+
+    | AC | dự báo của plan | **đo được** | kết luận |
+    |---|---|---|---|
+    | AC-40.1 dải dọc 30–40 m | ❌ ≈ 57,75 m | ❌ **44,80 m**, trong dải ở **4/17.284** mốc = 0,023% | dự báo **thừa 12,95 m** |
+    | AC-40.2 dải ngang 35–45 m | ✅ ≈ 38,08 m *(đạt sẵn)* | ❌ **29,33 m**, trong dải ở **0/17.284** mốc | **DỰ BÁO BỊ BÁC** |
+    | AC-40.3 tương quan ≥ 0,6 | ✅ ≈ 1 | ✅ **0,9310** (0,9163–0,9481, 20 giá trị) | **AC duy nhất đạt sẵn** |
+    | AC-40.5 chênh ≥ 5 m | ❌ 0 m | ❌ **−0,0901 m**, **19/20** giá trị **ÂM** | đúng hạng, **sai dấu** |
+    | AC-41.6 tỉ lệ đứng im | ⏳ 28,2% hay 66,08% | ❌ **72,3130%** (924.522/1.278.500 lượt) | **cả hai số cũ đều sai** |
+
+  - 🐞 **Lỗi của chính `plan.md`, phép đo tìm ra:** hai dự báo ❌57,75 và ✅38,08 **bỏ quên cùng một thừa số** — hệ số bám bóng mà `viTriMet.ts:71-76` viết sẵn (`đích_i = (1−p)·chỗ_i + p·bóng` co dải lại). Tỉ số đo/dự báo là **0,776** và **0,770** — gần như nhau, nên đó là lỗi của **phương pháp dự báo**, không phải hai lần rủi. Bài học: một dự báo bằng số học phải đi qua **mọi** phép biến đổi giữa hằng số và đại lượng đo được, không chỉ phép dễ thấy nhất.
+  - ❗ **MỘT AC đạt sẵn, không phải hai** — và điều ấy đổi việc của `T835`: AC-40.2 là một AC phải **chuyển từ ❌ sang ✅**, không phải một AC để canh hồi quy. Chỉ AC-40.3 là dây bẫy.
+  - 📌 **Mẫu số của AC-40.1/40.2 là một QUYẾT ĐỊNH, không phải một phép đếm**, và cả hai con số đều được khẳng định trong test: đọc *"đội không có bóng"* theo **cái chạm** (`nguoi_giu` của mốc) cho **34 mốc trên cả 10 mã** và **một mã cho 0**; đọc theo **pha** (lấp tiến đội của lần chạm gần nhất) cho **17.284**. Một AC đo trên 34 mốc là một AC xanh đỏ vì ngẫu nhiên.
+  - ⚠️ **Cái giá của phép SUY tốc độ cho AC-41.6, đã đo chứ không nới:** khối mỏng **không có cột tốc độ**, nên tốc độ suy từ hai mốc và mang `LE_TOC = 0,04` m/s — **13,3%** của ngưỡng 0,3. Bộ đo **không** nới ngưỡng thêm lề; nó **đếm riêng** số lượt rơi vào dải mờ: **11.162/1.278.500 = 0,87%**, nhỏ hơn khoảng cách từ 72,31% tới 10% **tám mươi lần**.
+  - 📌 **Và một chi tiết làm mẫu số dịch, ghi lại vì nó sẽ còn quay lại:** `khoi_dau.o` là ảnh chụp lúc **hết trận**, nên một thẻ đỏ làm ô ấy rỗng ở **mọi** mốc kể cả lúc anh ta còn đá. 4/10 mã chỉ có **20–21** ô người, không 22.
+  - 🐞 **Neo dán của bản thiết kế lệch MỘT dòng** (771 thay vì 772), và dán theo nó sẽ **xoá** dòng dẫn nhập bảng — tức xoá dẫn chứng **D165** duy nhất của mục ấy. Đã dán theo **neo văn bản**, không theo số dòng.
 
 ---
 
@@ -272,7 +293,7 @@
 
 - [ ] **T830** — Vế đo cho năm AC nặng nhất của lát này.
   - File: `src/engine/lienTuc/doMucDich.ts`, `src/engine/lienTuc/doMucDich.test.ts`
-  - Cách làm: thêm vế cho AC-41.1 (mỗi người đúng một mục đích), AC-41.3 (≥ 3 mục đích ở ≥ 80% mốc), AC-41.4 (≥ 2 nhóm hướng cách > 90° ở ≥ 70% cặp mốc, lọc vectơ > 0,2 m), AC-41.6 (tỉ lệ `|Δ| < NGUONG_DUNG_YEN_MET = 0,01` m dưới **10%**, mẫu số theo **D168**, ngưỡng theo **D173**), AC-41.7 (việt vị < 20%), AC-41.14 (≥ 1 người kèm ở ≥ 90% mốc), AC-41.15 (khoảng cách **đơn điệu giảm**).
+  - Cách làm: thêm vế cho AC-41.1 (mỗi người đúng một mục đích), AC-41.3 (≥ 3 mục đích ở ≥ 80% mốc), AC-41.4 (≥ 2 nhóm hướng cách > 90° ở ≥ 70% cặp mốc, lọc vectơ > 0,2 m), AC-41.6 (tỉ lệ lượt có **tốc độ** `< NGUONG_DUNG_YEN = 0,3` m/s dưới **10%** — mẫu số theo **D168**, ngưỡng theo **D173**, người dùng chốt 2026-11-29; nền `T823` đo được **72,3130%**), AC-41.7 (việt vị < 20%), AC-41.14 (≥ 1 người kèm ở ≥ 90% mốc), AC-41.15 (khoảng cách **đơn điệu giảm**).
   - Xong khi: sáu vế xanh trên 10 mã; mỗi vế có `it` **⚠️ CHỐNG RỖNG** và một ca ngược; con số đo được ghi vào chú thích cạnh con số nền của spec (**1 → ?** cho AC-41.3, **0% → ?** cho AC-41.4, **99,6% → ?** cho AC-41.7).
   - ⚠️ AC-41.15 đo **tính đơn điệu**, **không** đo việc xuống dưới 2 m: `tachChen` đẩy mọi cặp về ≥ 2,0 m, và nhánh dưới 2 m **không được nhắm tới** (**D154**).
   - 🐞 **Vì sao phụ thuộc T823 chứ không chỉ T829:** `doMucDich.ts` do **T822** tạo và **T823** điền nền, mà bản trước không có **đường phụ thuộc nào** từ T830 về hai task ấy — nên đồ thị cho phép T830 chạy **trước khi file tồn tại**. T830 là task đo **đầu tiên** sau lát 0, nên một cạnh ở đây đưa cả bảy task đo về sau (`T835`, `T839`, `T843`, `T849`, `T851`, `T854`) vào đúng thứ tự. Lỗi này do phép kiểm `[P]` mới tìm ra, không phải `/analyze`.
