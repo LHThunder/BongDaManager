@@ -374,16 +374,29 @@ quả bóng**.
   thương — PHẢI lấy ngẫu nhiên từ **mã trận**, không từ một nguồn toàn cục nào.
 - **Hiệu năng:** ngân sách của chế độ liên tục là **3.000 ms một trận** — *"một trận xem
   được"* ở hiến pháp mục 3. **Người dùng chốt 2026-11-29**, sau khi `/implement` đo lại nền.
-  Một trận liên tục tốn **173,38 ms** (10 mã cố định, máy rảnh, một lượt làm nóng không tính;
-  dải 139,69–283,03), nên nó **dư 17,3 lần** — không vỡ.
-  > ⚠️ **Ba con số của bản trước đều sai, và phải ghi lại để không ai dựng lập luận trên
-  > chúng.** *"Một trận liên tục tốn 100 ms"* (bản này) và *"110,84 ms"* (`plan.md`) đều thấp
-  > hơn thực tế; đo thật là **173,38 ms**, tức **×1,56** con số của plan. Và **78,95 ms KHÔNG
-  > phải ngân sách của chế độ này**: nó suy ra từ *"380 trận dưới 30 giây"*, một yêu cầu của
-  > **mùa giải** — mà mùa giải chạy bằng **v6**, đo được **13,48 ms** một trận, tức 380 trận
-  > mất **5,1 giây**, dư **5,9 lần**. Nên câu *"đã vượt trước khi spec này bắt đầu"* là một
-  > tiền đề **sai**: nó so chế độ liên tục với ngân sách của một chế độ khác. Xem `plan.md`
-  > **mục 10.4** và **D178**.
+  Một trận liên tục tốn **104,48 ms** (10 mã cố định, đo **trong `vitest`**, một lượt làm nóng
+  không tính; dải 93,93–127,39), nên nó **dư 28,7 lần** — không vỡ.
+  > ⚠️ **Cái sai không phải con số, mà là TIỀN ĐỀ — và nó nằm trong chính đoạn này từ đầu.**
+  > Câu *"đã vượt trước khi spec này bắt đầu"* so chế độ liên tục với **78,95 ms**, con số suy
+  > ra từ *"380 trận dưới 30 giây"* — một yêu cầu của **mùa giải**. Mùa giải chạy bằng **v6**,
+  > đo được **8,13 ms** một trận, tức 380 trận mất **3,1 giây**, dư **9,7 lần**. Nên 78,95 ms
+  > **buộc v6**, không buộc chế độ liên tục. Xem `plan.md` **mục 10.4** và **D178**.
+  >
+  > 🐞 **Và một lời bác SAI của chính lượt sửa này, ghi lại để không ai dựng lập luận trên
+  > nó.** Lượt `/implement` đầu tiên khai rằng 110,84 ms của `plan.md` *"thấp hơn thực tế
+  > ×1,56"*. Không đúng: con số ấy **tái lập được** — nó chỉ được đo bằng một **công cụ khác**.
+  > Cùng mã, cùng 10 mã trận, cùng lượt làm nóng, hai công cụ cho hai kết quả:
+  >
+  > | đại lượng | trong `vitest` | qua `vite-node` | `plan.md` ghi |
+  > |---|---|---|---|
+  > | một trận **v6** | **8,13 ms** | 13,48 ms | 9,0 ms ✅ |
+  > | một trận **liên tục** | **104,48 ms** | 173,38 ms | 110,84 ms ✅ |
+  > | `dungTepXuat` một mã | **131,87 ms** | 369,91 ms | — |
+  >
+  > Công cụ đo đổi kết quả **×1,66** cho trận liên tục và **×2,80** cho `dungTepXuat`. Nên luật
+  > ghi lại: **một nền hiệu năng phải ghi kèm CÔNG CỤ ĐO**, nếu không nó không so được với
+  > chính nó. Bộ kiểm chạy trong `vitest`, nên `vitest` là công cụ đúng cho mọi ngân sách ở
+  > spec này.
   >
   > 📌 AC-41.19 (*tính mục đích thưa hơn mốc*) **ở lại** — người dùng chốt nó ngày 2026-11-27 và
   > nó là một AC. Nhưng lý do của nó nay là **đúng về nghĩa** (mục đích không nên đổi 6.440 lần
@@ -435,7 +448,8 @@ quả bóng**.
 - [ ] **Hai AC đã đóng của spec 007 được đo lại và báo số:** so sánh hai chế độ trên 200 mã
       (0,5 bàn và 10 điểm phần trăm), và trần kích thước dữ liệu trận xuất ra (AC-41.21)
 - [ ] Ngân sách một trận liên tục được **đo và báo số**, đối chiếu **3.000 ms** (hiến pháp mục
-      3, *"một trận xem được"* — người dùng chốt 2026-11-29). Nền trước spec này: **173,38 ms**
+      3, *"một trận xem được"* — người dùng chốt 2026-11-29). Nền trước spec này: **104,48 ms**
+      đo **trong `vitest`** — và mọi lần đo sau PHẢI dùng cùng công cụ ấy
 - [ ] **Người dùng tự xem một trận trọn vẹn và phán** rằng bốn câu họ nói ở mục 1 không còn
       đúng nữa — lớp kiểm cuối, đúng tiền lệ của spec 005, 006 và 007
 
@@ -567,25 +581,40 @@ spec này mà một con số của **chính `spec.md`** bị bác bởi một ph
 
 **Câu 1 — ngân sách hiệu năng: 3.000 ms, không phải 78,95 ms.**
 
-| đại lượng | bản trước ghi | đo được 2026-11-29 | lệch |
+**Cái đã vỡ không phải một con số, mà là một tiền đề** — và tiền đề ấy không cần phép đo nào để
+bác. Câu *"đã vượt trước khi spec này bắt đầu"* so chế độ liên tục với **78,95 ms**, con số suy
+từ *"380 trận dưới 30 giây"* — một yêu cầu của **mùa giải**. Mùa giải chạy **v6**:
+`8,13 × 380 = 3,1 giây`, dư **9,7 lần**. Chế độ liên tục là để **xem một trận**, nên trần của nó
+là **3.000 ms** ở hiến pháp mục 3 — và 104,48 ms dư **28,7 lần**.
+✅ **Người dùng chốt: 3.000 ms.**
+
+⚠️ **Hai lời bác SAI phải ghi lại, vì cả hai đến từ cùng một lỗi: đo mà không ghi điều kiện đo.**
+
+**(a) Lượt thẩm đối kháng của `T819`** khai *"~2,5 giây một trận, lệch nền 20 lần"* — sai, nó đo
+trong lúc **mười agent giành CPU**.
+
+**(b) Lượt `/implement` đầu tiên — tức chính tôi** — khai rằng 110,84 ms của `plan.md` *"thấp
+hơn thực tế ×1,56"*, và viết câu ấy vào cả ba tài liệu. Cũng sai: con số của plan **tái lập
+được**. Tôi đã đổi **công cụ đo** rồi quy chênh lệch cho con số.
+
+Cùng mã, cùng 10 mã trận, cùng một lượt làm nóng không tính, `process.hrtime.bigint()`:
+
+| đại lượng | trong `vitest` | qua `vite-node` | `plan.md` ghi |
 |---|---|---|---|
-| một trận **v6 cổ điển** | 9,0 ms | **13,48 ms** (10,08–18,17) | ×1,50 |
-| một trận **liên tục** | 100 ms (`spec.md`) · 110,84 ms (`plan.md`) | **173,38 ms** (139,69–283,03) | ×1,56 so với plan |
-| `dungTepXuat` một mã | — | **369,91 ms** (316,71–574,28) | mới |
+| một trận **v6 cổ điển** | **8,13 ms** (6,71–11,62) | 13,48 ms | 9,0 ms ✅ |
+| một trận **liên tục** | **104,48 ms** (93,93–127,39) | 173,38 ms | 110,84 ms ✅ |
+| `dungTepXuat` một mã | **131,87 ms** (118,05–148,55) | 369,91 ms | — |
 
-Cách đo, để ai cũng chạy lại được: `vite-node` trên 10 mã `MA_TRAN_CO_DINH`, **máy rảnh**, một
-lượt làm nóng **không tính**, `process.hrtime.bigint()`.
+Công cụ đo đổi kết quả **×1,66** cho trận liên tục và **×2,80** cho `dungTepXuat`.
 
-⚠️ **Một con số thứ ba cũng bị bác, và nó là con số của chính lượt soát này:** lượt thẩm đối
-kháng của `T819` khai *"~2,5 giây một trận, lệch nền 20 lần"*. Sai — nó đo trong lúc **mười
-agent giành CPU**. Bài học ghi lại: một phép đo hiệu năng chạy song song với việc khác **không
-phải một phép đo**, và điều đó đúng cho cả hai chiều lệch.
+📌 **Luật ghi lại, và nó là thứ đáng giá nhất của cả lượt này:** một nền hiệu năng **phải ghi
+kèm công cụ đo**, nếu không nó không so được với chính nó. Hai lời bác trên là cùng một lỗi ở hai
+mức — một cái bỏ qua *"máy đang chạy gì"*, một cái bỏ qua *"chạy bằng gì"*. Bộ kiểm sống trong
+`vitest`, nên **`vitest` là công cụ đúng** cho mọi ngân sách của spec này, và `T852` phải đo bằng
+nó.
 
-**Cái đã vỡ không phải ngân sách, mà là tiền đề.** Câu *"đã vượt trước khi spec này bắt đầu"*
-so chế độ liên tục với **78,95 ms**, con số suy từ *"380 trận dưới 30 giây"* — một yêu cầu của
-**mùa giải**. Mùa giải chạy **v6**: 13,48 × 380 = **5,1 giây**, dư **5,9 lần**. Chế độ liên tục
-là để **xem một trận**, nên trần của nó là **3.000 ms** ở hiến pháp mục 3 — và 173,38 ms dư
-**17,3 lần**. ✅ **Người dùng chốt: 3.000 ms.**
+📌 Một con số **thật sự** lệch, nhưng vô hại: bộ kiểm chạy **93,66 giây**, không 178 giây như
+`tasks.md` ghi. Đó là máy nhanh hơn, không phải phương pháp khác.
 
 📌 **AC-41.19 ở lại, nhưng lý do của nó đổi.** Nó được chốt ngày 2026-11-27 như một khoản **tiết
 kiệm thời gian**; `plan.md` **D153** đã đo và nó mua **0,00 ms**. Nay nó ở lại vì nó **đúng về

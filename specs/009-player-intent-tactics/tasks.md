@@ -4,7 +4,7 @@
 |---|---|
 | **Spec** | `./spec.md` (Status `Planned`, **36 AC**: 17 ở US-40, 19 ở US-41) |
 | **Plan** | `./plan.md` (Status `Draft`, D147–D177, R68–R81) |
-| **Tiến độ** | 2/41 |
+| **Tiến độ** | 3/41 |
 | **Nền đo** | commit `9c89a7d` · **87 file test / 1.859 phép kiểm xanh** · bộ kiểm chạy **178 giây** · một trận liên tục **110,84 ms** (ca xấu 129,44) · ca xấu tệp xuất **5.332.957 byte / 6.440 hàng mỏng** |
 
 > Quy ước: `[P]` = có thể làm song song (khác file, không phụ thuộc nhau).
@@ -100,13 +100,16 @@
 > Lát này **không sửa một hành vi nào**. Nó là lát không được bỏ: một thước dựng **sau** khi sửa
 > là một thước đo chính thứ mình vừa sửa.
 
-- [ ] **T819** — Bảng vân tay của **chế độ liên tục**: ghim dòng sự kiện và tỉ số của 10 mã `MA_TRAN_CO_DINH`, theo đúng khuôn `MOC_V6`.
+- [x] **T819** — Bảng vân tay của **chế độ liên tục**: ghim dòng sự kiện và tỉ số của 10 mã `MA_TRAN_CO_DINH`, theo đúng khuôn `MOC_V6`.
   - File: `src/engine/lienTuc/vanTayLienTuc.test.ts` (**mới**)
   - Cách làm: với mỗi mã, `chayHetTranLienTuc` rồi băm dòng sự kiện + tỉ số thành một chuỗi ghim trong một mảng hằng, đúng khuôn `tuongThichEngine.test.ts` đã dùng cho chế độ cổ điển.
   - Xong khi: 10 vân tay ghim trong file; sửa một ký tự của một vân tay làm phép kiểm **đỏ** (ca ngược phải thử bằng tay một lần và ghi kết quả vào chú thích); `npx vitest run src/engine/lienTuc/vanTayLienTuc.test.ts` xanh.
   - ⚠️ Khuôn `MOC_V6` hôm nay **chỉ phủ chế độ cổ điển**, nên câu *"không đổi một ký tự"* hiện **không kiểm được**. Task này là điều kiện để câu ấy có nghĩa.
   - AC: — (hạ tầng cho điều kiện RA số 2 và cho 🔒 ở `spec.md` mục 1)
   - Phụ thuộc: —
+  - ✅ **Xong 2026-11-29.** `src/engine/lienTuc/vanTayLienTuc.test.ts` — **4** phép kiểm xanh, `tsc --noEmit` sạch, bảng **793 dòng** ghim 10 mã (một dòng `ti-so|nhà-khách` cộng dòng sự kiện). Bảng được **sinh** bằng một script sống trong scratchpad, **ngoài** repo — `vite.config.ts` chỉ `include: ['src/**/*.test.ts']` nên script ấy không bao giờ bị `vitest` nhặt, đúng cách tránh lặp lại vụ `__tmpDo.test.ts`. Giá đo được: `it` 10 mã **1.113 ms** (`--reporter=verbose`), cả file ~1,2 giây.
+  - 🐞 **Ca ngược được MÁY chạy, không chỉ thử tay:** `it` thứ ba sửa một ký tự của một vân tay rồi đòi **đúng một** dòng lệch. Một bằng chứng thử-tay-ghi-chú-thích hết hạn ngay sau lần sửa sau. (Vẫn thử tay một lần như task đòi: sửa `939`→`938` cho **đỏ**, báo `tổng 772 dòng khớp, 1 dòng lệch`.)
+  - 🐞 **Và một chú thích của bản nháp nói SAI, đã sửa trước khi chép vào repo:** nó khai thiếu `timeout` thì phép kiểm *"đỏ vì hết giờ"*. Một `it` **đồng bộ** không bao giờ tự đỏ vì timeout (`coHoc.test.ts:798-805`, ghi từ T715 kèm số đo). `timeout` ở đây là **lời khai về giá**; thứ canh giá là con số ms trong chú thích cộng `--reporter=verbose`.
 
 - [ ] **T820** [P] — **Đo và ghi nền nợ cơ học bằng TỈ LỆ** — `vi phạm / mẫu` của từng vế, trên **đủ 10 mã**.
   - File: `src/engine/lienTuc/doCoHoc.test.ts`
@@ -424,16 +427,16 @@
 
 - [ ] **T852** — Đo thời gian một trận liên tục sau spec 009, đối chiếu **3.000 ms**, ghi vào plan.
   - File: `specs/009-player-intent-tactics/plan.md`
-  - Cách làm: đo trên **10 mã** đúng điều kiện đã đo nền — `vite-node`, **máy rảnh**, một lượt làm nóng **không tính**, `process.hrtime.bigint()`. Nền: **173,38 ms** trung bình (139,69–283,03), đo lại 2026-11-29.
-  - ⚠️ **Nền 110,84 ms của bản trước SAI ×1,56**, và *"máy rảnh"* không phải một chi tiết phụ: một lượt đo chạy song song với mười agent cho **~2,5 giây**, lệch 14 lần. Một phép đo hiệu năng chạy cùng việc khác **không phải một phép đo**.
-  - Xong khi: bảng **Nền đo** của `plan.md` có thêm cột **sau spec 009**; chênh lệch so với dự báo (**≈ 186 ms** sau khi **D161** cắt 29,6 ms) được ghi ra, kể cả khi nó tệ hơn dự báo.
-  - ⚠️ **AC-41.19 cắt 0,00 ms** (**D153**) — nó ở lại vì nó **đúng về nghĩa**, không vì nó tiết kiệm. Trần nay là **3.000 ms** (**D178**, người dùng chốt 2026-11-29), nên chỉ một con số vượt **3.000** mới là câu hỏi cho người dùng. Dự báo dư **16,1 lần**, nhưng con số đã dư **không miễn cho việc đo**: bốn con số nền trước của spec này đều sai khi đem ra đo.
+  - Cách làm: đo trên **10 mã**, **TRONG `vitest`** (không `vite-node`), **máy rảnh**, một lượt làm nóng **không tính**, `process.hrtime.bigint()`. Nền: **104,48 ms** trung bình (93,93–127,39), đo lại 2026-11-29.
+  - ⚠️ **Công cụ đo là một phần của con số, và điều này đã làm hai lời bác sai trong một ngày.** Cùng mã: `vitest` cho **104,48 ms**, `vite-node` cho **173,38 ms** — lệch **×1,66** (`dungTepXuat` lệch **×2,80**). Và một lượt đo chạy song song với mười agent cho **~2,5 giây**, lệch 24 lần. Nên nền ghi kèm **cả công cụ cả điều kiện máy**, và task này so bằng **cùng cả hai**. 📌 Con số **110,84 ms** của bản trước **ĐÚNG** — nó đo trong `vitest`; một lượt `/implement` từng khai nó sai và lời khai ấy đã bị bác.
+  - Xong khi: bảng **Nền đo** của `plan.md` có thêm cột **sau spec 009**, **kèm tên công cụ đo**; chênh lệch so với dự báo (**≈ 117 ms** sau khi **D161** cắt 29,6 ms) được ghi ra, kể cả khi nó tệ hơn dự báo.
+  - ⚠️ **AC-41.19 cắt 0,00 ms** (**D153**) — nó ở lại vì nó **đúng về nghĩa**, không vì nó tiết kiệm. Trần nay là **3.000 ms** (**D178**, người dùng chốt 2026-11-29), nên chỉ một con số vượt **3.000** mới là câu hỏi cho người dùng. Dự báo dư **25,6 lần**, nhưng con số đã dư **không miễn cho việc đo**.
   - AC: — (yêu cầu phi chức năng ở `spec.md` mục 7)
   - Phụ thuộc: T851
 
 - [x] **T853** — ✅ Câu hỏi **10.4** đã được trả lời **trước** lát 5: người dùng chốt **2026-11-29** rằng ngân sách của chế độ liên tục là **3.000 ms**, không phải 78,95 ms.
   - File: `specs/009-player-intent-tactics/plan.md`
-  - Đã làm: `/implement` đo lại nền ở lát 0 và tìm ra rằng **tiền đề** của câu hỏi sai — `spec.md` so chế độ liên tục với ngân sách của **mùa giải**. Mùa giải chạy **v6**: đo được **13,48 ms** ⇒ 380 trận mất **5,1 giây**, dư **5,9 lần**. Người dùng chốt: chế độ liên tục lấy trần **3.000 ms**.
+  - Đã làm: `/implement` tìm ra rằng **tiền đề** của câu hỏi sai — `spec.md` so chế độ liên tục với ngân sách của **mùa giải**. Mùa giải chạy **v6**: đo được **8,13 ms** ⇒ 380 trận mất **3,1 giây**, dư **9,7 lần**. Người dùng chốt: chế độ liên tục lấy trần **3.000 ms**. 📌 Tiền đề ấy sai **không cần phép đo nào** để bác — phép đo chỉ cho biết lề rộng bao nhiêu.
   - Xong khi: mục 10.4 của `plan.md` chuyển từ `- [ ]` sang `- [x]` kèm **ngày người dùng chốt**.
   - ✅ **Xong 2026-11-29.** Mục 10.4 của `plan.md` đã `- [x]` kèm ngày; **D178** ghi quyết định cùng ba con số cũ bị bác; `spec.md` mục 7, DoD và nhật ký **Lượt sáu** đã sửa theo.
   - 📌 Task này **không chặn** gì: T852 đo và báo số dù câu hỏi được trả lời thế nào. 📌 Nó xong **sớm hơn phase của nó** vì phép đo ở lát 0 vô tình trả lời nó — ghi `[x]` tại chỗ thay vì dời task, đúng tiền lệ `T857`/`T858`.
