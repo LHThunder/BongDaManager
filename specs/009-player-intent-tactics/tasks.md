@@ -4,7 +4,7 @@
 |---|---|
 | **Spec** | `./spec.md` (Status `Planned`, **36 AC**: 17 ở US-40, 19 ở US-41) |
 | **Plan** | `./plan.md` (Status `Draft`, D147–D177, R68–R81) |
-| **Tiến độ** | 3/41 |
+| **Tiến độ** | 4/41 |
 | **Nền đo** | commit `9c89a7d` · **87 file test / 1.859 phép kiểm xanh** · bộ kiểm chạy **178 giây** · một trận liên tục **110,84 ms** (ca xấu 129,44) · ca xấu tệp xuất **5.332.957 byte / 6.440 hàng mỏng** |
 
 > Quy ước: `[P]` = có thể làm song song (khác file, không phụ thuộc nhau).
@@ -130,13 +130,18 @@
   - AC: — (hạ tầng cho điều kiện RA số 3)
   - Phụ thuộc: T820
 
-- [ ] **T821** — ❗ **TASK CHẶN** — thay `const daRut = 0` bằng một bộ đếm lần rút **thật**, rồi đo và báo số.
+- [x] **T821** — ❗ **TASK CHẶN** — thay `const daRut = 0` bằng một bộ đếm lần rút **thật**, rồi đo và báo số.
   - File: `src/engine/lienTuc/tranLienTuc.ts`, `src/engine/lienTuc/tranLienTuc.test.ts`
   - Cách làm: bọc `Rng` của dòng cơ học bằng một bộ đếm; `rutMoiMoc` nhận số **đo được**, không nhận hằng số. Sửa `tranLienTuc.test.ts:224` từ `toBe(0)` sang một trần đo được.
   - Xong khi: `grep -c 'const daRut = 0' src/engine/lienTuc/tranLienTuc.ts` = **0**; phép kiểm báo số lần rút **lớn nhất một mốc** trên 10 mã và so với `RUT_MOI_MOC = 64`; con số ấy ghi vào chú thích.
   - ⚠️ Nếu con số đo được **vượt 64**: nới `RUT_MOI_MOC` lên **256** (`11.508 × 256 ≪ 2^30`) **trước** khi một mốc nào được ghi, và ghi rõ rằng việc nới đổi `hatGiongMoc` của mọi mốc `k > 0` — nhưng **chỉ trên dòng 2**, nên nó đổi **vị trí** chứ không đổi **tỉ số**.
   - AC: — (hạ tầng cho **D147**, **D164**, **R79**)
   - Phụ thuộc: —
+  - ✅ **Xong 2026-11-29 — CỔNG CHẶN ĐÃ MỞ.** `grep -c 'const daRut = 0' src/engine/lienTuc/tranLienTuc.ts` = **0**. `tsc` sạch; bộ kiểm **88 file / 1.867** phép kiểm xanh (1.864 − 1 `it` cũ + 4 `it` mới). Cơ chế: `taoRngMoc(maTran, chiSoMoc)` bọc `taoRngTuHatGiong(hatGiongMoc(...))` và đếm mỗi `next()`; `thucTheTaiMoc` tạo **một nguồn mỗi mốc** rồi chốt `soLanRut()` ở **lối ra duy nhất**, cộng một phép kiểm cấu trúc `demRutTheoMoc.length === lo.soMocDaGhi`.
+  - 📊 **ĐO ĐƯỢC trên 10 mã, 60.340 mốc: đỉnh rút một mốc = 0**, trần `RUT_MOI_MOC = 64`. Mốc mỗi mã: 5.980 / 6.140 / 6.080 / 5.960 / 6.080 / 6.020 / 5.980 / 5.900 / 6.040 / 6.160. **Không phải nới `RUT_MOI_MOC`.**
+  - 📌 **Con số 0 là NỀN, không phải thất bại.** `hatGiongMoc` và `hatGiongDong(ma, 2)` là **hai cửa duy nhất** vào dòng rút 2, và trước spec 009 **không một dòng mã sản phẩm nào** gọi chúng (`tranLienTuc.ts` chỉ gọi `hatGiongDong(ma, 1)`). Cái đổi là: con số ấy nay **đi qua một bộ đếm thật**, nên cổng dải **cắn được** ngay khi lát 1 rút lần đầu.
+  - 🐞 **Phép kiểm cũ `toBe(0)` tự gọi mình là "cái bẫy CỐ Ý" mà không bao giờ bẫy được gì** — nó khẳng định chính hằng số viết tay. Thay bằng **bốn** mệnh đề: trần đo được · ⚠️ CHỐNG RỖNG (10 mã, > 50.000 mốc) · **ca ngược** (cổng cắn: rút 65 lần thì nó đúng — mệnh đề mà bản cũ *không thể* có) · **bộ đếm không đổi một giá trị rút nào** (so **từng số** của 40 lần rút trên 5 mốc với một `Rng` trần).
+  - 🐞 **Và một bẫy của chính bản thiết kế, bắt được trước khi dán:** hai khối chú thích đề xuất **trích nguyên văn** chuỗi mà cổng `grep` của task này đang đếm, nên sau khi dán thì `grep` in **2** thay vì 0 — tức cổng chặn **không mở**. Đã viết lại hai khối ấy để nói cùng một điều mà không trích chuỗi.
 
 - [ ] **T822** [P] — Khung bộ đo `doMucDich.ts`, theo khuôn `doCoHoc.ts` nhưng **tách khỏi nó**.
   - File: `src/engine/lienTuc/doMucDich.ts` (**mới**), `src/engine/lienTuc/doMucDich.test.ts` (**mới**)

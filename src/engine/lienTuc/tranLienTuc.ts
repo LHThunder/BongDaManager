@@ -1,5 +1,6 @@
 import type { LoaiHanhDong } from '../chuoiBong'
 import { TAM_X, TAM_Y, type BenSan } from '../hinhHocSan'
+import { type RngCoTrangThai, taoRngTuHatGiong } from '../rng'
 import {
   dieuKienTuMaTran,
   gioCoAnVaoDuongBong,
@@ -50,7 +51,7 @@ import {
   dienChuoiRaMoc,
   type MocDaDien,
 } from './dienPha'
-import { hatGiongDong, RUT_MOI_MOC } from './hatGiong'
+import { hatGiongDong, hatGiongMoc, RUT_MOI_MOC } from './hatGiong'
 import { cacPhaDay } from './mocChuoi'
 import {
   CHI_SO_BONG,
@@ -90,8 +91,13 @@ import {
   ⚠️ CHUYỂN ĐỘNG CHƯA CÓ Ở ĐÂY. Vị trí thực thể đến từ Phase 54 (cơ học) và
   T706 (bốn pha con lấp 20 giây). T704 dựng **lưới mốc, lô, đồng hồ và dòng
   rút**; mốc phát ra hôm nay mang toạ độ 0 và chỉ `coMat` là thật. Trường
-  `rutMoiMoc` dưới đây là **dụng cụ đo** cho dải rút, cài sẵn từ bây giờ để khi
-  chuyển động đến thì ngưỡng 64 có người canh.
+  `rutMoiMoc` dưới đây là **dụng cụ đo** cho dải rút, và **từ T821 nó đo THẬT**:
+  mỗi mốc có một `taoRngMoc` riêng, và `soLanRut()` của nguồn ấy là con số được
+  ghi vào mảng.
+  🐞 **Trước T821 câu này nói sai.** Nó khai rằng *"ngưỡng 64 có người canh"*,
+  trong khi con số ghi vào mảng là một **hằng viết tay** — nên cổng dải là mã
+  chết và ngưỡng 64 **không có ai canh**. Xem khối chú thích của `taoRngMoc` và
+  quyết định **D164**.
 */
 
 /** Engine liên tục mang số phiên bản RIÊNG, không đụng `PHIEN_BAN_ENGINE`. */
@@ -553,6 +559,68 @@ function cacThucTheCuaMoc(tran: TrangThaiTran): readonly ThucTheTaiMoc[] {
   return ra
 }
 
+/*
+  ❗ BỘ ĐẾM LẦN RÚT CỦA DÒNG CƠ HỌC (T821, quyết định D164).
+
+  Trước task này, `buocPhutLienTuc` ghi vào `rutMoiMoc` một **hằng số viết tay
+  bằng không**, nên cổng `if (… > RUT_MOI_MOC)` ngay dưới nó là **mã chết**:
+  `0 > 64` không bao giờ đúng. Và phép kiểm ở `tranLienTuc.test.ts`, vốn được
+  viết để *"cố ý đỏ khi chuyển động đến"*, thực ra khẳng định **chính hằng số
+  ấy** — nên nó **không bao giờ đỏ được**. Dải 64 lần rút mỗi mốc vì thế
+  **không có ai canh**.
+
+  Vì sao **bọc `Rng`** chứ không đếm ở chỗ gọi: chỗ gọi sẽ là **nhiều** chỗ
+  (mục đích, khối đội hình, chấn thương của spec 009), và một bộ đếm cộng tay ở
+  mỗi chỗ gọi là một bộ đếm sẽ **quên một chỗ** — mà cái nó quên thì im lặng.
+  Bọc nguồn rút thì mọi lần rút đi qua **đúng một cửa**, nên không lần nào lọt.
+
+  Vì sao **mỗi mốc một nguồn riêng**, không một nguồn cho cả phút: `RUT_MOI_MOC`
+  là dải của **một mốc** (`hatGiong.ts:46`), nên con số phải đo **từng mốc**.
+  Một bộ đếm cả phút cho ~60 mốc sẽ xanh ở 60 lần rút trong khi một mốc đã lấn
+  dải của mốc sau.
+
+  Bộ đếm **không đổi một giá trị rút nào**: `next` trả thẳng `nguon.next()`, và
+  `dem += 1` chỉ chạm một biến closure. Hạt giống vẫn là `hatGiongMoc` thuần
+  (`hatGiong.ts:67`). `tranLienTuc.test.ts` so **từng số** của 200 lần rút để
+  điều ấy không còn là một lời hứa.
+
+  📌 **Hôm nay bộ đếm báo 0, và đó là NỀN chứ không phải thất bại.**
+  `hatGiongMoc` và `hatGiongDong(ma, 2)` là **hai cửa duy nhất** vào dòng rút 2,
+  và trước spec 009 không một dòng mã sản phẩm nào gọi chúng — `tranLienTuc.ts`
+  chỉ gọi `hatGiongDong(ma, 1)`. Cái khác so với trước T821 là: con số 0 ấy nay
+  **được đo**, nên cổng dải **cắn được** ngay khi lát 1 rút lần đầu.
+*/
+
+/** Nguồn rút của dòng cơ học ở MỘT mốc, biết mình đã bị rút bao nhiêu lần. */
+export interface RngMoc extends RngCoTrangThai {
+  /** Số lần `next()` đã gọi trên CHÍNH nguồn này, kể từ lúc tạo. */
+  soLanRut(): number
+}
+
+/**
+ * Nguồn rút của mốc `chiSoMoc` trên **dòng rút 2** (cơ học), có đếm.
+ *
+ * Đây là cửa duy nhất mà mã sản phẩm được phép dùng để rút cho chuyển động
+ * (**D147**): dòng 2 cách dòng 1 đúng `LECH_DONG = 2^30` lần rút, nên dòng kết
+ * cục **không dịch một lần rút nào**.
+ */
+export function taoRngMoc(maTran: string, chiSoMoc: number): RngMoc {
+  const nguon = taoRngTuHatGiong(hatGiongMoc(maTran, chiSoMoc))
+  let dem = 0
+  return {
+    next(): number {
+      dem += 1
+      return nguon.next()
+    },
+    hatGiong(): number {
+      return nguon.hatGiong()
+    },
+    soLanRut(): number {
+      return dem
+    },
+  }
+}
+
 /**
  * Mô phỏng MỘT phút trận và trả lô mốc của phút ấy.
  *
@@ -579,6 +647,14 @@ export function buocPhutLienTuc(ttVao: TrangThaiLienTuc): MotPhutLienTuc {
     một lần rút nào.
   */
   const rutMoiMoc: number[] = []
+  /*
+    Số lần rút ĐO ĐƯỢC của từng mốc, xếp theo đúng thứ tự mốc được ghi.
+
+    Tách khỏi `rutMoiMoc` vì hai mảng trả lời hai câu khác nhau: mảng này do
+    `thucTheTaiMoc` đẩy vào **lúc mốc được dựng**, còn `rutMoiMoc` là đầu ra
+    **sau khi cổng dải đã kiểm**. Gộp làm một là mất chỗ để kiểm.
+  */
+  const demRutTheoMoc: number[] = []
   const mocDau = ttVao.chiSoMoc
   const coMat = cacThucTheCuaMoc(tranSau).map((t) => t.coMat)
 
@@ -674,6 +750,14 @@ export function buocPhutLienTuc(ttVao: TrangThaiLienTuc): MotPhutLienTuc {
     chiSoPha: number,
     chiSoMoc: number,
   ): MocDaDien {
+    /*
+      Nguồn rút của ĐÚNG mốc này. Hôm nay chưa ai gọi `rngMoc.next()` — chuyển
+      động còn tất định — nên `soLanRut()` trả 0, và đó là **số đo**, không phải
+      một hằng số. Khi spec 009 cắm `phanMucDich` / `hinhKhoi` / chấn thương vào
+      vòng mốc thì chúng nhận **chính biến này**, và cổng dải dưới kia cắn ngay.
+    */
+    const rngMoc = taoRngMoc(ttVao.maTran, chiSoMoc)
+
     /*
       Một bước cơ học dài đúng bằng khoảng cách tới mốc đã ghi **gần nhất**:
       1 giây ở phần thường, 0,5 giây trong cửa sổ dày của T731. Mốc đầu tiên của
@@ -841,7 +925,7 @@ export function buocPhutLienTuc(ttVao: TrangThaiLienTuc): MotPhutLienTuc {
     }
 
     coHoc = sau
-    return {
+    const daDien: MocDaDien = {
       cacThucThe: sau.map((t, o) => ({
         x: t.x,
         y: t.y,
@@ -854,6 +938,15 @@ export function buocPhutLienTuc(ttVao: TrangThaiLienTuc): MotPhutLienTuc {
       })),
       nguoiGiuTaiMoc: nguoiChamBong(sau),
     }
+    /*
+      Chốt bộ đếm ở **lối ra duy nhất** của hàm, không ở từng nhánh: một hàm
+      một lối ra thì không có nhánh nào quên chốt. `dienChuoiRaMoc`
+      (`dienPha.ts:174`) gọi hàm này đúng **một lần mỗi mốc được ghi**, ngay
+      trước `ghiMoc` (`dienPha.ts:221`), nên `demRutTheoMoc` và lô đi **song
+      song từng phần tử** — mệnh đề mà vòng dưới kiểm bằng máy.
+    */
+    demRutTheoMoc.push(rngMoc.soLanRut())
+    return daDien
   }
 
   /*
@@ -887,13 +980,25 @@ export function buocPhutLienTuc(ttVao: TrangThaiLienTuc): MotPhutLienTuc {
     )
 
     /*
-      Số lần rút dòng cơ học mà mỗi mốc vừa ghi đã tiêu. Hôm nay là 0 — chuyển
-      động chưa tồn tại — và `tranLienTuc.test.ts` khẳng định đúng con số 0 ấy,
-      CỐ Ý: khi Phase 54 làm nó khác 0 thì phép kiểm kia đỏ và buộc người sửa
-      nhìn lại ngưỡng `RUT_MOI_MOC`. Một ngưỡng không ai canh là ngưỡng vô dụng.
+      Số lần rút dòng cơ học mà mỗi mốc vừa ghi đã tiêu — **ĐO, không đoán**
+      (T821, **D164**). Trước task này dòng dưới là một hằng số viết tay, nên
+      cổng dải là mã chết; nay nó là con số `thucTheTaiMoc` đếm được từ `rngMoc`.
+
+      Hai mảng phải thẳng hàng **từng phần tử**, và điều ấy được **kiểm** chứ
+      không được tin: `ghiMoc` (`loMoc.ts:109`) **ném lỗi** khi lô đầy thay vì
+      lặng lẽ bỏ mốc, nên `soMocDaGhi` không bao giờ tụt lại sau bộ đếm. Nếu một
+      ngày ai đó cho `dienChuoiRaMoc` ghi một mốc **không** đi qua
+      `thucTheTaiMoc` thì hai con số lệch, và dòng này nói ra ngay — thay vì để
+      một `?? 0` lặng lẽ dựng lại đúng cái hằng số mà T821 vừa xoá.
     */
+    if (demRutTheoMoc.length !== lo.soMocDaGhi) {
+      throw new Error(
+        `bộ đếm có ${demRutTheoMoc.length} mốc, lô đã ghi ${lo.soMocDaGhi}`,
+      )
+    }
+
     for (let m = truocKhiGhi; m < lo.soMocDaGhi; m += 1) {
-      const daRut = 0
+      const daRut = demRutTheoMoc[m]!
       if (daRut > RUT_MOI_MOC) {
         throw new Error(
           `mốc thứ ${m} tiêu ${daRut} lần rút, quá dải ${RUT_MOI_MOC}`,

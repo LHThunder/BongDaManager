@@ -745,10 +745,14 @@ chúng đỏ. Không task nào sở hữu việc này trong bản trước của
 `toBe`: vế nào là **ngưỡng nợ** thì thành `toBeLessThanOrEqual` trên tỉ lệ, vế nào là **số mẫu**
 thì ghim lại con số mới **kèm lý do**.
 
-**0c. ❗ Bộ đếm lần rút THẬT.** Thay `const daRut = 0` (`tranLienTuc.ts:896`) bằng một bộ đếm
-thật, rồi **đo và báo số** số lần rút lớn nhất một mốc đối chiếu `RUT_MOI_MOC = 64`. **Đây là
-task chặn:** cho tới khi nó xong, cổng `if (daRut > RUT_MOI_MOC)` là **mã chết** và dải 64
-**không có ai canh** — xem **D164** và **R79**.
+**0c. ✅ ❗ Bộ đếm lần rút THẬT — XONG 2026-11-29 (`T821`), cổng chặn đã mở.** Hằng số viết tay ở
+`buocPhutLienTuc` được thay bằng `taoRngMoc(maTran, chiSoMoc)` — một lớp bọc `Rng` có đếm, **một
+nguồn mỗi mốc**, chốt ở lối ra duy nhất của `thucTheTaiMoc`.
+📊 **Đo được trên 10 mã, 60.340 mốc: đỉnh rút một mốc = 0**, trần 64 ⇒ **không nới**
+`RUT_MOI_MOC`. Con số 0 là **nền**: `hatGiongMoc` và `hatGiongDong(ma, 2)` là hai cửa duy nhất
+vào dòng 2 và trước spec 009 không mã sản phẩm nào gọi chúng. Cái đổi là cổng dải **cắn được**.
+Bảng vân tay 10 mã khớp **từng ký tự** trước/sau, nên task này **không đổi một hành vi nào** —
+đúng điều kiện của lát 0. Xem **D164** và **R79**.
 
 **0f. Xuất `giaTriChiSo` — một dòng, và nó ở lát 0 vì nó KHÔNG đổi một hành vi nào.** Thêm từ
 khoá `export` vào `function giaTriChiSo` (`sucManh.ts:66`), để hai công thức của mục 4.5 đọc

@@ -9,7 +9,8 @@ import {
   taoTran,
   tongPhutTran,
 } from '../tran'
-import { hatGiongDong, RUT_MOI_MOC } from './hatGiong'
+import { hatGiongDong, hatGiongMoc, RUT_MOI_MOC } from './hatGiong'
+import { taoRngTuHatGiong } from '../rng'
 import { docMoc } from './loMoc'
 import { BUOC_MOI_CHUOI } from './dienPha'
 import { DAI_SAN, RONG_SAN, trongSan } from '../hinhHocSan'
@@ -43,6 +44,7 @@ import {
   cheDoCuaTrangThai,
   oCuaNguoiTrenSan,
   PHIEN_BAN_ENGINE_LIEN_TUC,
+  taoRngMoc,
   taoTranLienTuc,
 } from './tranLienTuc'
 
@@ -173,21 +175,65 @@ describe('chayHetTranLienTuc có chặn cứng, không vòng lặp vô tận', (
 })
 
 /*
-  DẢI RÚT MỖI MỐC — phép kiểm mà `plan.md` mục 7 đòi, đo trên một trận THẬT.
+  DẢI RÚT MỖI MỐC — phép kiểm mà `plan.md` mục 7 đòi, đo trên 10 mã THẬT.
 
-  Hai mệnh đề, và mệnh đề thứ hai là một cái bẫy CỐ Ý đặt cho chính mình:
+  🐞 **Bản trước của khối này có một mệnh đề `toBe(0)` tự gọi mình là "một cái
+  bẫy CỐ Ý", và nó KHÔNG BAO GIỜ bẫy được gì.** Con số nó khẳng định đến từ một
+  **hằng viết tay** trong `buocPhutLienTuc`, nên cả nó và cổng
+  `if (… > RUT_MOI_MOC)` cùng là mã chết. `T821` (**D164**) thay hằng ấy bằng
+  `taoRngMoc`, nên bốn mệnh đề dưới đây **đo** chứ không đoán:
 
-  1. Không mốc nào tiêu quá `RUT_MOI_MOC` lần rút. Đây là bất biến thật, và nó
-     sẽ bắt đầu có nội dung khi Phase 54 cho chuyển động rút số.
+  1. **Trần đo được:** số lần rút lớn nhất **một mốc** trên 10 mã
+     ≤ `RUT_MOI_MOC`. ĐO ĐƯỢC 2026-11-29: đỉnh **0**, trần **64**.
+  2. **⚠️ CHỐNG RỖNG:** mẫu không rỗng — 10 mã, mỗi mã hơn 5.000 mốc. Đo được:
+     **5.980 / 6.140 / 6.080 / 5.960 / 6.080 / 6.020 / 5.980 / 5.900 / 6.040 /
+     6.160**, tổng **60.340** mốc.
+  3. **CA NGƯỢC:** cổng dải **cắn được** — rút 65 lần thì nó đúng. Đây là mệnh
+     đề mà bản `toBe(0)` **không thể** có.
+  4. **Bộ đếm không đổi một giá trị rút nào** — so **từng số** với một `Rng`
+     trần dựng từ cùng hạt giống.
 
-  2. Hôm nay con số ấy đúng bằng **0**, và phép kiểm khẳng định thế. Nghe như
-     một phép kiểm rỗng — nó đúng là rỗng, và đó là lý do nó có mặt: khi Phase
-     54 làm nó khác 0 thì **dòng này đỏ**, và người sửa buộc phải nhìn lại
-     ngưỡng 64 thay vì đi qua một màu xanh không có nghĩa.
+  📌 **Con số đo được hôm nay là 0, và nó là NỀN chứ không phải một phép kiểm
+  rỗng.** `hatGiongMoc` và `hatGiongDong(ma, 2)` là **hai cửa duy nhất** vào
+  dòng rút 2, và trước spec 009 không một dòng mã sản phẩm nào gọi chúng. Cái
+  khác so với bản `toBe(0)`: con số 0 ấy nay **đi qua một bộ đếm thật**, nên
+  mệnh đề 1 và 3 cùng có nghĩa ngay hôm nay.
 
-  Một ngưỡng không ai canh là một ngưỡng vô dụng; một phép kiểm xanh suốt ba
-  phase mà không ai biết nó có cắn hay không thì tệ hơn thế.
+  Giá: một lượt 10 trận, đo **một lần** ở mức module (khuôn `doCoHoc.test.ts:51`)
+  cho hai mệnh đề đầu dùng chung.
 */
+function doRutMoiMocTren10Ma(): {
+  lonNhat: number
+  maCuaDinh: string
+  mocMoiMa: readonly number[]
+  tongMoc: number
+} {
+  let lonNhat = 0
+  let maCuaDinh = ''
+  const mocMoiMa: number[] = []
+  let tongMoc = 0
+  for (const ma of MA_TRAN_CO_DINH) {
+    let lt = taoTranLienTuc(cauHinhMau(ma))
+    let mocCuaMa = 0
+    for (let p = 0; p < tongPhutTran(lt.tran) + 2 && !lt.tran.ketThuc; p += 1) {
+      const phut = buocPhutLienTuc(lt)
+      for (const daRut of phut.rutMoiMoc) {
+        if (daRut > lonNhat) {
+          lonNhat = daRut
+          maCuaDinh = ma
+        }
+      }
+      mocCuaMa += phut.rutMoiMoc.length
+      lt = phut.tt
+    }
+    mocMoiMa.push(mocCuaMa)
+    tongMoc += mocCuaMa
+  }
+  return { lonNhat, maCuaDinh, mocMoiMa, tongMoc }
+}
+
+/** Đo MỘT lần, dùng cho hai mệnh đề đầu — khuôn `doCoHoc.test.ts:51-53`. */
+const DO_RUT_10_MA = doRutMoiMocTren10Ma()
 describe('dải rút mỗi mốc (plan mục 7, AC-37.5)', () => {
   it('không mốc nào tiêu quá RUT_MOI_MOC lần rút, trên một trận thật', () => {
     let lt = taoTranLienTuc(cauHinhMau(MA))
@@ -221,18 +267,66 @@ describe('dải rút mỗi mốc (plan mục 7, AC-37.5)', () => {
     expect(soMocDaXem).toBeGreaterThan(5_000)
   })
 
-  it('và hôm nay con số ấy là 0 — dòng này CỐ Ý đỏ khi Phase 54 đến', () => {
-    let lt = taoTranLienTuc(cauHinhMau(MA))
-    let lonNhat = 0
-    for (let p = 0; p < 10; p += 1) {
-      const phut = buocPhutLienTuc(lt)
-      for (const daRut of phut.rutMoiMoc) lonNhat = Math.max(lonNhat, daRut)
-      lt = phut.tt
-    }
+  it('số lần rút lớn nhất MỘT MỐC trên 10 mã nằm trong dải RUT_MOI_MOC', () => {
+    /*
+      Trần **đo được**, không phải `toBe(0)`. Nếu con số này vượt 64 thì **đừng
+      sửa phép kiểm**: nới `RUT_MOI_MOC` lên **256** trong `hatGiong.ts` TRƯỚC
+      khi một mốc nào được ghim — việc nới đổi `hatGiongMoc` của mọi mốc
+      `k > 0`, nhưng **chỉ trên dòng 2**, nên nó đổi **vị trí** chứ không đổi
+      **tỉ số** (**D164**, **R79**). `4 × 2^30` vẫn vừa trong chu kỳ, nên dòng 3
+      còn nguyên chỗ.
+    */
     expect(
-      lonNhat,
-      'Chuyển động đã bắt đầu rút số: hãy đo lại dải RUT_MOI_MOC = 64 rồi sửa dòng này',
-    ).toBe(0)
+      DO_RUT_10_MA.lonNhat,
+      `đỉnh ${DO_RUT_10_MA.lonNhat} lần rút (mã ${DO_RUT_10_MA.maCuaDinh || '—'}) vượt dải ${RUT_MOI_MOC}: nới RUT_MOI_MOC lên 256 TRƯỚC khi ghim một mốc nào`,
+    ).toBeLessThanOrEqual(RUT_MOI_MOC)
+  })
+
+  it('⚠️ CHỐNG RỖNG — mẫu của phép đo trên không rỗng: 10 mã, > 50.000 mốc', () => {
+    /*
+      Thiếu `it` này thì một `buocPhutLienTuc` trả `rutMoiMoc` **rỗng** vẫn làm
+      phép kiểm trần xanh — đúng cái bệnh mà bản `toBe(0)` mắc.
+    */
+    console.log(
+      `T821 đỉnh rút một mốc: ${DO_RUT_10_MA.lonNhat} (trần ${RUT_MOI_MOC}) · ` +
+        `mốc mỗi mã: ${DO_RUT_10_MA.mocMoiMa.join('/')} · tổng ${DO_RUT_10_MA.tongMoc}`,
+    )
+    expect(DO_RUT_10_MA.mocMoiMa).toHaveLength(10)
+    for (let i = 0; i < 10; i += 1) {
+      expect(DO_RUT_10_MA.mocMoiMa[i], MA_TRAN_CO_DINH[i]).toBeGreaterThan(5_000)
+    }
+    expect(DO_RUT_10_MA.tongMoc).toBeGreaterThan(50_000)
+  })
+
+  it('CA NGƯỢC — cổng dải CẮN ĐƯỢC: rút quá RUT_MOI_MOC lần thì nó đúng', () => {
+    /*
+      Mệnh đề mà bản `toBe(0)` **không thể** có: nó chứng rằng cổng dải không
+      còn là mã chết. `0 > 64` sai, `65 > 64` đúng — và cả hai đi qua đúng cái
+      bộ đếm mà `thucTheTaiMoc` dùng.
+    */
+    const r = taoRngMoc(MA, 0)
+    expect(r.soLanRut()).toBe(0)
+    expect(r.soLanRut() > RUT_MOI_MOC).toBe(false)
+    for (let i = 0; i < RUT_MOI_MOC + 1; i += 1) r.next()
+    expect(r.soLanRut()).toBe(RUT_MOI_MOC + 1)
+    expect(r.soLanRut() > RUT_MOI_MOC).toBe(true)
+  })
+
+  it('bộ đếm KHÔNG đổi một giá trị rút nào — so từng số với Rng trần', () => {
+    /*
+      Lời hứa *"bọc để đếm, không để sửa"* là lời hứa đắt nhất của `T821`: nếu
+      nó sai thì **mọi** vị trí của spec 009 lệch, và bảng vân tay sẽ đỏ ở một
+      chỗ không ai truy ra được. Nên nó được **so từng số**, không được tin.
+    */
+    for (const chiSoMoc of [0, 1, 7, 64, 6_439]) {
+      const coDem = taoRngMoc(MA, chiSoMoc)
+      const tran = taoRngTuHatGiong(hatGiongMoc(MA, chiSoMoc))
+      for (let i = 0; i < 40; i += 1) {
+        expect(coDem.next(), `mốc ${chiSoMoc}, lần rút ${i}`).toBe(tran.next())
+      }
+      expect(coDem.soLanRut()).toBe(40)
+      expect(coDem.hatGiong()).toBe(tran.hatGiong())
+    }
   })
 })
 
