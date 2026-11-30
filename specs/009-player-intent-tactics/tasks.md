@@ -4,7 +4,7 @@
 |---|---|
 | **Spec** | `./spec.md` (Status `Planned`, **36 AC**: 17 ở US-40, 19 ở US-41) |
 | **Plan** | `./plan.md` (Status `Draft`, D147–D177, R68–R81) |
-| **Tiến độ** | 8/41 |
+| **Tiến độ** | 9/41 |
 | **Nền đo** | commit `9c89a7d` · **87 file test / 1.859 phép kiểm xanh** · bộ kiểm chạy **178 giây** · một trận liên tục **110,84 ms** (ca xấu 129,44) · ca xấu tệp xuất **5.332.957 byte / 6.440 hàng mỏng** |
 
 > Quy ước: `[P]` = có thể làm song song (khác file, không phụ thuộc nhau).
@@ -241,7 +241,7 @@
   - AC: AC-41.1 *(một phần — danh mục)*
   - Phụ thuộc: —
 
-- [ ] **T825** [P] — `hangThuCuoiNgoaiThuMon` dùng chung, thay **hai bản chép tay** đang có.
+- [x] **T825** [P] — `hangThuCuoiNgoaiThuMon` dùng chung, thay **hai bản chép tay** đang có.
   - File: `src/engine/lienTuc/coHoc.ts`, `src/engine/lienTuc/coHoc.test.ts`, `src/engine/lienTuc/tranLienTuc.ts`, `src/engine/lienTuc/doCoHoc.ts`
   - Cách làm: xuất một hàm thuần; `tranLienTuc.ts:455` (`hangThuCuoiCua`, `function` nội bộ **không xuất**) và `doCoHoc.ts:627-640` (viết **thẳng trong thân vòng lặp**) cùng gọi nó.
   - Xong khi: `grep -c 'function hangThuCuoiCua' src/engine/lienTuc/tranLienTuc.ts` = **0**; ba nơi gọi **một** hàm; có ca ngược cho đội dưới 2 người ngoài thủ môn; `doCoHoc.test.ts` vẫn cho **đúng** sáu con số nợ của T820.
@@ -249,6 +249,14 @@
   - 🐞 **Vì sao phụ thuộc T821:** task này ở **Phase 68** và chạm `tranLienTuc.ts`, nên nó rơi đúng vào **cổng chặn T821** ghi ở đầu file — *"không task nào của Phase 68–71 được bắt đầu khi `tranLienTuc.ts` còn `const daRut = 0`"*. Bản trước khai `Phụ thuộc: —`, tức cổng ấy **chỉ là một câu**, không phải một cạnh trong đồ thị. Lỗi này do phép kiểm `[P]` mới tìm ra.
   - AC: AC-41.7 *(một phần — định nghĩa)*
   - Phụ thuộc: T821
+  - ✅ **Xong 2026-11-30.** `grep -c 'function hangThuCuoiCua' src/engine/lienTuc/tranLienTuc.ts` = **0**. Bộ kiểm **89 file / 1.896** phép kiểm xanh (1.886 + 10), `tsc` sạch. **Ba cái thước đều khớp:** bảng vân tay 10 mã **từng ký tự**, 11 tỉ lệ nợ **không đổi một con số nào**, năm nền `doMucDich` y nguyên — nên task này **không đổi một hành vi nào**.
+  - 🐞 **Điều kiện ra của task này nói chưa đủ chính xác, và chỗ ấy quan trọng.** Nó viết *"ca ngược cho đội **dưới 2 người** ngoài thủ môn"* như **một** ca; thật ra là **HAI** ca. Cả hai bản chép tay đều có tầng `?? x[0]`, nên với **một** người cả hai trả chính người ấy; chúng chỉ rẽ đường ở danh sách **RỖNG** — `tranLienTuc.ts` lui về `TAM_X`, `doCoHoc.ts` **bỏ qua lượt đo**. Lẫn hai ca ấy vào nhau là đổi hành vi của **cả hai** nơi gọi. Cả hai ca nay có `it` riêng.
+  - 📌 **Chữ ký lệch với `plan.md` mục 5, có chủ ý:** plan khai `Output: number` lui về *"vạch vôi của họ"*; thực hiện là `number | undefined`. Hàm trả **đại lượng**, mỗi nơi gọi giữ **đường lui của mình** — một chữ ký trả `number` kèm đường lui dựng sẵn ép cả hai dùng một đường lui, và một trong hai mất đúng hành vi cũ.
+  - 🐞 **Nhưng lý lẽ của bản thiết kế cho chữ ký ấy thì SAI, và lượt thẩm bác bằng cách thử.** Nó khai gộp hai đường lui *"làm bẩn con số 11.958 mà `doCoHoc.test.ts` ghim"*. Không đúng **hôm nay**: đếm bằng máy trên 10 mã, **241.360/241.360** lượt gọi có đủ 11 ô và **0** lượt rỗng, nên nhánh ấy chưa bao giờ được chạm — lượt thẩm gỡ hẳn nhánh lui của bộ đo và `tsc` sạch, bộ kiểm xanh, 11.958 y nguyên. Nên lý lẽ là **rủi ro tương lai**, không phải thiệt hại hiện tại, và chú thích đã được sửa để nói đúng mức ấy.
+  - ❗ **Hai cổng được thêm vì lượt thẩm chứng rằng chúng thiếu — và cả hai đã được thử phá:**
+    1. **Bản chép tay thứ ba dưới một cái tên khác.** Hai `it` đầu chỉ cấm hai *cái tên*; lượt thẩm cắm `hangThuSauNhiCuaToi` y hệt và cả hai vẫn xanh. Cổng mới cấm **hình dạng**: `[1] ??` phải đếm **1** ở `coHoc.ts` và **0** ở hai file kia (trước T825 nó là **2/2**). Thử phá: ĐỎ.
+    2. **Hai đường lui không ai canh.** Cả chữ ký `number | undefined` tồn tại để mỗi nơi gọi giữ đường lui của mình, mà không phép kiểm nào đỏ khi ai sửa một trong hai — lượt thẩm gỡ dòng guard của bộ đo và **114 phép kiểm vẫn xanh**. Cổng mới canh trên **MÃ** (vì nhánh ấy không có mẫu để canh bằng hành vi): engine phải còn `?? TAM_X` ở **cả hai** vế, bộ đo phải còn `hangThu === undefined`. Thử phá: ĐỎ.
+  - 🐞 **Và một con số mong đợi của chính tôi bị đoán, đỏ ngay lượt chạy đầu:** cổng *"engine giữ đường lui"* ban đầu đếm chuỗi `?? TAM_X` trần và đòi **2**; `tranLienTuc.ts` đã có một `?? TAM_X` **không liên quan** từ trước (`oBongVao?.x ?? TAM_X`) nên nó là **3**. Đã đổi sang neo `'nha') ?? TAM_X` và `'khach') ?? TAM_X`, mỗi cái **1**.
 
 - [ ] **T826** — `dichTheoMucDich` cho bốn mục đích sân, cộng `kepSauHangThu`.
   - File: `src/engine/lienTuc/mucDich.ts`, `src/engine/lienTuc/mucDich.test.ts`

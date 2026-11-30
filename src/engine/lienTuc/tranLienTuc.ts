@@ -18,6 +18,7 @@ import {
 } from './vatLyBong'
 import {
   buocCoHoc,
+  hangThuCuoiNgoaiThuMon,
   kepDichThuMon,
   tachChen,
   TAM_CHAM_BONG,
@@ -437,7 +438,7 @@ function coHocXuatPhat(tran: TrangThaiTran): readonly TrangThaiCoHoc[] {
   const dauTran = viTriTrongTai(
     { x: TAM_X, y: TAM_Y },
     null,
-    hangThuCuoiCua(ra),
+    capHangThuCuoi(ra),
     { x: TAM_X, y: TAM_Y },
   )
   ra.push(dung(dauTran.trongTai.x, dauTran.trongTai.y))
@@ -452,20 +453,30 @@ function coHocXuatPhat(tran: TrangThaiTran): readonly TrangThaiCoHoc[] {
 const DAI_SAN_TAM = TAM_X
 
 /**
- * `x` của **hậu vệ thứ hai từ dưới lên** của mỗi đội — mệnh đề (c) của AC-38.10.
+ * Hai toạ độ dọc hàng thủ cuối, một cho mỗi đội — **hàm này CHỈ CHUYỂN TIẾP**.
  *
- * Thứ HAI chứ không phải thứ nhất, vì người sâu nhất là **thủ môn**: trợ lý
- * biên bám hậu vệ cuối cùng **ngoài thủ môn**, đó là đường việt vị của bóng đá
- * thật. Lấy người sâu nhất thì hai trợ lý đứng cạnh hai khung thành cả trận.
+ * Định nghĩa *"người cuối ngoài thủ môn"* sống ở `hangThuCuoiNgoaiThuMon`
+ * (`coHoc.ts`) và **không** được viết lại ở đây. Trước T825 nó có một bản chép
+ * tay đúng chỗ này và một bản nữa trong thân vòng lặp của bộ đo — hai chỗ để
+ * trôi khỏi nhau. Hàm này còn tồn tại chỉ vì hai nơi gọi trong file cần một
+ * **cặp** `{nha, khach}` với cùng một đường lui, chứ không vì nó biết thêm gì.
+ *
+ * 📌 `?? TAM_X` là đường lui **của riêng nơi gọi này**, giữ y nguyên bản cũ:
+ * hai trợ lý phải có một toạ độ để đi tới ngay cả khi danh sách ô rỗng, và tâm
+ * sân là chỗ vô hại duy nhất. Bộ đo chọn đường lui **khác** — nó bỏ qua lượt
+ * đo — nên đường lui không thể nằm trong hàm dùng chung; xem chú thích của
+ * `hangThuCuoiNgoaiThuMon` về việc vì sao nó trả `number | undefined`.
+ *
+ * ⚠️ `slice(0, 11)` và `slice(11, 22)` chứ không lọc theo `coMat`: ô của người
+ * đã rời sân **vẫn có chỗ đứng** trong `coHoc`, và bản cũ cũng đếm nó. Đổi chỗ
+ * này là đổi đường việt vị sau một thẻ đỏ, và đó không phải việc của T825.
  */
-function hangThuCuoiCua(
+function capHangThuCuoi(
   coHoc: readonly TrangThaiCoHoc[],
 ): { nha: number; khach: number } {
-  const xNha = coHoc.slice(0, 11).map((t) => t.x).sort((a, b) => a - b)
-  const xKhach = coHoc.slice(11, 22).map((t) => t.x).sort((a, b) => b - a)
   return {
-    nha: xNha[1] ?? xNha[0] ?? TAM_X,
-    khach: xKhach[1] ?? xKhach[0] ?? TAM_X,
+    nha: hangThuCuoiNgoaiThuMon(coHoc.slice(0, 11), 'nha') ?? TAM_X,
+    khach: hangThuCuoiNgoaiThuMon(coHoc.slice(11, 22), 'khach') ?? TAM_X,
   }
 }
 /**
@@ -825,7 +836,7 @@ export function buocPhutLienTuc(ttVao: TrangThaiLienTuc): MotPhutLienTuc {
     const dichTo = viTriTrongTai(
       neoTrongTai,
       duongChuyen,
-      hangThuCuoiCua(coHoc),
+      capHangThuCuoi(coHoc),
       coHoc[CHI_SO_TRONG_TAI] ?? dBong,
     )
     const dichCuaO: Readonly<Record<number, Diem>> = {
@@ -840,7 +851,7 @@ export function buocPhutLienTuc(ttVao: TrangThaiLienTuc): MotPhutLienTuc {
         /*
           Ô bóng KHÔNG bước qua `buocCoHoc` nữa: một quả bóng không có trần
           9 m/s, không có trần quay người, và không chạy lùi chậm hơn chạy tới.
-          Nó vẫn được ghi vào `coHoc` để `hangThuCuoiCua` và vòng trọng tài đọc
+          Nó vẫn được ghi vào `coHoc` để `capHangThuCuoi` và vòng trọng tài đọc
           được chỗ nó đang nằm.
         */
         return { x: bong.x, y: bong.y, vx: bong.vx, vy: bong.vy, huong: tt.huong }

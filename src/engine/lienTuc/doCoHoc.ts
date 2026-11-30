@@ -4,6 +4,7 @@ import {
   chuanHoaGoc,
   GOC_NGANG_TOI_DA,
   GOC_TIEN_TOI_DA,
+  hangThuCuoiNgoaiThuMon,
   KHOANG_TRONG_TAI,
   LE_DO_TRE_TRONG_TAI,
   LE_DUONG_BIEN_TRO_LY,
@@ -13,6 +14,7 @@ import {
   TRAN_GIA_TOC_AC_38_2,
   TRAN_GIAM_TOC_AC_38_2,
   TRAN_TOC_DO_TUYET_DOI,
+  type Diem,
 } from './coHoc'
 import {
   TOC_DO_CHUYEN_DAI_CAO,
@@ -621,22 +623,34 @@ export function doCoHoc(tep: TepXuat): KetQuaDoCoHoc {
 
       "Hậu vệ cuối cùng" là người sâu thứ **HAI**, không phải sâu nhất: người
       sâu nhất là thủ môn, và bám anh ta thì hai trợ lý đứng cạnh hai khung
-      thành cả trận. Đây đúng định nghĩa `hangThuCuoiCua` của `tranLienTuc.ts`,
-      và phép đo phải dùng cùng định nghĩa ấy mới đo được thứ engine nhắm.
+      thành cả trận.
+
+      ⚠️ **ĐỊNH NGHĨA ẤY KHÔNG CÒN ĐƯỢC VIẾT Ở ĐÂY (T825).** Nó nhập từ
+      `hangThuCuoiNgoaiThuMon` của `coHoc.ts` — **đúng cùng một hàm** mà engine
+      gọi để đặt hai trợ lý. Bản trước viết lại phép xếp ngay trong thân vòng
+      lặp này, nên bộ đo và engine là hai bản chép tay; khi chúng trôi khỏi nhau
+      thì AC-41.7 **báo đạt ở bộ đo mà sai trên sân**, và đó đúng là thứ phép đo
+      này tồn tại để bắt. Nay chúng không thể trôi: cùng một nguồn.
+
+      📌 `hangThu === undefined` ở dưới là đường lui **của riêng bộ đo**, và nó
+      giữ y nguyên: danh sách ô rỗng thì **bỏ qua** lượt đo, chứ không đo so với
+      một toạ độ bịa ra. Đo so với số bịa sẽ cộng một đơn vị vào **mẫu số** của
+      AC-38.10(c) — tức làm bẩn chính con số `doCoHoc.test.ts` ghim.
     */
-    const xNha: number[] = []
-    const xKhach: number[] = []
+    const oNha: Diem[] = []
+    const oKhach: Diem[] = []
     for (let i = 0; i < soO; i += 1) {
       if (laTrongTai[i]) continue
-      const x = soTai(nay, oCua(cot, i, 'x'))
-      if (i < 11) xNha.push(x)
-      else xKhach.push(x)
+      const d = {
+        x: soTai(nay, oCua(cot, i, 'x')),
+        y: soTai(nay, oCua(cot, i, 'y')),
+      }
+      if (i < 11) oNha.push(d)
+      else oKhach.push(d)
     }
-    xNha.sort((p, q) => p - q)
-    xKhach.sort((p, q) => q - p)
     const capTroLy = [
-      [o.indexOf(MA_TRONG_TAI[1]), xNha[1] ?? xNha[0]],
-      [o.indexOf(MA_TRONG_TAI[2]), xKhach[1] ?? xKhach[0]],
+      [o.indexOf(MA_TRONG_TAI[1]), hangThuCuoiNgoaiThuMon(oNha, 'nha')],
+      [o.indexOf(MA_TRONG_TAI[2]), hangThuCuoiNgoaiThuMon(oKhach, 'khach')],
     ] as const
     for (const [iAR, hangThu] of capTroLy) {
       if (iAR < 0 || hangThu === undefined) continue

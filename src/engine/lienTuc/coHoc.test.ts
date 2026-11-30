@@ -31,6 +31,7 @@ import {
   TRAN_TOC_DO_TUYET_DOI,
   tocDoToiDa,
   tachChen,
+  hangThuCuoiNgoaiThuMon,
   tranhNguoi,
   type Diem,
   type TrangThaiCoHoc,
@@ -1245,5 +1246,262 @@ describe('viTriTrongTai — ba mệnh đề của AC-38.10 (T716)', () => {
     // Và lề là một số dương hữu hạn, không phải một cánh cửa mở toang.
     expect(LE_DO_TRE_TRONG_TAI).toBeGreaterThan(0)
     expect(Number.isFinite(LE_DO_TRE_TRONG_TAI)).toBe(true)
+  })
+})
+
+/*
+  ====================================================================
+  `hangThuCuoiNgoaiThuMon` — MỘT định nghĩa cho BA nơi gọi (T825).
+  ====================================================================
+
+  AC-41.7 là con số đầu bài của cả spec 009 (99,6%), và nó đo một đại lượng:
+  *"người cuối cùng ngoài thủ môn"*. Trước T825 đại lượng ấy có **hai bản viết
+  tay** — một trong `tranLienTuc.ts` (engine đặt hai trợ lý) và một viết thẳng
+  trong thân vòng lặp AC-38.10(c) của `doCoHoc.ts` (bộ đo kiểm hai trợ lý ấy).
+  Hai bản là hai chỗ để trôi khỏi nhau, và khi chúng trôi thì **bộ đo báo đạt
+  trong lúc sân sai**: đúng cái lỗ mà một bộ đo tồn tại để bịt.
+
+  ⚠️ **HAI BẢN CŨ KHÔNG GIỐNG NHAU, VÀ CHỖ KHÁC NHAU HẸP HƠN TRÔNG THẤY.**
+  Cả hai đều có tầng `?? x[0]`, nên với **một** người cả hai trả chính người ấy.
+  Chúng chỉ rẽ đường ở ca danh sách **RỖNG**: engine lui về `TAM_X` để hai trợ
+  lý vẫn có đích, còn bộ đo **bỏ qua lượt đo** để không cộng một đơn vị rác vào
+  **mẫu số** của AC-38.10(c). Vì thế hàm dùng chung trả `number | undefined` —
+  nó trả **đại lượng**, và mỗi nơi gọi giữ **đường lui của mình**. Một chữ ký
+  trả `number` kèm đường lui dựng sẵn sẽ ép cả hai dùng một đường lui, và một
+  trong hai nơi mất đúng hành vi cũ của nó.
+
+  📌 **ĐO ĐƯỢC, KHÔNG ĐOÁN: ca rẽ đường ấy hôm nay KHÔNG XẢY RA.** Đếm bằng
+  máy trên 10 mã `MA_TRAN_CO_DINH`, cả đường engine lẫn đường bộ đo:
+  **241.360/241.360** lượt gọi có đúng **11** ô, **0** lượt dưới 2 ô — vì ô của
+  người đã rời sân **vẫn có chỗ đứng** trong `coHoc` và vẫn có cột trong tệp.
+  Đó là lý do bảng vân tay 10 mã khớp **từng ký tự** và 11 tỉ lệ nợ cơ học
+  **không đổi một con số nào** sau T825. Nhưng "hôm nay không xảy ra" không
+  phải "không cần đúng": hai `it` ca ngược dưới đây ghim cả hai nhánh, nên ngày
+  một thẻ đỏ hay một đội hình ngắn đi làm nó xảy ra thì nó đã có chủ.
+*/
+describe('hangThuCuoiNgoaiThuMon — một định nghĩa, ba nơi gọi (T825)', () => {
+  /** Mười một ô của một đội. `y` không vào phép tính, nên cho nó khác nhau. */
+  function oCuaX(cacX: readonly number[]): Diem[] {
+    return cacX.map((x, i) => ({ x, y: 1 + i * 3 }))
+  }
+
+  /** Mười một `x` đôi một khác nhau — sâu nhất 2, thứ hai 7 tính từ đội nhà. */
+  const MOT_DOI = [30, 55, 7, 41, 2, 18, 62, 25, 49, 12, 36] as const
+
+  it('ca thường: lấy người sâu THỨ HAI, mỗi đội theo chiều của mình', () => {
+    // Đội nhà giữ khung ở `x` nhỏ: sâu nhất 2 (thủ môn), thứ hai 7.
+    expect(hangThuCuoiNgoaiThuMon(oCuaX(MOT_DOI), 'nha')).toBe(7)
+    // Đội khách giữ khung ở `x` lớn: sâu nhất 62 (thủ môn), thứ hai 55.
+    expect(hangThuCuoiNgoaiThuMon(oCuaX(MOT_DOI), 'khach')).toBe(55)
+  })
+
+  /*
+    Và nó KHÔNG trả người sâu nhất. Đây là chỗ cả task có thể sai mà vẫn trông
+    đúng: lấy người sâu nhất thì hai trợ lý đứng cạnh hai khung thành cả trận,
+    AC-38.10(c) vẫn xanh (trợ lý vẫn *ngang hàng* một ai đó), mà đường việt vị
+    thì sai hẳn. Nên phép kiểm phải đòi đúng một bậc chênh.
+  */
+  it('và nó bỏ qua ĐÚNG MỘT người — người sâu nhất là thủ môn', () => {
+    const xs = [...MOT_DOI]
+    expect(hangThuCuoiNgoaiThuMon(oCuaX(xs), 'nha')).not.toBe(Math.min(...xs))
+    expect(hangThuCuoiNgoaiThuMon(oCuaX(xs), 'khach')).not.toBe(Math.max(...xs))
+    const tangDan = [...xs].sort((a, b) => a - b)
+    expect(hangThuCuoiNgoaiThuMon(oCuaX(xs), 'nha')).toBe(tangDan[1])
+    expect(hangThuCuoiNgoaiThuMon(oCuaX(xs), 'khach')).toBe(tangDan[9])
+  })
+
+  /*
+    CA NGƯỢC — và nó là HAI ca, không một ca.
+
+    Điều kiện ra của T825 viết "ca ngược cho đội dưới 2 người ngoài thủ môn"
+    như một ca duy nhất. Nó là hai, và trộn chúng lại là đổi hành vi: với **một**
+    người cả hai bản cũ trả chính người ấy (tầng `?? x[0]`), chỉ với **không**
+    người chúng mới rẽ đường. Ghim cả hai thì không ai gộp nhầm chúng về sau.
+  */
+  it('CA NGƯỢC 1 — một người thì trả CHÍNH người ấy, không phải undefined', () => {
+    expect(hangThuCuoiNgoaiThuMon(oCuaX([44]), 'nha')).toBe(44)
+    expect(hangThuCuoiNgoaiThuMon(oCuaX([44]), 'khach')).toBe(44)
+  })
+
+  it('CA NGƯỢC 2 — không người thì trả undefined, để nơi gọi tự lui', () => {
+    expect(hangThuCuoiNgoaiThuMon([], 'nha')).toBeUndefined()
+    expect(hangThuCuoiNgoaiThuMon([], 'khach')).toBeUndefined()
+    /*
+      ⚠️ `undefined`, KHÔNG phải 0 và không phải `TAM_X`. Trả 0 thì bộ đo sẽ đo
+      trợ lý so với vạch vôi và cộng một đơn vị vào mẫu số AC-38.10(c); trả
+      `TAM_X` thì nó đo so với tâm sân. Cả hai đều là một con số bịa ra đi vào
+      một tỉ lệ mà `doCoHoc.test.ts` ghim. Nên nhánh này phải **không có số**.
+    */
+    /*
+      🐞 Bản nháp đặt ở đây hai dòng `.not.toBe(0)` và `.not.toBe(DAI_SAN / 2)`
+      — **trùng ngôn**: chúng chạy sau `toBeUndefined()` nên tất yếu đúng, vì
+      `undefined` khác mọi số. Mệnh đề **thật** cần canh không ở hàm này mà ở
+      **nơi gọi**: engine phải còn `?? TAM_X` ở cả hai vế, bộ đo phải còn nhánh
+      bỏ qua. Cả hai được canh ở khối cổng dưới cùng file này, trên MÃ.
+    */
+  })
+
+  /*
+    Đại lượng ấy đi NGUYÊN qua nơi gọi của engine — không bị đổi dọc đường.
+
+    `viTriTrongTai` là cửa duy nhất mà con số này đi vào chỗ đứng hai trợ lý,
+    nên đo ở đây là đo thứ người xem nhìn thấy, không phải đo lại chính hàm.
+  */
+  it('con số ấy đi nguyên vào chỗ đứng hai trợ lý của engine', () => {
+    const hangThuNha = hangThuCuoiNgoaiThuMon(oCuaX(MOT_DOI), 'nha')
+    const hangThuKhach = hangThuCuoiNgoaiThuMon(oCuaX(MOT_DOI), 'khach')
+    expect(hangThuNha).toBe(7)
+    expect(hangThuKhach).toBe(55)
+
+    const giua = { x: DAI_SAN / 2, y: RONG_SAN / 2 }
+    const to = viTriTrongTai(
+      giua,
+      null,
+      { nha: hangThuNha!, khach: hangThuKhach! },
+      giua,
+    )
+    // 7 và 55 đều cách hai đường biên ngang hơn `LE_DUONG_BIEN_TRO_LY`.
+    expect(hangThuNha!).toBeGreaterThan(LE_DUONG_BIEN_TRO_LY)
+    expect(hangThuKhach!).toBeLessThan(DAI_SAN - LE_DUONG_BIEN_TRO_LY)
+    expect(to.troLy1.x).toBe(7)
+    expect(to.troLy2.x).toBe(55)
+    expect(to.troLy1.y).toBe(LE_DUONG_BIEN_TRO_LY)
+    expect(to.troLy2.y).toBe(RONG_SAN - LE_DUONG_BIEN_TRO_LY)
+  })
+})
+
+/*
+  Cổng RA của T825, chạy bằng MÁY chứ không bằng một lệnh `grep` chạy tay.
+
+  Điều kiện ra viết nó thành `grep -c` trên `tranLienTuc.ts`. Một lệnh chạy tay
+  chết ngay sau người chạy nó, nên nó ở đây — cùng khuôn `chiCode` mà khối
+  "coHoc.ts KHÔNG đọc sức bền" (T710) đã dùng, để chú thích không tính mà mã thì
+  có. Tên của bản chép tay cũ được **nối từ hai mảnh** trong phép kiểm này, đúng
+  lý do `'the' + 'Luc'` được nối ở T710: viết nguyên văn thì chính file này trở
+  thành một chỗ cho lệnh `grep` của điều kiện ra đếm, và cổng tự phá cổng.
+*/
+describe('ba nơi gọi của hangThuCuoiNgoaiThuMon đọc CÙNG một nguồn (T825)', () => {
+  const NGUON = import.meta.glob(
+    ['./coHoc.ts', './tranLienTuc.ts', './doCoHoc.ts'],
+    { query: '?raw', import: 'default', eager: true },
+  ) as Record<string, string>
+
+  /** Bóc chú thích khối và chú thích dòng — y khuôn `chiCode` của T710. */
+  function chiCode(nguon: string): string {
+    return nguon
+      .replace(/\/\*[\s\S]*?\*\//g, ' ')
+      .replace(/(^|[^:])\/\/[^\n]*/g, '$1 ')
+  }
+
+  function dem(nguon: string, kim: string): number {
+    return nguon.split(kim).length - 1
+  }
+
+  const TEN = 'hangThuCuoiNgoaiThuMon'
+  const TEN_CU = 'hangThuCuoi' + 'Cua'
+
+  /** Mã của ba file, tra theo tên file trần. */
+  const MA: Record<string, string> = Object.fromEntries(
+    Object.entries(NGUON).map(([d, n]) => [d.split('/').pop()!, chiCode(n)]),
+  )
+
+  it('đúng MỘT file định nghĩa, hai file kia chỉ nhập rồi gọi', () => {
+    expect(Object.keys(MA).sort(), 'phải đọc được cả ba file').toEqual([
+      'coHoc.ts',
+      'doCoHoc.ts',
+      'tranLienTuc.ts',
+    ])
+
+    expect(dem(MA['coHoc.ts']!, `export function ${TEN}`)).toBe(1)
+    for (const f of ['tranLienTuc.ts', 'doCoHoc.ts']) {
+      // Không file nào khác ĐỊNH NGHĨA lại nó…
+      expect(dem(MA[f]!, `function ${TEN}`), f).toBe(0)
+      // …và cả hai thật sự GỌI nó.
+      expect(dem(MA[f]!, `${TEN}(`), f).toBeGreaterThan(0)
+      expect(dem(MA[f]!, TEN), f).toBeGreaterThan(1) // nhập + gọi
+    }
+  })
+
+  it('bản chép tay cũ đã biến mất khỏi MÃ của cả ba file', () => {
+    // ⚠️ CHỐNG RỖNG tại chỗ: một lỗi ở glob làm vòng dưới xanh vĩnh viễn.
+    expect(Object.keys(MA)).toHaveLength(3)
+    for (const [f, ma] of Object.entries(MA)) {
+      expect(dem(ma, TEN_CU), f).toBe(0)
+    }
+  })
+
+  /*
+    ❗ **CỔNG CHỐNG BẢN CHÉP TAY THỨ BA — DƯỚI MỘT CÁI TÊN KHÁC.**
+
+    Hai `it` trên chỉ cấm đúng **hai cái tên**: định nghĩa lại `TEN`, và sự tồn
+    tại của `TEN_CU`. Lượt thẩm đối kháng cắm vào `tranLienTuc.ts` một bản chép
+    tay y hệt mang tên `hangThuSauNhiCuaToi` — cùng `map` + `sort` + `xs[1] ??
+    xs[0]` — và **cả hai `it` vẫn xanh**. Nên cổng phải cấm **hình dạng**, không
+    chỉ cấm cái tên.
+
+    `[1] ??` là vân tay của hình dạng ấy: lấy phần tử thứ hai của một dãy đã
+    xếp, lui về phần tử đầu. Trước T825 nó đếm được **2** ở mỗi file (hai bản
+    chép tay); sau T825 nó phải là **0** ở hai file kia và **1** ở `coHoc.ts`.
+  */
+  it('và KHÔNG bản chép tay thứ ba nào, dù mang tên khác', () => {
+    expect(dem(MA['coHoc.ts']!, '[1] ??'), 'coHoc.ts là nơi DUY NHẤT').toBe(1)
+    for (const f of ['tranLienTuc.ts', 'doCoHoc.ts']) {
+      expect(
+        dem(MA[f]!, '[1] ??'),
+        `${f} còn một phép "lấy phần tử thứ hai, lui về phần tử đầu" — đó là một bản chép tay thứ ba`,
+      ).toBe(0)
+    }
+  })
+
+  /*
+    ❗ **CỔNG CANH HAI ĐƯỜNG LUI — mệnh đề mà cả chữ ký `number | undefined`
+    tồn tại để phục vụ.**
+
+    `hangThuCuoiNgoaiThuMon` trả **đại lượng**, và mỗi nơi gọi giữ **đường lui
+    của mình**: engine lui về `TAM_X`, bộ đo **bỏ qua lượt đo**. Lượt thẩm đối
+    kháng chỉ ra rằng không phép kiểm nào đỏ khi ai đó sửa một trong hai — nó
+    sửa dòng guard của bộ đo thành `if (iAR < 0) continue` cộng `hangThu ?? 0`
+    và `tsc` sạch, **114 phép kiểm xanh**, không một dòng nào đỏ. Hai mệnh đề
+    dưới đây lấp đúng chỗ ấy.
+
+    📌 Canh trên **MÃ** chứ không trên hành vi, vì hành vi ấy **hôm nay không
+    xảy ra** (241.360/241.360 lượt có đủ 11 ô). Một phép kiểm hành vi cho một
+    nhánh không bao giờ chạy là một phép kiểm không có mẫu; một phép kiểm trên
+    mã thì đỏ ngay khi đường lui bị gỡ.
+  */
+  it('engine giữ đường lui TAM_X ở CẢ HAI vế, bộ đo giữ nhánh bỏ qua', () => {
+    /*
+      🐞 Neo phải là **lời gọi kèm đường lui**, không phải chuỗi `?? TAM_X`
+      trần: `tranLienTuc.ts` đã có một `?? TAM_X` **không liên quan** từ trước
+      (`oBongVao?.x ?? TAM_X`, ô bóng vào), nên đếm chuỗi trần cho **3** chứ
+      không 2. Một bản nháp của phép kiểm này đoán số 2 và đỏ ngay lượt chạy
+      đầu — đúng lớp lỗi "khai một con số mong đợi mà chưa chạy lệnh".
+    */
+    expect(
+      dem(MA['tranLienTuc.ts']!, "'nha') ?? TAM_X"),
+      'engine phải lui về tâm sân ở vế NHÀ',
+    ).toBe(1)
+    expect(
+      dem(MA['tranLienTuc.ts']!, "'khach') ?? TAM_X"),
+      'engine phải lui về tâm sân ở vế KHÁCH',
+    ).toBe(1)
+    expect(
+      dem(MA['doCoHoc.ts']!, 'hangThu === undefined'),
+      'bộ đo phải BỎ QUA lượt đo khi không có hàng thủ — đo so với một số bịa ra là cộng rác vào mẫu số AC-38.10(c)',
+    ).toBe(1)
+  })
+
+  /*
+    Ca NGƯỢC: chứng minh hai phép kiểm trên ĐỎ ĐƯỢC. Không có nó thì một lỗi ở
+    `chiCode`, ở `dem` hay ở đường dẫn glob sẽ làm chúng xanh vĩnh viễn — đúng
+    thứ T710 đã phải cài một ca ngược để chặn.
+  */
+  it('và chúng ĐỎ ĐƯỢC — chú thích thì không tính, mã thì có', () => {
+    const giaDinhNghia = `function ${TEN_CU}(coHoc) { return coHoc }`
+    expect(dem(chiCode(`/* ${giaDinhNghia} */`), TEN_CU)).toBe(0)
+    expect(dem(chiCode(`// ${giaDinhNghia}`), TEN_CU)).toBe(0)
+    expect(dem(chiCode(giaDinhNghia), TEN_CU)).toBe(1)
+    // Và `dem` đếm thật, không trả 0 cho mọi thứ.
+    expect(dem(chiCode(`export function ${TEN}() {}`), `export function ${TEN}`)).toBe(1)
   })
 })

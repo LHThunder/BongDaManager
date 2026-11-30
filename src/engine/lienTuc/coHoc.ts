@@ -837,6 +837,60 @@ export function khoangToiDoan(diem: Diem, tu: Diem, den: Diem): number {
 }
 
 /**
+ * Toạ độ dọc (`x`) của **người cuối cùng ngoài thủ môn** của một đội.
+ *
+ * Người sâu nhất của một đội là **thủ môn**, nên đường việt vị — và chỗ đứng
+ * của trợ lý biên — bám người sâu **thứ hai**. Bám người sâu nhất thì hai trợ
+ * lý đứng cạnh hai khung thành cả trận.
+ *
+ * ⚠️ **Đây là chỗ DUY NHẤT định nghĩa ấy tồn tại (T825).** Trước T825 nó có
+ * hai bản viết tay: một hàm nội bộ không xuất trong `tranLienTuc.ts` và một
+ * đoạn viết thẳng trong thân vòng lặp AC-38.10(c) của `doCoHoc.ts`. Hai bản ấy
+ * là hai chỗ để trôi khỏi nhau, và khi chúng trôi thì **AC-41.7 báo đạt ở bộ
+ * đo mà sai trên sân** — bộ đo và engine không còn đo cùng một đại lượng.
+ *
+ * 📌 **"Ngoài thủ môn" là phép ĐẾM theo độ sâu, không phải phép đọc vai trò.**
+ * Hàm không biết ai mang áo số 1: nó lấy phần tử **thứ hai** của danh sách đã
+ * xếp theo độ sâu. Cả hai bản chép tay đều làm đúng thế, nên gộp chúng không
+ * đổi một con số nào. Hệ quả phải nói ra: một đội đã mất thủ môn thì "người
+ * cuối ngoài thủ môn" là người cuối **thật**. Đó là hành vi cũ, giữ nguyên.
+ *
+ * 📌 **`undefined` là một CÂU TRẢ LỜI, không phải một lỗi — và đó là lý do
+ * chữ ký này trả `number | undefined` chứ không trả `number`.** Hai nơi gọi
+ * muốn hai thứ khác nhau ở đúng chỗ danh sách rỗng: `tranLienTuc.ts` cần một
+ * toạ độ để đặt trợ lý nên nó lui về tâm sân, còn bộ đo phải **bỏ qua lượt
+ * đo** — đo một trợ lý so với một con số bịa ra là cộng một đơn vị rác vào
+ * **mẫu số** của AC-38.10(c). Trả `number` kèm một đường lui dựng sẵn sẽ **ép
+ * cả hai dùng một đường lui**, và một trong hai nơi mất đúng hành vi của nó.
+ * Nên đường lui thuộc về **nơi gọi**.
+ *
+ * ⚠️ **Và nói cho đúng mức: HÔM NAY việc gộp hai đường lui sẽ KHÔNG đổi một
+ * con số nào** — đếm bằng máy trên 10 mã, **241.360/241.360** lượt gọi có đúng
+ * 11 ô và **0** lượt rỗng, nên nhánh ấy chưa bao giờ được chạm. Một bản nháp
+ * của chú thích này khai rằng gộp chúng *"làm bẩn con số 11.958 mà
+ * `doCoHoc.test.ts` ghim"*, và lượt thẩm đối kháng **bác** điều đó bằng cách
+ * thử: bỏ hẳn nhánh lui của bộ đo ⇒ `tsc` sạch, bộ kiểm xanh, 11.958 y nguyên.
+ * Nên lý lẽ ở đây là **rủi ro tương lai**, không phải một thiệt hại hiện tại:
+ * ngày một đội hình ngắn đi làm nhánh ấy được chạm, hai nơi gọi phải sẵn sàng
+ * khác nhau. Giữ một mệnh đề đúng-nhưng-mạnh-quá là cách một chú thích mất
+ * uy tín.
+ *
+ * ⚠️ Một người thì trả **chính người ấy**, KHÔNG phải `undefined`: tầng
+ * `?? xs[0]` này **cả hai** bản chép tay đều đã có, nên "dưới 2 người" không
+ * phải một ca duy nhất mà là **hai** ca, và chỉ ca **rỗng** là chỗ hai bản cũ
+ * khác nhau. Lẫn hai ca ấy vào nhau là đổi hành vi của cả hai nơi gọi.
+ */
+export function hangThuCuoiNgoaiThuMon(
+  cacO: readonly Diem[],
+  ben: BenSan,
+): number | undefined {
+  const xs = cacO.map((d) => d.x)
+  // Đội nhà giữ khung ở `x` nhỏ, đội khách ở `x` lớn: sâu nhất lên đầu bảng.
+  xs.sort(ben === 'nha' ? (a, b) => a - b : (a, b) => b - a)
+  return xs[1] ?? xs[0]
+}
+
+/**
  * Đích của ba điểm trọng tài ở một mốc.
  *
  * **Trọng tài chính** đứng cách bóng `KHOANG_TRONG_TAI` mét, lệch **vuông góc**
