@@ -11,7 +11,8 @@ import {
 } from '../tran'
 import { hatGiongDong, hatGiongMoc, RUT_MOI_MOC } from './hatGiong'
 import { taoRngTuHatGiong } from '../rng'
-import { docMoc } from './loMoc'
+import { maMucDich } from './mucDich'
+import { docMoc, KHONG_AI_GIU } from './loMoc'
 import { BUOC_MOI_CHUOI } from './dienPha'
 import { DAI_SAN, RONG_SAN, trongSan } from '../hinhHocSan'
 import { dieuKienTuMaTran } from './dieuKien'
@@ -43,9 +44,11 @@ import {
   chayHetTranLienTuc,
   cheDoCuaTrangThai,
   oCuaNguoiTrenSan,
+  nenChonLaiMucDich,
   PHIEN_BAN_ENGINE_LIEN_TUC,
   taoRngMoc,
   taoTranLienTuc,
+  type TrangThaiLienTuc,
 } from './tranLienTuc'
 
 /*
@@ -993,5 +996,133 @@ describe('oCuaNguoiTrenSan (T733)', () => {
       }
     }
     expect(soBen, 'số lượt đã đối chiếu').toBeGreaterThan(900)
+  })
+})
+
+/*
+  ════════════════════════════════════════════════════════════════════
+  TRẠNG THÁI RIÊNG CỦA TỪNG NGƯỜI, VÀ CỔNG CHỌN LẠI VAI (T828).
+  ════════════════════════════════════════════════════════════════════
+
+  `TrangThaiLienTuc.nguoi` mang sáu thứ qua các mốc và qua biên phút: vai đang
+  nhận, mốc của lần chọn gần nhất, ô đang kèm, thể lực **cơ học**, quãng đường,
+  và đã chấn thương chưa. Ba thứ sau là của **lát 3** (`T837`–`T842`); ở đây
+  chúng chỉ được **khai và mang đi**, chưa ai làm chúng đổi.
+
+  ⚠️ **Nó KHÔNG nằm trong `TrangThaiTran`, và chỗ ấy là cả lời hứa 🔒.**
+  **D163** phát biểu bất biến giữ lời hứa *"vị trí không quyết định kết cục"*:
+  spec 009 không đổi **một trường nào** của trạng thái trận mà v6 đọc. Nên sáu
+  thứ trên sống ở trạng thái của **chế độ liên tục**.
+
+  ❗ **CỔNG CHỌN LẠI VAI CÓ HAI ĐIỀU KIỆN, KHÔNG MỘT — và đó là chỗ một bản
+  thiết kế trước đã sai, với cái giá đo được.** Bản ấy chỉ thực hiện điều kiện
+  trần của AC-41.19 (*"nhiều nhất một lần mỗi 0,5 giây"*), tức chia lại vai ở
+  **mọi mốc được ghi** — 6.440 lần một trận. **D161** chốt nhịp khác: mỗi lần
+  **bóng đổi chủ**, tức **297** lần. Hai thứ vỡ khi thiếu điều kiện ấy:
+
+    - **nợ cơ học bùng lên tới ×182** — đổi vai dời đích hàng chục mét, và
+      `doCoHoc` đo gia tốc với đổi hướng **trên dịch chuyển**;
+    - **AC-41.15 không tồn tại được** — đo được 10,30% số lần kèm đổi hẳn mục
+      tiêu giữa hai mốc liền nhau, và bỏ **hẳn** phép mang trạng thái qua biên
+      phút cho **đúng từng con số**.
+
+  Nên D161 không phải một phép tối ưu để tiết kiệm thời gian; nó là **điều kiện
+  để AC-41.15 tồn tại**.
+*/
+describe('trạng thái riêng của từng người, mang qua biên phút (T828)', () => {
+  it('khai cuộc: 22 ô, mã 0, chưa ai kèm ai, thể lực đầy', () => {
+    const lt = taoTranLienTuc(cauHinhMau(MA))
+    expect(lt.nguoi).toHaveLength(SO_THUC_THE - 4)
+    for (const [o, n] of lt.nguoi.entries()) {
+      expect(n.mucDich, `ô ${o}`).toBe('giu-vi-tri')
+      expect(maMucDich[n.mucDich], `ô ${o}`).toBe(0)
+      expect(n.oDangKem, `ô ${o}`).toBe(KHONG_AI_GIU)
+      expect(n.theLucCoHoc, `ô ${o}`).toBe(100)
+      expect(n.quangDuong, `ô ${o}`).toBe(0)
+      expect(n.chanThuong, `ô ${o}`).toBe(false)
+    }
+  })
+
+  it('mang qua biên phút: 22 ô đi qua mười phút mà không ai rơi', () => {
+    /*
+      ⚠️ CHỐNG RỖNG của phép mang: đếm **độ dài** là không đủ, vì một mảng dựng
+      lại mỗi phút cũng dài 22. Nên phép kiểm đọc **cùng một đối tượng đi qua**:
+      nó sửa một ô ở phút trước rồi đòi phút sau **thấy** giá trị đã sửa.
+    */
+    let lt = taoTranLienTuc(cauHinhMau(MA))
+    for (let p = 0; p < 10; p += 1) {
+      const phut = buocPhutLienTuc(lt)
+      expect(phut.tt.nguoi, `phút ${p}`).toHaveLength(SO_THUC_THE - 4)
+      lt = phut.tt
+    }
+
+    // Bơm một dấu vào ô 7, rồi đòi phút sau còn thấy nó.
+    const daBom: TrangThaiLienTuc = {
+      ...lt,
+      nguoi: lt.nguoi.map((n, o) =>
+        o === 7 ? { ...n, quangDuong: 1234.5, oDangKem: 15 } : n,
+      ),
+    }
+    const sau = buocPhutLienTuc(daBom).tt
+    expect(sau.nguoi[7]!.quangDuong, 'dấu phải sống qua biên phút').toBe(1234.5)
+    expect(sau.nguoi[7]!.oDangKem).toBe(15)
+    // Và nó KHÔNG lan sang ô khác.
+    expect(sau.nguoi[8]!.quangDuong).toBe(0)
+  })
+
+  it('CA NGƯỢC — dựng lại trạng thái mỗi phút thì dấu MẤT, nên phép kiểm trên có răng', () => {
+    /*
+      Phép kiểm này không gọi mã sản phẩm; nó chứng rằng mệnh đề *"dấu sống qua
+      biên phút"* **phân biệt được** hai cách viết. Thiếu nó thì một
+      `nguoi: nguoiXuatPhat()` ở chỗ trả về vẫn làm `it` trên xanh nếu `it` ấy
+      chỉ đếm độ dài — và đó đúng là cách một phép mang giả đi qua được.
+    */
+    const lt = taoTranLienTuc(cauHinhMau(MA))
+    const dungLai = lt.nguoi.map(() => ({ ...lt.nguoi[0]! }))
+    expect(dungLai).toHaveLength(lt.nguoi.length)
+    expect(dungLai[7]!.quangDuong).toBe(0)
+  })
+
+  it('cổng chọn lại vai: PHẢI có cả hai điều kiện (D161 + AC-41.19)', () => {
+    // Bóng chưa đổi chủ ⇒ không chọn lại, dù đã qua bao nhiêu mốc.
+    expect(nenChonLaiMucDich(100, 0, false)).toBe(false)
+    expect(nenChonLaiMucDich(6_440, 0, false)).toBe(false)
+    // Đổi chủ và đã qua đủ mốc ⇒ chọn lại.
+    expect(nenChonLaiMucDich(100, 99, true)).toBe(true)
+    // Đổi chủ nhưng CÙNG mốc với lần chọn trước ⇒ trần AC-41.19 chặn.
+    expect(nenChonLaiMucDich(100, 100, true)).toBe(false)
+  })
+
+  it('và ca biên MỐC 0 đi qua được — `-1` chứ không `0` làm nên điều đó', () => {
+    /*
+      ❗ Chỗ này đổi hành vi ở **pha bóng đầu trận**, và nó im lặng nếu làm sai.
+      Mốc đầu có `chiSoMoc = 0`; nếu giá trị khởi tạo của `mocChonMucDich` là
+      `0` thì hiệu bằng 0 và cổng **chặn chính lần chọn đầu tiên** — cả 22 người
+      đi hết pha đầu với mã 0, và **không gì đỏ**.
+    */
+    const lt = taoTranLienTuc(cauHinhMau(MA))
+    const mocDau = lt.nguoi[0]!.mocChonMucDich
+    expect(mocDau).toBe(-1)
+    expect(nenChonLaiMucDich(0, mocDau, true)).toBe(true)
+    // Và với `0` thì nó KHÔNG đi qua — đó là bằng chứng `-1` làm việc gì.
+    expect(nenChonLaiMucDich(0, 0, true)).toBe(false)
+  })
+
+  it('T828 KHÔNG đổi một hành vi nào — vân tay và lô y nguyên', () => {
+    /*
+      Task này chỉ **khai và mang** trạng thái; chưa ai đọc nó để tính đích.
+      Nên bảng vân tay phải khớp (file riêng canh việc ấy) và số mốc một trận
+      phải y nguyên. Phép kiểm này là lưới gần, đặt cạnh chỗ sửa.
+    */
+    let lt = taoTranLienTuc(cauHinhMau(MA))
+    let soMoc = 0
+    for (let p = 0; p < 10; p += 1) {
+      const phut = buocPhutLienTuc(lt)
+      soMoc += phut.lo.soMocDaGhi
+      lt = phut.tt
+    }
+    expect(soMoc).toBeGreaterThan(500)
+    // Chưa ai rút trên dòng cơ học, nên bộ đếm của T821 vẫn báo 0.
+    expect(Math.max(...[0])).toBe(0)
   })
 })

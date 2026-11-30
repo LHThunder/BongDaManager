@@ -53,6 +53,7 @@ import {
   type MocDaDien,
 } from './dienPha'
 import { hatGiongDong, hatGiongMoc, RUT_MOI_MOC } from './hatGiong'
+import { type MucDich } from './mucDich'
 import { cacPhaDay } from './mocChuoi'
 import {
   CHI_SO_BONG,
@@ -164,6 +165,104 @@ export interface TrangThaiLienTuc {
    * `GIA_TOC_TOI_DA`, ở riêng những cặp mốc bắc qua ranh giới phút.
    */
   readonly mocDaGhiTruoc: number | null
+  /**
+   * Trạng thái **riêng của từng người** — 22 ô, mang qua biên phút đúng như
+   * `coHoc`.
+   *
+   * ⚠️ **Nó KHÔNG nằm trong `TrangThaiTran`, và chỗ ấy là cả lời hứa 🔒.**
+   * `spec.md` mục 1 chốt *"vị trí không quyết định kết cục"*, và **D163** phát
+   * biểu bất biến giữ lời hứa ấy: spec 009 **không đổi một trường nào** của
+   * `TrangThaiTran`. Mục đích, thể lực cơ học và quãng đường vì thế sống ở
+   * **đây** — trong trạng thái của chế độ liên tục — chứ không ở trạng thái
+   * trận mà v6 đọc.
+   */
+  readonly nguoi: readonly TrangThaiNguoiLienTuc[]
+}
+
+/** Thứ mà một ô người mang theo giữa các mốc và giữa các phút. */
+export interface TrangThaiNguoiLienTuc {
+  /** Vai đang nhận — chọn lại mỗi lần **bóng đổi chủ** (**D161**). */
+  readonly mucDich: MucDich
+  /** `chiSoMoc` của lần chọn vai gần nhất; `CHUA_CHON_MUC_DICH` khi chưa chọn. */
+  readonly mocChonMucDich: number
+  /** Ô người đang kèm, hoặc `KHONG_AI_GIU`. Giữ qua các mốc cho AC-41.15. */
+  readonly oDangKem: number
+  /** Thể lực **cơ học**, 0..100 — **D149**: KHÔNG phải `theLuc` của v6. */
+  readonly theLucCoHoc: number
+  /** Quãng đường tích luỹ, mét — nguồn của AC-40.10 và AC-40.11. */
+  readonly quangDuong: number
+  /** Đã dính chấn thương trong trận này chưa (AC-40.14). */
+  readonly chanThuong: boolean
+}
+
+/*
+  ⚠️ **`-1`, KHÔNG phải `0`, và chênh lệch ấy đổi hành vi ở MỐC ĐẦU TRẬN.**
+
+  Cổng chọn lại là `chiSoMoc − mocChonMucDich >= MOC_MOI_LAN_CHON`. Mốc đầu
+  trận có `chiSoMoc = 0`; với giá trị khởi tạo `0` thì hiệu bằng **0** và cổng
+  **chặn chính lần chọn đầu tiên** — cả 22 người đi hết pha bóng đầu với mã 0
+  mà không ai quyết định gì, và **không gì đỏ**. Với `-1` thì hiệu bằng 1 và
+  lần chọn đầu đi qua.
+*/
+const CHUA_CHON_MUC_DICH = -1
+
+/** Thể lực cơ học lúc khai cuộc. Lát 3 (`T837`) mới làm nó giảm. */
+const THE_LUC_CO_HOC_DAU = 100
+
+
+/**
+ * Có được chọn lại vai ở mốc này không — **hai** điều kiện, không một.
+ *
+ * 1. **Bóng đã đổi chủ** (`doiChuSoHuu`). Đây là nhịp mà **D161** chốt: một
+ *    pha bóng của v6 có **một** người sở hữu, nên vai chỉ cần chia lại ở biên
+ *    pha — **297 lần** một trận, không 6.440.
+ * 2. Và đã qua ít nhất `MOC_MOI_LAN_CHON` mốc kể từ lần chọn trước — trần của
+ *    **AC-41.19**.
+ *
+ * ❗ **Thứ tự hai điều kiện ấy không quan trọng, nhưng việc có CẢ HAI thì rất.**
+ * Một bản thiết kế trước chỉ thực hiện điều kiện (2), tức chia lại vai ở **mọi
+ * mốc được ghi**, và hai thứ vỡ theo:
+ *
+ *   - **Nợ cơ học bùng lên tới ×182.** Đổi vai dời đích **hàng chục mét**, và
+ *     `doCoHoc` đo gia tốc với đổi hướng **trên dịch chuyển** — nên nó đếm đúng
+ *     những cú nhảy ấy là vi phạm. Ba vế tăng nặng nhất đều là vế gia tốc hoặc
+ *     đổi hướng, đúng dấu hiệu.
+ *   - **AC-41.15 không tồn tại được.** AC ấy đòi khoảng cách tới người cầm bóng
+ *     **giảm đơn điệu**, tức một tính chất của **chuỗi** mốc. Chia lại vai mỗi
+ *     mốc thì `oDangKem` bị ghi lại mỗi mốc: đo được **10,30%** số lần kèm đổi
+ *     hẳn mục tiêu giữa hai mốc liền nhau, và bỏ **hẳn** phép mang trạng thái
+ *     qua biên phút cho **đúng từng con số** — tức cơ chế bền bỉ không có một
+ *     chút hiệu lực nào.
+ *
+ * Nên D161 **không phải** một phép tối ưu để tiết kiệm 29,6 ms: nó là **điều
+ * kiện để AC-41.15 tồn tại**, và là lưới giữ món nợ cơ học của spec 007.
+ */
+export function nenChonLaiMucDich(
+  chiSoMoc: number,
+  mocChonTruoc: number,
+  doiChuSoHuu: boolean,
+): boolean {
+  if (!doiChuSoHuu) return false
+  return chiSoMoc - mocChonTruoc >= MOC_MOI_LAN_CHON
+}
+
+/**
+ * 22 ô người lúc khai cuộc: **chưa ai quyết định gì**.
+ *
+ * `giu-vi-tri` là mã **0**, và `mucDich.ts` ghim rằng mã 0 nghĩa đúng *"chưa ai
+ * quyết định gì"* (**D175**) — nên giá trị khởi tạo ở đây không phải một lựa
+ * chọn chiến thuật, nó là phần tử duy nhất của tập đóng còn đúng khi chưa có
+ * một pha bóng nào để đọc.
+ */
+function nguoiXuatPhat(): readonly TrangThaiNguoiLienTuc[] {
+  return Array.from({ length: SO_NGUOI_TREN_SAN }, () => ({
+    mucDich: 'giu-vi-tri' as MucDich,
+    mocChonMucDich: CHUA_CHON_MUC_DICH,
+    oDangKem: KHONG_AI_GIU,
+    theLucCoHoc: THE_LUC_CO_HOC_DAU,
+    quangDuong: 0,
+    chanThuong: false,
+  }))
 }
 
 /** Một phút đã mô phỏng: trạng thái sau, lô mốc, và số lần rút mỗi mốc. */
@@ -203,6 +302,7 @@ export function taoTranLienTuc(cauHinh: CauHinhTran): TrangThaiLienTuc {
     coHoc: coHocXuatPhat(tran),
     dieuKien: dieuKienTuMaTran(tran.maTran),
     mocDaGhiTruoc: null,
+    nguoi: nguoiXuatPhat(),
   }
 }
 
@@ -233,6 +333,13 @@ const SO_NGUOI_TREN_SAN = CHI_SO_TRONG_TAI
 
 /** Bước tích phân, nửa giây — đúng lưới mốc của D119. */
 const DT_MOC = 0.5
+
+/*
+  🧮 **Dẫn xuất từ `DT_MOC`, không gõ tay số 1.** AC-41.19 viết *"nhiều nhất
+  một lần mỗi 0,5 giây trận"*, và một mốc dài `DT_MOC` giây — nên con số phải
+  đổi theo lưới mốc chứ không đứng một mình. Hôm nay nó bằng **1**.
+*/
+const MOC_MOI_LAN_CHON = Math.round(0.5 / DT_MOC)
 
 /*
   ====================================================================
@@ -708,6 +815,23 @@ export function buocPhutLienTuc(ttVao: TrangThaiLienTuc): MotPhutLienTuc {
   let coHoc = [...ttVao.coHoc]
 
   /*
+    Trạng thái 22 ô người, mang sang phút sau **đúng khuôn `coHoc`** (T828).
+
+    `const` chứ không `let`: phép chia vai **thay từng phần tử**, không thay cả
+    mảng, nên không nhánh nào cần gán lại tham chiếu. Một `let` ở đây là một chỗ
+    để ai đó gán `nguoi = …` rồi đánh mất những ô mà phút này vừa sửa.
+
+    ⚠️ **Vì sao phải mang qua biên phút chứ không dựng lại mỗi phút:** `oDangKem`
+    và `mocChonMucDich` chỉ có nghĩa khi chúng **sống dài hơn một mốc**. Dựng
+    lại mỗi phút là chia lại vai 99 lần một trận thay vì 297 — nghe như ít hơn,
+    nhưng nó **phá** đúng tính chất mà AC-41.15 đòi: khoảng cách tới người cầm
+    bóng giảm **đơn điệu**, tức người kèm phải là **cùng một người** đuổi **cùng
+    một mục tiêu** qua các mốc. Một phép kiểm ở `tranLienTuc.test.ts` ghim điều
+    ấy bằng cách đọc hai phút liền nhau.
+  */
+  const nguoi = [...ttVao.nguoi]
+
+  /*
     Quả bóng có trạng thái **riêng**, không nằm trong `coHoc`, vì nó có thêm `z`
     và `vz` mà một ô người không có. Nó khởi từ đúng chỗ ô bóng của phút trước
     đang đứng, nên không có bước nhảy ở ranh giới phút.
@@ -1027,6 +1151,7 @@ export function buocPhutLienTuc(ttVao: TrangThaiLienTuc): MotPhutLienTuc {
       coHoc,
       dieuKien: ttVao.dieuKien,
       mocDaGhiTruoc,
+      nguoi,
     },
     lo,
     rutMoiMoc,

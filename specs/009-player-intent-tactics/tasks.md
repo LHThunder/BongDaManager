@@ -4,7 +4,7 @@
 |---|---|
 | **Spec** | `./spec.md` (Status `Planned`, **36 AC**: 17 ở US-40, 19 ở US-41) |
 | **Plan** | `./plan.md` (Status `Draft`, D147–D180, R68–R81) |
-| **Tiến độ** | 13/42 |
+| **Tiến độ** | 14/42 |
 | **Nền đo** | commit `9c89a7d` · **87 file test / 1.859 phép kiểm xanh** · bộ kiểm chạy **178 giây** · một trận liên tục **110,84 ms** (ca xấu 129,44) · ca xấu tệp xuất **5.332.957 byte / 6.440 hàng mỏng** |
 
 > Quy ước: `[P]` = có thể làm song song (khác file, không phụ thuộc nhau).
@@ -307,13 +307,20 @@
   - 📌 **Một phần thưởng nhỏ, đã đo:** sàn giãn tự nó bớt **0,08 điểm** của AC-41.6 (72,3130% → 72,2329%) — người bị đẩy rời nhau thì có thêm một chút dịch chuyển.
   - ✅ **Hai cổng đã thử phá:** hạ sàn về 2,5 m (dưới ngưỡng sân 2D) ⇒ **3 phép kiểm đỏ**; cho `TAM_CHAM_BONG = 1,55` (tức đi theo sàn giãn) ⇒ **đỏ**.
 
-- [ ] **T828** — Mở rộng `TrangThaiLienTuc` với trạng thái người, mang qua biên phút; cổng 0,5 giây của AC-41.19.
+- [x] **T828** — Mở rộng `TrangThaiLienTuc` với trạng thái người, mang qua biên phút; cổng 0,5 giây của AC-41.19.
   - File: `src/engine/lienTuc/tranLienTuc.ts`, `src/engine/lienTuc/tranLienTuc.test.ts`
   - Cách làm: thêm `nguoi: readonly TrangThaiNguoiLienTuc[]` (mục đích, `mocChonMucDich`, `oDangKem`, `theLucCoHoc`, `quangDuong`, `chanThuong`), mang sang phút sau đúng như `coHoc`. `phanMucDich` chỉ chạy khi `chiSoMoc − mocChonTruoc >= 1`.
   - Xong khi: cùng mã trận + cùng chuỗi can thiệp cho **đúng từng khung hình** (AC-41.20); phép kiểm khẳng định mục đích **không đổi** giữa hai lần chọn.
   - ⚠️ **AC-41.19 mua ĐÚNG 0,00 ms** (**D153**) — thực thi nó vì AC đòi, **không** tính nó là một khoản tiết kiệm. Chỗ gọi là **6.440** lần một trận so với trần **11.880** của AC: **54,2%**.
   - AC: AC-41.19, AC-41.20
   - Phụ thuộc: T821, T827
+  - ✅ **Xong 2026-11-30.** `tranLienTuc.test.ts` **34 → 40** `it`; bộ kiểm **90 file / 1.949** phép kiểm xanh; `tsc` sạch. `TrangThaiNguoiLienTuc` sáu trường, 22 ô, mang qua biên phút **đúng khuôn `coHoc`**. Task này **chưa đọc** trạng thái ấy để tính đích — T829 mới làm — nên nó không đổi một hành vi nào.
+  - ❗ **CỔNG CHỌN LẠI VAI CÓ HAI ĐIỀU KIỆN, KHÔNG MỘT — và đây là chỗ bản thiết kế bị bác đã sai.** `nenChonLaiMucDich(chiSoMoc, mocChonTruoc, doiChuSoHuu)` đòi **cả** (1) bóng đã đổi chủ — nhịp mà **D161** chốt, **297** lần một trận — **và** (2) đã qua `MOC_MOI_LAN_CHON` mốc, tức trần của **AC-41.19**. Bản thiết kế chỉ thực hiện (2), tức chia lại vai ở **mọi mốc được ghi** (6.440 lần), và hai thứ vỡ theo: **nợ cơ học bùng lên tới ×182** (đổi vai dời đích hàng chục mét, `doCoHoc` đo gia tốc/đổi hướng **trên dịch chuyển**), và **AC-41.15 không tồn tại được** (đo được **10,30%** số lần kèm đổi hẳn mục tiêu giữa hai mốc liền nhau). Xem **D180**.
+  - 📌 **`MOC_MOI_LAN_CHON` dẫn xuất từ `DT_MOC`, không gõ tay số 1** — AC viết *"mỗi 0,5 giây trận"* và một mốc dài `DT_MOC` giây, nên con số phải đổi theo lưới mốc chứ không đứng một mình.
+  - 🐞 **Ca biên MỐC 0, và nó im lặng nếu làm sai:** `mocChonMucDich` khởi tạo bằng **`-1`**, không `0`. Mốc đầu trận có `chiSoMoc = 0`; với `0` thì hiệu bằng 0 và cổng **chặn chính lần chọn đầu tiên** — cả 22 người đi hết pha bóng đầu với mã 0 mà **không gì đỏ**. Có một `it` ghim đúng điều ấy, và thử phá (`-1` → `0`) cho **đỏ**.
+  - ❗ **Phép mang qua biên phút được kiểm bằng một DẤU, không bằng độ dài.** Đếm `toHaveLength(22)` là không đủ: một mảng **dựng lại** mỗi phút cũng dài 22. Nên `it` bơm `quangDuong = 1234,5` vào ô 7 ở phút trước rồi đòi phút sau **thấy** nó, cộng một `it` ca ngược chứng rằng mệnh đề ấy **phân biệt được** hai cách viết. Thử phá (thay `[...ttVao.nguoi]` bằng `nguoiXuatPhat()`) cho **đỏ** đúng dòng ấy.
+  - 📌 **Ba trường `theLucCoHoc`, `quangDuong`, `chanThuong` là của LÁT 3** (T837–T842): ở đây chúng chỉ được **khai và mang đi**, chưa ai làm chúng đổi. Khai sớm vì chúng đi cùng một đường mang; dựng cơ học của chúng ở đây là làm việc của lát sau.
+  - 📌 **Và nó KHÔNG nằm trong `TrangThaiTran`** — **D163** phát biểu bất biến giữ lời hứa 🔒: spec 009 không đổi một trường nào của trạng thái trận mà v6 đọc.
 
 - [ ] **T829** — Cắm `phanMucDich` + `dichTheoMucDich` vào vòng mốc, **thay** đường cũ và **gỡ** ba ký hiệu của nó.
   - File: `src/engine/lienTuc/tranLienTuc.ts`, `src/engine/lienTuc/viTriMet.ts`, `src/engine/lienTuc/viTriMet.test.ts`
