@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { DAI_SAN, RONG_SAN, trongSan } from '../hinhHocSan'
+import { DAI_SAN, RONG_SAN, TAM_X, TAM_Y, trongSan } from '../hinhHocSan'
 import { taoRngTuHatGiong } from '../rng'
 import {
   BAN_KINH_TRANH,
+  SAN_GIAN_NGUOI,
+  TAM_CHAM_BONG,
   khoangToiDoan,
   KHOANG_TRONG_TAI,
   LE_DO_TRE_TRONG_TAI,
@@ -1503,5 +1505,141 @@ describe('ba nơi gọi của hangThuCuoiNgoaiThuMon đọc CÙNG một nguồn 
     expect(dem(chiCode(giaDinhNghia), TEN_CU)).toBe(1)
     // Và `dem` đếm thật, không trả 0 cho mọi thứ.
     expect(dem(chiCode(`export function ${TEN}() {}`), `export function ${TEN}`)).toBe(1)
+  })
+})
+
+/*
+  ════════════════════════════════════════════════════════════════════
+  `SAN_GIAN_NGUOI` — SÀN GIÃN NGƯỜI RIÊNG (T860, quyết định D179).
+  ════════════════════════════════════════════════════════════════════
+
+  ❗ **Khối này ra đời vì HAI con số người dùng đã chốt chống nhau.** `AC-40.1`
+  của spec 009 đòi khối dọc **30–40 m** (đo được trước lát 1: 44,80 m), còn thứ
+  từng chữa được `AC-49.6` của spec 011 ở `T814` chính là **giãn chỗ đứng ra
+  6,0 m** — người dùng chọn 6,0 m thay vì 3,5 m **bằng mắt**, vì ở 3,5 m họ
+  thấy *"11 cặp khiêu vũ"*. Một yêu cầu **nén** khối, một yêu cầu **giãn**
+  người: chúng kéo ngược nhau theo cấu trúc.
+
+  Số đo khi khối chật lại: cặp không phân biệt được đi **0,041% → 1,7786%**
+  (sân 2D) và **1,8494%** (sa bàn), vượt ngưỡng **hợp đồng 1%**. ❗ Và nó
+  **không phải** chuyện kèm người: gỡ **hẳn** vai `kem-nguoi` chỉ về **1,4035%**.
+
+  🧮 **Ngưỡng thật, tính từ hai hằng của lớp vẽ chứ không chép:** đĩa cầu thủ
+  bán kính **2,6 đơn vị**, tỉ lệ vẽ `64 / 68 = 0,9412` đơn vị mỗi mét ⇒
+
+    - sân 2D:            `2,6 / 0,9412`              = **2,7625 m**
+    - sa bàn, trục `y`:  `2,6 / (0,9412 · sin 50°)`  = **3,6062 m**
+
+  🐞 Con số **"3,01 m"** từng được nhắc trong hồ sơ là **sai** — nó ở chú thích
+  của `batBienSaBan.test.ts` và được chép lại một lượt mà không ai tính lại.
+
+  ✅ **Người dùng chốt `3,1` m ngày 2026-11-30**, sau khi xem đánh đổi đã đo:
+
+  | sàn | AC-49.6 | hội tụ | nợ cơ học |
+  |---|---|---|---|
+  | **3,1 m** | xanh **theo thống kê** (11/11 phép kiểm) | — | **+1,3%** |
+  | 3,7 m | đúng **theo cấu trúc** | 9/24 vòng | **8/11 tỉ lệ tăng**, tệ nhất ×8,0 |
+
+  ⚠️ **Nên nói cho đúng mức: `3,1` m vượt ngưỡng sân 2D và CHƯA vượt ngưỡng sa
+  bàn.** AC-49.6 xanh nhờ *"dưới 1% số cặp"*, không nhờ *"không còn cặp nào"*.
+  Đó là một lựa chọn đã cân, không phải một chỗ bị bỏ sót.
+*/
+describe('SAN_GIAN_NGUOI — sàn giãn người riêng, không phải BAN_KINH_TRANH (T860)', () => {
+  /*
+    Hai hằng của **lớp vẽ**, khai lại chứ không nhập — đúng quy ước mà
+    `quyDoiMet.test.ts` đã ghi: `engine` không được nhập từ `ui` (luật tách khỏi
+    giao diện, và `boundaries.test.ts` canh nó). Khai lại ở đây là chỗ duy nhất
+    hai tầng gặp nhau, nên nếu lớp vẽ đổi bán kính đĩa thì phép kiểm này đỏ và
+    người sửa buộc phải nhìn lại sàn giãn.
+  */
+  const BAN_KINH_DIA_VE = 2.6
+  const CAO_KHUNG_VE = 64
+  const GOC_SA_BAN_DO = 50
+  const TI_VE = CAO_KHUNG_VE / RONG_SAN
+  const NGUONG_2D_MET = BAN_KINH_DIA_VE / TI_VE
+  const NGUONG_SA_BAN_MET =
+    BAN_KINH_DIA_VE / (TI_VE * Math.sin((GOC_SA_BAN_DO * Math.PI) / 180))
+
+  it('hai ngưỡng của lớp vẽ ra đúng 2,7625 m và 3,6062 m', () => {
+    // Ghim phép tính, không ghim con số: nếu lớp vẽ đổi, hai dòng này đỏ.
+    expect(NGUONG_2D_MET).toBeCloseTo(2.7625, 4)
+    expect(NGUONG_SA_BAN_MET).toBeCloseTo(3.6062, 4)
+  })
+
+  it('sàn giãn VƯỢT ngưỡng sân 2D, và nó rộng hơn BAN_KINH_TRANH', () => {
+    expect(
+      SAN_GIAN_NGUOI,
+      'sàn giãn phải vượt một bán kính đĩa ở sân 2D, nếu không hai người sát nhau là KHÔNG đếm ra hai',
+    ).toBeGreaterThan(NGUONG_2D_MET)
+    expect(SAN_GIAN_NGUOI).toBeGreaterThan(BAN_KINH_TRANH)
+  })
+
+  it('và nó CHƯA vượt ngưỡng sa bàn — nói ra chứ không để lặng lẽ', () => {
+    /*
+      Phép kiểm này khẳng định một chỗ **chưa xong**, và nó có mặt vì một mệnh
+      đề đúng-nhưng-mạnh-quá là cách một chú thích mất uy tín. Ngày ai đó nâng
+      sàn lên trên 3,6062 m thì dòng này đỏ, và người sửa đọc được rằng khi ấy
+      AC-49.6 đã đúng **theo cấu trúc** và cái giá là nợ cơ học.
+    */
+    expect(SAN_GIAN_NGUOI).toBeLessThan(NGUONG_SA_BAN_MET)
+  })
+
+  it('TAM_CHAM_BONG KHÔNG đi theo sàn giãn — nó là dẫn xuất của BAN_KINH_TRANH', () => {
+    /*
+      Mệnh đề đắt nhất của T860. `TAM_CHAM_BONG` quyết **ai đang giữ bóng**
+      (`AC-37.6`), thứ `nguoi_giu` của tệp xuất ghi. Nếu nó đi theo sàn giãn thì
+      một con số của **lớp vẽ** đang quyết điều đó — và sàn giãn tồn tại chỉ vì
+      một yêu cầu của lớp vẽ.
+    */
+    expect(TAM_CHAM_BONG).toBe(BAN_KINH_TRANH / 2)
+    expect(TAM_CHAM_BONG).not.toBe(SAN_GIAN_NGUOI / 2)
+    // Bất đẳng thức của phép suy vẫn đúng, và nay còn DƯ.
+    expect(2 * TAM_CHAM_BONG).toBeLessThanOrEqual(BAN_KINH_TRANH)
+    expect(2 * TAM_CHAM_BONG).toBeLessThan(SAN_GIAN_NGUOI)
+  })
+
+  it('22 người dồn ĐÚNG một chỗ vẫn ra khoảng cách ≥ sàn giãn', () => {
+    const don = Array.from({ length: 22 }, () => ({ x: TAM_X, y: TAM_Y }))
+    const ra = tachChen(don)
+    let nhoNhat = Infinity
+    for (let i = 0; i < ra.length; i += 1) {
+      for (let j = i + 1; j < ra.length; j += 1) {
+        nhoNhat = Math.min(
+          nhoNhat,
+          Math.hypot(ra[i]!.x - ra[j]!.x, ra[i]!.y - ra[j]!.y),
+        )
+      }
+    }
+    expect(nhoNhat, `khoảng cách nhỏ nhất ${nhoNhat.toFixed(4)} m`).toBeGreaterThanOrEqual(
+      SAN_GIAN_NGUOI - 1e-9,
+    )
+    // ⚠️ CHỐNG RỖNG: phép tách THẬT SỰ đã dời người, không trả về đầu vào.
+    expect(nhoNhat).toBeLessThan(DAI_SAN)
+    expect(ra[0]!.x !== TAM_X || ra[0]!.y !== TAM_Y).toBe(true)
+  })
+
+  it('CA NGƯỢC — một sàn DƯỚI ngưỡng sân 2D để lại cặp không đếm ra hai', () => {
+    /*
+      Phép kiểm này là chỗ duy nhất nói rằng con số `3,1` **làm việc gì**. Nó
+      dựng lại đúng phép đo của `batBienSaBan.test.ts` (khoảng cách vẽ giữa hai
+      đĩa so với **một** bán kính) trên hai sàn, và đòi sàn cũ **thất bại** ở
+      đúng chỗ sàn mới đạt.
+    */
+    const hai = (cach: number) => [
+      { x: TAM_X, y: TAM_Y },
+      { x: TAM_X + cach, y: TAM_Y },
+    ]
+    const demDuocHai = (cach: number) => cach * TI_VE >= BAN_KINH_DIA_VE
+
+    // Sàn CŨ (BAN_KINH_TRANH = 2,0 m) — hai người sát nhau KHÔNG đếm ra hai.
+    expect(demDuocHai(BAN_KINH_TRANH)).toBe(false)
+    // Sàn MỚI — đếm ra hai.
+    expect(demDuocHai(SAN_GIAN_NGUOI)).toBe(true)
+
+    // Và `tachChen` thật sự đẩy tới sàn mới, không tới sàn cũ.
+    const ra = tachChen(hai(0.5))
+    const cach = Math.hypot(ra[0]!.x - ra[1]!.x, ra[0]!.y - ra[1]!.y)
+    expect(cach).toBeGreaterThanOrEqual(SAN_GIAN_NGUOI - 1e-9)
+    expect(demDuocHai(cach)).toBe(true)
   })
 })

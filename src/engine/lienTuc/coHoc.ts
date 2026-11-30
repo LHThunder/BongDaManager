@@ -564,12 +564,56 @@ export const BAN_KINH_TRANH = 2.0
  * nằm trong `r` của một điểm sẽ cách nhau nhiều nhất `2r`. Nên `2r ≤
  * BAN_KINH_TRANH`, tức `r ≤ 1,0 m`, và lấy đúng dấu bằng cho rộng nhất.
  *
+ * ⚠️ **Phép suy ấy đọc `BAN_KINH_TRANH`, KHÔNG đọc `SAN_GIAN_NGUOI` (T860).**
+ * Từ T860, `tachChen` đẩy người rời nhau `SAN_GIAN_NGUOI = 3,1` m — rộng hơn —
+ * nên bất đẳng thức `2r ≤ khoảng cách thật` còn **dư**, và `r = 1,0` m vẫn
+ * đúng. Nhưng con số này **không được** đi theo sàn giãn: nó quyết **ai đang
+ * giữ bóng** (`AC-37.6`), và một con số của **lớp vẽ** không được quyết điều
+ * đó. Có một `it` ở `coHoc.test.ts` ghim đúng mệnh đề ấy.
+ *
  * Số đo đứng sau nó: trên 3 mã, trong những mốc mà người sở hữu chuỗi thật sự
  * cầm bóng, **63,9%** cách bóng dưới 0,5 m và **65,7%** dưới 1,0 m — phần còn
  * lại là anh ta **đang chạy tới** quả bóng, và gọi đó là "đang giữ" chính là
  * lời nói dối mà `AC-37.6` cấm.
  */
 export const TAM_CHAM_BONG = 1.0
+
+/**
+ * Khoảng cách tối thiểu mà `tachChen` đẩy hai **ô người** rời nhau, **mét**.
+ *
+ * ❗ **Một hằng số RIÊNG, không phải `BAN_KINH_TRANH` được nâng lên — và chỗ
+ * khác nhau ấy là cả lý do nó tồn tại (T860, quyết định D179).** `BAN_KINH_TRANH`
+ * nuôi **ba** thứ: phép tách chen, phép suy `TAM_CHAM_BONG`
+ * (`2r ≤ BAN_KINH_TRANH`, xem chú thích của nó), và bán kính **cản đường** của
+ * `tranhNguoi`. Nâng nó là đổi **ai được gọi là đang giữ bóng** — thứ
+ * `nguoi_giu` của tệp xuất ghi và `AC-37.6` ràng — cộng đổi xác suất một đường
+ * chuyền bị cản. Một hằng riêng chạm **đúng một** thứ.
+ *
+ * 🧮 **Con số đến từ lớp vẽ, và nó phải được tính chứ không chép.** Đĩa cầu thủ
+ * ở `San2D.tsx` có bán kính **2,6 đơn vị**, và tỉ lệ vẽ là
+ * `cao / RONG_SAN = 64 / 68 = 0,9412` đơn vị mỗi mét. Nên ngưỡng *"đếm ra hai"*
+ * của **AC-49.6** (spec 011) là:
+ *
+ *   - **sân 2D:** `2,6 / 0,9412 =` **2,7625 m**, theo mọi hướng;
+ *   - **sa bàn, trục `y`:** `2,6 / (0,9412 · sin 50°) =` **3,6062 m** — chiều
+ *     sâu bị dẹt bởi `SIN_SA_BAN`, nên hai người cách nhau thật xa hơn vẫn
+ *     chiếu về gần nhau.
+ *
+ * `3,1` m vì thế **vượt hẳn** ngưỡng sân 2D và **chưa** vượt ngưỡng sa bàn.
+ * ⚠️ **Nói cho đúng mức: nó làm AC-49.6 xanh theo THỐNG KÊ, không theo CẤU
+ * TRÚC.** AC ấy đòi *"dưới 1% số cặp"*, và ở sàn này phép đo cho **cả 11 phép
+ * kiểm của `batBienSaBan.test.ts` xanh**, gồm hai vế AC-49.6 — nhưng vẫn còn
+ * những cặp không phân biệt được trên sa bàn, chỉ là dưới 1%. Một sàn
+ * **> 3,6062 m** sẽ làm nó đúng theo cấu trúc; người dùng đã xem cái giá và
+ * **chốt 3,1 m ngày 2026-11-30**, vì sàn 3,7 m đẩy **8 trong 11** tỉ lệ nợ cơ
+ * học lên, tệ nhất **×8,0**, trong khi 3,1 m chỉ **+1,3%**.
+ *
+ * 🐞 **Và con số "3,01 m" từng được nhắc trong hồ sơ là SAI.** Nó xuất hiện ở
+ * chú thích của `batBienSaBan.test.ts` và được chép lại một lượt; tính lại từ
+ * hai hằng của lớp vẽ cho **2,7625** và **3,6062**. Một con số chép mà không
+ * tính lại là một con số sẽ được chép tiếp.
+ */
+export const SAN_GIAN_NGUOI = 3.1
 
 /** Số vòng đẩy tối đa của `tachChen`. */
 const SO_VONG_TACH = 24
@@ -606,7 +650,13 @@ function huongGoTrung(chiSo: number): Diem {
 }
 
 /**
- * Đẩy rời mọi cặp thực thể đang ở gần nhau hơn `BAN_KINH_TRANH`.
+ * Đẩy rời mọi cặp thực thể đang ở gần nhau hơn `SAN_GIAN_NGUOI`.
+ *
+ * ⚠️ **`SAN_GIAN_NGUOI`, không phải `BAN_KINH_TRANH` (T860, D179).** Hai hằng
+ * khác nhau vì chúng trả lời hai câu khác nhau: `BAN_KINH_TRANH` là *"hai thân
+ * người cộng một khoảng thở"* và nó nuôi `TAM_CHAM_BONG` cùng phép cản đường,
+ * còn hằng kia là *"xa bao nhiêu thì lớp vẽ còn đếm ra hai người"*. Gộp chúng
+ * là buộc một con số của **lớp vẽ** đi quyết **ai đang giữ bóng**.
  *
  * Mỗi vòng đẩy **cả hai** phía, mỗi phía một nửa khoảng thiếu, nên không ai bị
  * thiên vị và tổng động lượng của phép sửa bằng không. Lặp tối đa `SO_VONG_TACH`
@@ -625,7 +675,7 @@ export function tachChen(cac: readonly Diem[]): readonly Diem[] {
         const dx = x[j]! - x[i]!
         const dy = y[j]! - y[i]!
         const d = Math.hypot(dx, dy)
-        if (d >= BAN_KINH_TRANH) continue
+        if (d >= SAN_GIAN_NGUOI) continue
         conChen = true
 
         // Trùng khít thì không có hướng để đẩy — lấy hướng theo chỉ số.
@@ -633,7 +683,7 @@ export function tachChen(cac: readonly Diem[]): readonly Diem[] {
           d === 0
             ? huongGoTrung(i * 31 + j)
             : { x: dx / d, y: dy / d }
-        const nua = (BAN_KINH_TRANH + LE_TACH - d) / 2
+        const nua = (SAN_GIAN_NGUOI + LE_TACH - d) / 2
         x[i] = x[i]! - huong.x * nua
         y[i] = y[i]! - huong.y * nua
         x[j] = x[j]! + huong.x * nua

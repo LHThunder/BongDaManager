@@ -4,7 +4,7 @@
 |---|---|
 | **Spec** | `./spec.md` (Status `Planned`, **36 AC**: 17 ở US-40, 19 ở US-41) |
 | **Plan** | `./plan.md` (Status `Draft`, D147–D180, R68–R81) |
-| **Tiến độ** | 12/42 |
+| **Tiến độ** | 13/42 |
 | **Nền đo** | commit `9c89a7d` · **87 file test / 1.859 phép kiểm xanh** · bộ kiểm chạy **178 giây** · một trận liên tục **110,84 ms** (ca xấu 129,44) · ca xấu tệp xuất **5.332.957 byte / 6.440 hàng mỏng** |
 
 > Quy ước: `[P]` = có thể làm song song (khác file, không phụ thuộc nhau).
@@ -287,7 +287,7 @@
   - 🐞 **AC-41.15 ra khỏi cột "dựng ở" của task này.** Nó đo khoảng cách tới người cầm bóng **giảm đơn điệu qua các mốc** — một tính chất của **chuỗi mốc**, mà lát 1 chưa có vòng mốc nào: `mucDich.ts` chỉ cho **một** đích. Cơ chế mà **D161** đòi thì đã dựng (`oKem` trả ra để `T828` giữ qua các mốc, còn **đích** đọc lại chỗ người bị kèm mỗi mốc), nhưng vế đo thật là của **T828 + T829 + T830**. Bảng phủ AC đã sửa theo.
   - 📌 **Người cầm bóng của đội mình cũng nhận một mục đích**, vì chữ ký không nhận `oCamBongCuaTa`. **T829 ghi đè đích của ô ấy** — khớp với **T858** (*"đích của người dẫn là điểm đến của đoạn"*). Chọn đường này thay vì cho `phanMucDich` biết thêm một tham số: mã 0 nghĩa là *"chưa ai quyết định gì"*, không phải *"anh ta đang cầm bóng"*, nên gán mã 0 cho người cầm bóng là nói sai trong dữ liệu trận.
 
-- [ ] **T860** — ❗ `SAN_GIAN_NGUOI` > 3,01 m: sàn giãn người **riêng**, để AC-49.6 của spec 011 đúng **theo cấu trúc**.
+- [x] **T860** — ❗ `SAN_GIAN_NGUOI` = 3,1 m: sàn giãn người **riêng**, để AC-49.6 của spec 011 đúng **theo cấu trúc**.
   - File: `src/engine/lienTuc/coHoc.ts`, `src/engine/lienTuc/coHoc.test.ts`, `src/engine/lienTuc/doCoHoc.test.ts`, `src/engine/lienTuc/doMucDich.test.ts`
   - Cách làm: thêm `SAN_GIAN_NGUOI` (> 3,01 m, tức > một bán kính đĩa vẽ) và dùng nó **chỉ trong `tachChen`**. `BAN_KINH_TRANH = 2,0` m **không đổi** — nó còn nuôi `TAM_CHAM_BONG` (dẫn xuất, `2r ≤ BAN_KINH_TRANH`) và bán kính cản đường của `tranhNguoi`. Rồi **ghim lại** ngưỡng nợ và năm nền, mỗi cái **một dòng lý do trỏ vào D179**.
   - Xong khi: `src/ui/batBienSaBan.test.ts` **cả 11 phép kiểm xanh** (hai vế AC-49.6 gồm trong đó); bảng vân tay 10 mã khớp **từng ký tự**; một `it` khẳng định `SAN_GIAN_NGUOI > BAN_KINH_DIA_VE` **bằng ký hiệu**, không bằng hai con số rời; một `it` khẳng định `TAM_CHAM_BONG` **không đổi** (nó là dẫn xuất của `BAN_KINH_TRANH`, không của sàn giãn); `tachChen` **hội tụ** trong `SO_VONG_TACH = 24` vòng ở sàn mới — **đo và báo số vòng lớn nhất**.
@@ -296,6 +296,16 @@
   - ⚠️ **Nó VỠ điều kiện RA số 3, và việc ấy phải nói ra chứ không lách.** Ngưỡng nợ được **ghim lại kèm lý do**: đây là một **đổi mô hình người dùng chốt**, không phải một hồi quy, và **D169** được viết để chặn nợ **tệ đi trong im lặng** — không để chặn một đánh đổi đã nói ra. Mỗi vế ghim lại mang một dòng trỏ vào **D179**.
   - AC: — (hạ tầng cho AC-40.1; và nó giữ một AC của **spec 011** — ngoài spec này, nên không vào bảng phủ; xem **D179**)
   - Phụ thuộc: T827, T823, T857 — hai cái sau vì task này **ghim lại** nền của `doMucDich.test.ts` (T823 đo) và ngưỡng nợ của `doCoHoc.test.ts` (T820 đo, T857 phân loại). Ghim lại một con số trước khi nó được đo là ghim một con số không có nguồn.
+  - ✅ **Xong 2026-11-30.** `coHoc.test.ts` **63 → 69** `it`; bộ kiểm **90 file / 1.943** phép kiểm xanh; `tsc` sạch. `src/ui/batBienSaBan.test.ts` **11/11 xanh** gồm hai vế AC-49.6; bảng vân tay 10 mã khớp **từng ký tự**; `tachModule` giữ nguyên `TAM_CHAM_BONG = 1,0`.
+  - 🐞 **Con số 3,01 m trong đề bài là SAI, và nó là con số tôi chép.** Nó ở chú thích của `batBienSaBan.test.ts` và được chép lại một lượt mà không ai tính lại. Tính từ hai hằng của lớp vẽ (đĩa **2,6 đơn vị**, tỉ lệ `64/68 = 0,9412` đơn vị/mét): ngưỡng **sân 2D** là `2,6 / 0,9412 =` **2,7625 m**, ngưỡng **sa bàn theo trục `y`** là `2,6 / (0,9412 · sin 50°) =` **3,6062 m**.
+  - ⚠️ **Nên nói cho đúng mức: 3,1 m vượt ngưỡng sân 2D và CHƯA vượt ngưỡng sa bàn.** AC-49.6 xanh nhờ *"dưới 1% số cặp"*, không nhờ *"không còn cặp nào"*. Một `it` ghim đúng điều ấy (`SAN_GIAN_NGUOI < NGUONG_SA_BAN_MET`), nên ngày ai nâng sàn lên trên 3,6062 m thì dòng ấy đỏ và người sửa đọc được rằng khi ấy AC đúng **theo cấu trúc** và cái giá là nợ cơ học.
+  - 📊 **Người dùng xem đánh đổi đã đo rồi chốt 3,1 m ngày 2026-11-30:** sàn **3,1 m** cho `batBienSaBan` 11/11 xanh và **6 trong 11** tỉ lệ nợ tăng, tệ nhất **×2,50**; sàn **3,7 m** làm AC-49.6 đúng **theo cấu trúc** (22 người dồn một chỗ vẫn ra đúng 3,7000 m, hội tụ **9/24** vòng) nhưng đẩy **8 trong 11** lên, tệ nhất **×8,0**.
+  - 🐞 **Và một con số tôi đưa người dùng đã làm đánh đổi trông nhẹ hơn thực tế:** tôi nói *"+1,3%"* — đó là **tổng của mã[0]** (450→456). Từng vế trên 10 mã thì AC-38.2(tăng) **×2,50** và AC-38.1(i) **×2,45**. Lựa chọn vẫn tốt hơn 3,7 m **3,2 lần**, nhưng con số đã nói sai mức.
+  - 📌 **Vì sao một hằng RIÊNG chứ không nâng `BAN_KINH_TRANH`:** hằng ấy nuôi **ba** thứ — phép tách chen, phép suy `TAM_CHAM_BONG` (`2r ≤ BAN_KINH_TRANH`), và bán kính **cản đường** của `tranhNguoi`. Nâng nó là đổi **ai được gọi là đang giữ bóng** (AC-37.6, thứ `nguoi_giu` của tệp xuất ghi) cộng đổi xác suất một đường chuyền bị cản. Một hằng riêng chạm **đúng một** thứ. Có một `it` ghim `TAM_CHAM_BONG === BAN_KINH_TRANH / 2` **và** `!== SAN_GIAN_NGUOI / 2`.
+  - ⚠️ **Ngưỡng nợ được ghim LÊN, và đây là lần đầu điều đó xảy ra trong spec này.** Khối lý do nằm cạnh `NEN_10_MA` ở `doCoHoc.test.ts` và nêu ba điều kiện để một lần ghim lại là hợp lệ: con số mới **đo được**, **lý do** trỏ vào một quyết định có số, và những vế **không** dính vẫn giữ con số cũ — nên hồi quy ở chúng vẫn đỏ. Ba vế không đổi một con số (AC-38.1(ii), AC-38.6 cả hai vế) và hai vế vẫn **bằng 0** (AC-38.4 cả hai).
+  - 📌 **Nguyên nhân nợ tăng không phải một lỗi mới:** `tachChen` **sửa kết quả** — nó dời người sau khi phép bước đã xong và **không đi qua trần tốc độ**, nên sàn rộng hơn là cú dời lớn hơn, và `doCoHoc` đếm đúng những cú dời ấy. Căng thẳng này có từ **R58**/**D154**; T860 chỉ làm nó lớn hơn.
+  - 📌 **Một phần thưởng nhỏ, đã đo:** sàn giãn tự nó bớt **0,08 điểm** của AC-41.6 (72,3130% → 72,2329%) — người bị đẩy rời nhau thì có thêm một chút dịch chuyển.
+  - ✅ **Hai cổng đã thử phá:** hạ sàn về 2,5 m (dưới ngưỡng sân 2D) ⇒ **3 phép kiểm đỏ**; cho `TAM_CHAM_BONG = 1,55` (tức đi theo sàn giãn) ⇒ **đỏ**.
 
 - [ ] **T828** — Mở rộng `TrangThaiLienTuc` với trạng thái người, mang qua biên phút; cổng 0,5 giây của AC-41.19.
   - File: `src/engine/lienTuc/tranLienTuc.ts`, `src/engine/lienTuc/tranLienTuc.test.ts`
