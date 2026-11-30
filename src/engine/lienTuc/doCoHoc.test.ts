@@ -281,7 +281,7 @@ describe('phép đo CÓ MẪU THẬT — chống rỗng (T742, AC-45.6)', () => 
       vẫn **0 vi phạm**.
     */
     expect(KQ.soMau['AC-38.4(lùi)']).toBe(21)
-    expect(KQ.soMau['AC-38.4(ngang)']).toBe(2573)
+    expect(KQ.soMau['AC-38.4(ngang)']).toBe(2569)
   })
 })
 
@@ -1163,27 +1163,33 @@ const NEN_10_MA: Readonly<Record<string, TuMau>> = {
   // Không đổi qua cả T860 lẫn T861 — nên một hồi quy ở vế này vẫn đỏ.
   'AC-38.1(ii)': { tu: 23, mau: 1_508_250 },
   // T861 ghim XUỐNG: nền 8 → T860 20 → nay **7**, thấp hơn cả nền ban đầu.
-  'AC-38.2(tăng)': { tu: 7, mau: 1_508_000 },
+  // T862 ghim XUỐNG: T861 7 → nay **0**. Vế này nay SẠCH HẲN.
+  'AC-38.2(tăng)': { tu: 0, mau: 1_508_000 },
   // T861 ghim XUỐNG: nền 1 → T860 2 → nay **0**.
   'AC-38.2(giảm)': { tu: 0, mau: 1_508_000 },
   // T861 ghim XUỐNG: nền 10 → T860 15 → nay **13**; mẫu 177.430 → 177.391.
-  'AC-38.3(i)': { tu: 13, mau: 177_391 },
+  // T862 ghim XUỐNG: T861 13 → nay **0**. Vế này nay SẠCH HẲN.
+  'AC-38.3(i)': { tu: 0, mau: 177_252 },
   // T861 ghim XUỐNG: nền 190 → T860 223 → nay **200**.
-  'AC-38.3(ii)': { tu: 200, mau: 177_391 },
+  // T862 ghim XUỐNG: T861 200 → nay **151**.
+  'AC-38.3(ii)': { tu: 151, mau: 177_252 },
   // Vẫn ĐÚNG 0 vi phạm; mẫu về lại 268, đúng con số trước T860.
-  'AC-38.4(lùi)': { tu: 0, mau: 268 },
+  // vẫn 0 vi phạm; mẫu 268 → 266 (T862)
+  'AC-38.4(lùi)': { tu: 0, mau: 266 },
   /*
     🐞 **Vế cho ĐỎ GIẢ:** tử số **1** ở cả hai bên, mẫu 22.795 → 22.717
     (−0,3%), nên tỉ lệ *tăng* mà không có gì tệ đi. Một vế có tử số 1 trên hơn
     hai mươi nghìn mẫu bị **nhiễu chi phối**: một vi phạm đổi tỉ lệ 100%.
   */
-  'AC-38.4(ngang)': { tu: 1, mau: 22_717 },
+  // Vẫn tử số 1; mẫu 22.717 → 22.697 (T862). Cùng vế ĐỎ GIẢ nói ở trên.
+  'AC-38.4(ngang)': { tu: 1, mau: 22_697 },
   // Không đổi một con số qua cả T860 lẫn T861 — phép tách chỉ chạm ô người.
   'AC-38.6(dải)': { tu: 2_652, mau: 9_280 },
   // Không đổi một con số.
   'AC-38.6(thời gian bay)': { tu: 1_478, mau: 1_879 },
   // Tử số giữ 26; mẫu 265.650 → 265.496.
-  'AC-38.11': { tu: 26, mau: 265_496 },
+  // Tử số giữ 26; mẫu 265.496 → 265.351 (T862).
+  'AC-38.11': { tu: 26, mau: 265_351 },
 }
 
 /**
@@ -1335,19 +1341,21 @@ const NEN_MOT_MA: Readonly<Record<string, TuMau>> = {
   // T861 ghim XUỐNG: nền 8 → T860 14 → nay **0**.
   'AC-38.1(i)': { tu: 0, mau: 149_475 },
   'AC-38.1(ii)': { tu: 1, mau: 149_475 },
-  'AC-38.2(tăng)': { tu: 1, mau: 149_450 },
+  // T862: 1 → **0**
+  'AC-38.2(tăng)': { tu: 0, mau: 149_450 },
   'AC-38.2(giảm)': { tu: 0, mau: 149_450 },
-  // T861 ghim XUỐNG: nền 1 → T860 3 → nay **1**; mẫu 17.263 → 17.265.
-  'AC-38.3(i)': { tu: 1, mau: 17_265 },
-  'AC-38.3(ii)': { tu: 13, mau: 17_265 },
+  // T862 ghim XUỐNG tiếp: T861 1 → nay **0**; mẫu 17.265 → 17.238.
+  'AC-38.3(i)': { tu: 0, mau: 17_238 },
+  // T862: 13 → **9**
+  'AC-38.3(ii)': { tu: 9, mau: 17_238 },
   // vẫn 0 vi phạm; mẫu về lại 21, đúng con số trước T860
   'AC-38.4(lùi)': { tu: 0, mau: 21 },
-  // vẫn 0 vi phạm; mẫu 2.575 → 2.573
-  'AC-38.4(ngang)': { tu: 0, mau: 2_573 },
+  // vẫn 0 vi phạm; mẫu 2.573 → 2.569 (T862)
+  'AC-38.4(ngang)': { tu: 0, mau: 2_569 },
   'AC-38.6(dải)': { tu: 280, mau: 914 },
   'AC-38.6(thời gian bay)': { tu: 144, mau: 207 },
-  // vẫn 0 vi phạm; mẫu 25.810 → 25.806
-  'AC-38.11': { tu: 0, mau: 25_806 },
+  // vẫn 0 vi phạm; mẫu 25.806 → 25.783 (T862)
+  'AC-38.11': { tu: 0, mau: 25_783 },
 }
 
 /**
@@ -1368,7 +1376,7 @@ const NEN_MOT_MA: Readonly<Record<string, TuMau>> = {
   hơn: một cổng để ở mức cũ sau khi nợ đã giảm là một cổng cho phép hồi quy
   **miễn phí** về mức ấy.
 */
-const TONG_NO_MOT_MA = 440
+const TONG_NO_MOT_MA = 434
 
 /**
  * Đòi tỉ lệ `vi phạm / mẫu` của một vế trên **mã[0]** không tăng so với

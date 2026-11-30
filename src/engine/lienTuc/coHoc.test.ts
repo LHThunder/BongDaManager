@@ -1679,10 +1679,16 @@ describe('SAN_GIAN_NGUOI — sàn giãn người riêng, không phải BAN_KINH_
 */
 describe('nganSachTach — cú dời của phép tách đi qua trần (T861)', () => {
   it('ngân sách là phần DƯ của hai trần, lấy cái nhỏ hơn', () => {
-    const duGiaToc = (TRAN_GIA_TOC_AC_38_2 - GIA_TOC_TOI_DA) * 1 * 1
+    /*
+      🐞 **Ba con số của khối này đã được ghim lại ở `T862`, và ba phép kiểm ấy
+      ĐỎ đúng lúc nó đổi — đó là việc chúng tồn tại để làm.** `T861` lấy cả
+      `0,8 · dt²` phần dư cho **một** mốc; `T862` chia hai, vì cú dời xảy ra ở
+      **mỗi** mốc mà AC-38.2 so **hai** mốc với nhau.
+    */
+    const duGiaToc = ((TRAN_GIA_TOC_AC_38_2 - GIA_TOC_TOI_DA) * 1 * 1) / 2
     // Người đang đứng: trần gia tốc là cái ràng, không phải trần tốc độ.
     expect(nganSachTach(0, 1)).toBeCloseTo(duGiaToc, 12)
-    expect(nganSachTach(0, 1)).toBeCloseTo(0.8, 12)
+    expect(nganSachTach(0, 1)).toBeCloseTo(0.4, 12)
     // Người vừa nước rút hết trần tốc độ: không còn một mét nào.
     expect(nganSachTach(TRAN_TOC_DO_TUYET_DOI * 1, 1)).toBe(0)
     // Và nó không bao giờ âm.
@@ -1695,7 +1701,7 @@ describe('nganSachTach — cú dời của phép tách đi qua trần (T861)', (
       **nhỏ hơn bốn lần**, không hai lần. Một ngân sách co theo `dt` sẽ cho cú
       dời gấp đôi phần dư ở mốc dày — đúng chỗ `doCoHoc` đo chặt nhất.
     */
-    expect(nganSachTach(0, 0.5)).toBeCloseTo(0.8 * 0.25, 12)
+    expect(nganSachTach(0, 0.5)).toBeCloseTo(0.4 * 0.25, 12)
     expect(nganSachTach(0, 1) / nganSachTach(0, 0.5)).toBeCloseTo(4, 12)
   })
 
@@ -1716,10 +1722,10 @@ describe('nganSachTach — cú dời của phép tách đi qua trần (T861)', (
     // Không ngân sách: rời nhau đủ sàn ngay một lượt.
     expect(cach(tachChen(sat))).toBeGreaterThanOrEqual(SAN_GIAN_NGUOI - 1e-9)
     // Có ngân sách 0,8 m mỗi phía: CHƯA đủ sàn, và đó là chủ ý.
-    const hep = tachChen(sat, [0.8, 0.8])
+    const hep = tachChen(sat, [0.4, 0.4])
     expect(cach(hep)).toBeLessThan(SAN_GIAN_NGUOI)
     // Nhưng nó đã rời ra, và rời đúng bằng ngân sách của hai phía.
-    expect(cach(hep)).toBeCloseTo(0.2 + 0.8 + 0.8, 9)
+    expect(cach(hep)).toBeCloseTo(0.2 + 0.4 + 0.4, 9)
   })
 
   it('và nó TÁCH XONG sau vài mốc — đo số mốc, không đoán', () => {
@@ -1740,10 +1746,13 @@ describe('nganSachTach — cú dời của phép tách đi qua trần (T861)', (
     }
     /*
       Hai người **trùng khít** là ca xấu nhất: cần `SAN_GIAN_NGUOI / 2` mỗi
-      phía, tức `3,1 / 2 = 1,55` m, ở `0,8` m mỗi mốc ⇒ **hai** mốc. Một giây
-      trận. Ghim con số, không ghim một dải.
+      phía, tức `3,1 / 2 = 1,55` m, ở `0,4` m mỗi mốc ⇒ **bốn** mốc, tức **hai
+      giây trận**. Ghim con số, không ghim một dải.
+      📌 `T861` ghim **2** mốc ở ngân sách `0,8`; `T862` chia hai ngân sách nên
+      con số này **gấp đôi**. Đó là cái giá đã nói trước của việc rải cú dời, và
+      nó được ghim ở đây thay vì được nhắc trong một chú thích.
     */
-    expect(soMoc).toBe(2)
+    expect(soMoc).toBe(4)
     expect(cach()).toBeGreaterThanOrEqual(SAN_GIAN_NGUOI - 1e-9)
   })
 })

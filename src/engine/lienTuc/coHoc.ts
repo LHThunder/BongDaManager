@@ -139,6 +139,23 @@ export const GOC_QUAY_BANG_GIUA = 85
 export const TOC_QUAY_NHANH = 30
 
 /** Quay quá góc này thì mất tốc độ — AC-38.3 vế (ii) đo từ 45°. */
+/**
+ * Quãng nhỏ nhất để một phép đo **góc** còn có nghĩa, mét — con số của AC-38.3.
+ *
+ * ⚠️ **Dời từ `doCoHoc.ts` sang đây ở T862**, vì nó nay là đầu vào của
+ * **engine** chứ không chỉ của phép đo: `nganSachTach` cần nó để biết khi nào
+ * vế góc của AC-38.3 **lấy mẫu**. `doCoHoc.ts` nhập lại và **xuất lại** nó, nên
+ * mọi nơi gọi cũ không đổi một dòng — và không có nguồn sự thật thứ hai.
+ *
+ * Góc của một vector ngắn thì vô định: hai toạ độ lệch 0,005 m trên một bước
+ * dài 0,02 m cho một hướng gần như ngẫu nhiên. Mọi bước ngắn hơn bị **bỏ khỏi
+ * mẫu** của vế góc, và số mẫu được ghi nên chỗ bỏ ấy không ẩn đi được.
+ */
+export const QUANG_TOI_THIEU_GOC = 1
+
+/** Tỉ lệ tốc độ còn lại mà AC-38.3 vế (ii) cho phép. Dời từ `doCoHoc.ts` (T862). */
+export const TI_LE_CON_LAI_38_3 = 0.6
+
 export const GOC_BAT_DAU_GIAM = 45
 
 /**
@@ -650,6 +667,25 @@ function huongGoTrung(chiSo: number): Diem {
 }
 
 /**
+ * Tỉ lệ quãng mà một cú dời của `tachChen` được phép thêm, khi quãng ấy **đủ
+ * dài để vế góc của AC-38.3 lấy mẫu** (T862).
+ *
+ * 🧮 **Dẫn xuất, một dòng đại số:** engine đã hạ tốc về `HE_SO_SAU_QUAY` sau
+ * một cú quay, còn AC cho tới `TI_LE_CON_LAI_38_3`. Cú dời làm quãng mốc sau
+ * **dài thêm** `δ` và quãng mốc trước **ngắn đi** `δ` ở ca xấu nhất, nên đòi
+ * `(HE_SO_SAU_QUAY · q + δ) / (q − δ) ≤ TI_LE_CON_LAI_38_3`, tức
+ * `δ ≤ q · (TI_LE_CON_LAI_38_3 − HE_SO_SAU_QUAY) / (1 + TI_LE_CON_LAI_38_3)`.
+ * Hôm nay: `(0,60 − 0,57) / 1,60 =` **0,01875**.
+ *
+ * ⚠️ **Lề này hẹp vì engine đã dùng gần hết nó.** `0,57` so với `0,60` chỉ còn
+ * `0,03`, và đó là một lựa chọn của spec 007, không phải của T862. Nới
+ * `HE_SO_SAU_QUAY` xuống sẽ cho phép tách rộng tay hơn — nhưng nó đổi **cảm
+ * giác chuyển động** mà người dùng đã xem và chốt, nên nó không phải việc ở đây.
+ */
+export const LE_DOI_GOC_TACH =
+  (TI_LE_CON_LAI_38_3 - HE_SO_SAU_QUAY) / (1 + TI_LE_CON_LAI_38_3)
+
+/**
  * Cú dời mà `tachChen` được phép thêm cho **một** thực thể ở **một** mốc, mét.
  *
  * ❗❗ **Hằng này là lý do cả `T861` tồn tại, và nó DẪN XUẤT — không chọn tay.**
@@ -683,8 +719,36 @@ function huongGoTrung(chiSo: number): Diem {
  */
 export function nganSachTach(quangDaDi: number, dt: number): number {
   const duTocDo = TRAN_TOC_DO_TUYET_DOI * dt - quangDaDi
-  const duGiaToc = (TRAN_GIA_TOC_AC_38_2 - GIA_TOC_TOI_DA) * dt * dt
-  return Math.max(0, Math.min(duTocDo, duGiaToc))
+  /*
+    🐞 **CHIA HAI, và bản đầu của T861 bỏ sót phép chia ấy.** Phần dư `0,8` là
+    phần dư của **một phép so giữa HAI mốc**, còn cú dời xảy ra ở **mỗi** mốc.
+    Dời `+δ` ở mốc `a` rồi `−δ` ở mốc `b` cho chênh lệch quãng `2δ`, nên để gia
+    tốc đo được lệch nhiều nhất `0,8` thì mỗi mốc chỉ được `0,4 · dt²`.
+    Đo được khi thiếu phép chia này: AC-38.2(tăng) **36** vi phạm trên mã[0],
+    nơi nền là **1**.
+  */
+  const duGiaToc = ((TRAN_GIA_TOC_AC_38_2 - GIA_TOC_TOI_DA) * dt * dt) / 2
+  /*
+    ❗ **VẾ GÓC — bản đầu của T861 bỏ sót hẳn, và nó là vế đắt nhất.**
+
+    Hai ngân sách trên chặn **độ lớn** của cú dời; không cái nào chặn **góc**.
+    Một cú dời `0,8` m trên một dịch chuyển `1` m quay hướng tới **38°**, và
+    `doCoHoc` đo góc giữa hai **DỊCH CHUYỂN** chứ không giữa hai vận tốc — nên
+    cú dời tự nó dựng ra một cú quay mà engine chưa hề làm. Đo được: AC-38.3(i)
+    **82** vi phạm trên mã[0] nơi nền là **1**, và tắt hẳn phép tách cho **0**.
+
+    📌 **Và một lề góc THUẦN sẽ giết phép tách**: với người đang đứng (`q ≈ 0`)
+    nó cho `δ ≈ 0`, tức không tách gì — mà người đang đứng đúng là người dồn vào
+    nhau. Chỗ thoát nằm trong **chính phép đo**: vế góc **chỉ lấy mẫu** khi
+    quãng `≥ QUANG_TOI_THIEU_GOC`. Nên dưới ngưỡng ấy, ngân sách chỉ cần **giữ
+    quãng ở dưới ngưỡng** là vế góc không nhìn tới. Người đứng vẫn được tách
+    gần một mét; người đang chạy thì gần như không bị dời.
+  */
+  const duGoc =
+    quangDaDi >= QUANG_TOI_THIEU_GOC
+      ? quangDaDi * LE_DOI_GOC_TACH
+      : QUANG_TOI_THIEU_GOC - quangDaDi
+  return Math.max(0, Math.min(duTocDo, duGiaToc, duGoc))
 }
 
 /**

@@ -5,6 +5,8 @@ import {
   GOC_NGANG_TOI_DA,
   GOC_TIEN_TOI_DA,
   hangThuCuoiNgoaiThuMon,
+  QUANG_TOI_THIEU_GOC,
+  TI_LE_CON_LAI_38_3,
   KHOANG_TRONG_TAI,
   LE_DO_TRE_TRONG_TAI,
   LE_DUONG_BIEN_TRO_LY,
@@ -227,15 +229,21 @@ export const LE_TOC = LE_QUANG / DT_NHO_NHAT
 /** Lề của phép so **gia tốc**, m/s² — hai tốc độ, mỗi cái lệch `LE_TOC`. */
 export const LE_GIA_TOC = (2 * LE_TOC) / DT_NHO_NHAT
 
-/**
- * Quãng nhỏ nhất để một phép đo **góc** còn có nghĩa, mét.
- *
- * Góc của một vector ngắn thì vô định: hai toạ độ lệch 0,005 m trên một bước
- * dài 0,02 m cho một hướng gần như ngẫu nhiên. Ngưỡng này giữ sai số góc dưới
- * `atan(2·LE_TRON_MET / QUANG_TOI_THIEU_GOC)` ≈ 0,6°, và mọi bước ngắn hơn bị
- * **bỏ khỏi mẫu** — có ghi số mẫu nên chỗ bỏ ấy không ẩn đi được.
- */
-export const QUANG_TOI_THIEU_GOC = 1
+/*
+  📌 **`QUANG_TOI_THIEU_GOC` và `TI_LE_CON_LAI_38_3` đã DỜI sang `coHoc.ts`
+  (T862), và file này nhập lại rồi XUẤT LẠI chúng.**
+
+  Hai con số ấy nay là **đầu vào của engine**, không chỉ của phép đo:
+  `nganSachTach` cần chúng để kẹp cú dời của `tachChen` sao cho nó không đẩy một
+  vế của AC-38.3 qua trần. `doCoHoc.ts` **nhập từ** `coHoc.ts`, nên để chúng ở
+  đây rồi nhập ngược là một **vòng phụ thuộc**; nhân bản chúng là dựng **hai
+  nguồn sự thật** cho một con số của AC. Xuất lại là để mọi nơi gọi cũ — kể cả
+  `doCoHoc.test.ts` — không đổi một dòng.
+
+  Sai số góc mà ngưỡng ấy giữ: `atan(2·LE_TRON_MET / QUANG_TOI_THIEU_GOC)`
+  ≈ 0,6°, và mọi bước ngắn hơn bị **bỏ khỏi mẫu** của vế góc.
+*/
+export { QUANG_TOI_THIEU_GOC, TI_LE_CON_LAI_38_3 }
 
 /** Lề của phép so **góc**, độ. */
 export const LE_GOC =
@@ -253,9 +261,6 @@ export const GIAY_PHA_DAI_TOI_DA = 4
 
 /** Tốc độ mà AC-38.3 vế (i) gọi là "đang nhanh", m/s — con số của AC. */
 export const TOC_DOI_HUONG_GAP = 3
-
-/** Tỉ lệ tốc độ còn lại mà AC-38.3 vế (ii) cho phép. */
-export const TI_LE_CON_LAI_38_3 = 0.6
 
 /**
  * Lề của vế (c) AC-38.10: trợ lý lệch khỏi hàng hậu vệ cuối bao nhiêu mét.

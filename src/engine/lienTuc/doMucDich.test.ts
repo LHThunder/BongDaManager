@@ -129,13 +129,13 @@ describe('phép đo CÓ MẪU THẬT — chống rỗng (T822)', () => {
     */
     expect(KQ.soMau['AC-40.5']).toBe(2)
     // T860 3.191 → 3.190, rồi T861 về lại **3.191** — con số trước T860
-    expect(KQ.soDo['AC-40.5:soMocCoBong-nha']).toBe(3191)
+    expect(KQ.soDo['AC-40.5:soMocCoBong-nha']).toBe(3189)  // T862
     // T860 2.787 → 2.788, rồi T861 về lại **2.787**
-    expect(KQ.soDo['AC-40.5:soMocKhongBong-nha']).toBe(2787)
+    expect(KQ.soDo['AC-40.5:soMocKhongBong-nha']).toBe(2789)  // T862
     // T860 2.787 → 2.788, rồi T861 về lại **2.787**
-    expect(KQ.soDo['AC-40.5:soMocCoBong-khach']).toBe(2787)
+    expect(KQ.soDo['AC-40.5:soMocCoBong-khach']).toBe(2789)  // T862
     // T860 3.191 → 3.190, rồi T861 về lại **3.191**
-    expect(KQ.soDo['AC-40.5:soMocKhongBong-khach']).toBe(3191)
+    expect(KQ.soDo['AC-40.5:soMocKhongBong-khach']).toBe(3189)  // T862
     expect(KQ.soDo['AC-40.5:ngangCoBong-nha']).toBeGreaterThan(0)
     expect(KQ.soDo['AC-40.5:ngangKhongBong-nha']).toBeGreaterThan(0)
     expect(KQ.soDo['AC-40.5:ngangCoBong-khach']).toBeGreaterThan(0)
@@ -227,11 +227,11 @@ describe('bảng nền US-40 và AC-41.6 trên 10 mã (T823)', () => {
       cạnh nó là lý do cách đọc theo pha được chọn — xem khối đầu file.
     */
     // ghim lại T860 (D179): 17.284 → 17.280
-    expect(mauDoc).toBe(17280)
+    expect(mauDoc).toBe(17286)  // T862
     // ghim lại T860 (D179): 34 → 36
-    expect(mauCham).toBe(36)
+    expect(mauCham).toBe(34)  // T862: về lại 34, con số trước T860
     // T860 1.278.500 → 1.278.494, rồi T861 → **1.278.498**
-    expect(luot).toBe(1278498)
+    expect(luot).toBe(1278507)  // T862
     expect(rs).toHaveLength(20)
     expect(chenhs).toHaveLength(20)
 
@@ -245,7 +245,7 @@ describe('bảng nền US-40 và AC-41.6 trên 10 mã (T823)', () => {
     */
     expect(docTrongDai).toBeCloseTo(4, 6)
     // ghim lại T860 (D179): mẫu 17.284 → 17.280 nên tỉ lệ 4/17.280
-    expect(docTrongDai / mauDoc).toBeCloseTo(0.00023148, 7)
+    expect(docTrongDai / mauDoc).toBeCloseTo(0.00023140, 7)  // T862: mẫu 17.286
 
     // ---- AC-40.2 — ❌ dự báo plan ≈ 38,08 m "ĐẠT SẴN"; đo được 29,33 m ----
     expect(tongNgang / mauDoc).toBeCloseTo(29.3347, 3)
@@ -261,7 +261,7 @@ describe('bảng nền US-40 và AC-41.6 trên 10 mã (T823)', () => {
     expect(chenhs.filter((c) => c > 0)).toHaveLength(1)
     // ghim lại T860 (D179): −0,0901 → −0,0906 m
     expect(chenhs.reduce((a, b) => a + b, 0) / chenhs.length).toBeCloseTo(
-      -0.0906,
+      -0.08997,  // T862
       3,
     )
 
@@ -274,7 +274,8 @@ describe('bảng nền US-40 và AC-41.6 trên 10 mã (T823)', () => {
       mà `T860` trả.
     */
     // T860 72,3130% → 72,2329%, rồi T861 → **72,2282%**
-    expect(dungIm / luot).toBeCloseTo(0.72228, 5)
+    // T860 72,3130% → 72,2329% → T861 72,2282% → T862 **72,2407%**
+    expect(dungIm / luot).toBeCloseTo(0.72241, 5)
     /*
       ⚠️ **Dải mờ là một phần của con số, không phải một ghi chú.** Khối mỏng
       **không có cột tốc độ**, nên tốc độ suy từ hai mốc và mang `LE_TOC` =
@@ -284,8 +285,8 @@ describe('bảng nền US-40 và AC-41.6 trên 10 mã (T823)', () => {
       kết luận. Không có con số này thì câu ấy chỉ là một niềm tin.
     */
     expect(moHo / luot).toBeLessThan(0.01)
-    // T860 11.162 → 11.329, rồi T861 → **11.301** (0,884% / 1.278.498)
-    expect(moHo).toBe(11301)
+    // T860 11.162 → 11.329 → T861 11.301 → T862 **11.275** (0,882% / 1.278.507)
+    expect(moHo).toBe(11275)
   })
 })
 

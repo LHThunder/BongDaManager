@@ -4,7 +4,7 @@
 |---|---|
 | **Spec** | `./spec.md` (Status `Planned`, **36 AC**: 17 ở US-40, 19 ở US-41) |
 | **Plan** | `./plan.md` (Status `Draft`, D147–D182, R68–R81) |
-| **Tiến độ** | 15/44 |
+| **Tiến độ** | 16/44 |
 | **Nền đo** | commit `9c89a7d` · **87 file test / 1.859 phép kiểm xanh** · bộ kiểm chạy **178 giây** · một trận liên tục **110,84 ms** (ca xấu 129,44) · ca xấu tệp xuất **5.332.957 byte / 6.440 hàng mỏng** |
 
 > Quy ước: `[P]` = có thể làm song song (khác file, không phụ thuộc nhau).
@@ -345,7 +345,7 @@
   - 📌 **Hai dạng gọi phân biệt được, và `T860` vẫn giữ được tính chất hình học của nó:** gọi **không** ngân sách thì phép tách giữ hợp đồng cũ (tách tức thì) — và đó là dạng `coHoc.test.ts` dùng để ghim *"22 người dồn một chỗ vẫn ra ≥ sàn"*. Nơi gọi **sản phẩm** thì có ngân sách. Nên cái giá mà D181 lo — *"tính chất ấy sẽ mất"* — **không xảy ra**: nó chuyển từ một tính chất của **production** thành một tính chất của **hàm**, và cả hai đều có phép kiểm.
   - ✅ **Cổng đã thử phá:** gỡ ngân sách khỏi nơi gọi sản phẩm ⇒ **5 phép kiểm đỏ**, thông báo nêu đúng tỉ lệ (*"AC-38.1(i): tỉ lệ nợ TĂNG — đo 216/1508250, nền 0/1508250"*).
 
-- [ ] **T862** — ❗❗ Ngân sách của `tachChen` thiếu HAI thứ: hệ số 2, và vế **góc**.
+- [x] **T862** — ❗❗ Ngân sách của `tachChen` thiếu HAI thứ: hệ số 2, và vế **góc**.
   - File: `src/engine/lienTuc/coHoc.ts`, `src/engine/lienTuc/coHoc.test.ts`, `src/engine/lienTuc/doCoHoc.ts`, `src/engine/lienTuc/doCoHoc.test.ts`, `src/engine/lienTuc/doMucDich.test.ts`
   - Cách làm, hai phần:
     1. **Hệ số 2.** `nganSachTach` lấy `(TRAN_GIA_TOC_AC_38_2 − GIA_TOC_TOI_DA) · dt²`; nó phải là **một nửa**, vì cú dời xảy ra ở **mỗi** mốc và AC-38.2 so **hai** mốc với nhau.
@@ -360,6 +360,15 @@
   - ⚠️ Nó sửa cơ học của spec 007, nên bảng vân tay là cổng **đầu tiên** phải đo.
   - AC: — (hạ tầng: giữ món nợ cơ học của spec 007 khi lát 1 đã được cắm)
   - Phụ thuộc: T861
+  - ✅ **Xong 2026-11-30.** Bộ kiểm **90 file / 1.953** phép kiểm xanh; `tsc` sạch; bảng vân tay khớp **từng ký tự**; `batBienSaBan.test.ts` **11/11 xanh**.
+  - 📊 **Và nó đưa BA vế về SẠCH HẲN.** Trên 10 mã, so nền T861: AC-38.1(i) **0 → 0** · AC-38.2(tăng) **7 → 0** · AC-38.2(giảm) **0 → 0** · AC-38.3(i) **13 → 0** · AC-38.3(ii) **200 → 151**. Tổng vi phạm mã[0] **440 → 434**. Nên **bốn** trong 11 vế nay có tử số **0**, và ngưỡng được ghim **XUỐNG** mức ấy.
+  - 🧮 **Phần (1) — hệ số 2:** `nganSachTach` lấy cả `0,8 · dt²` cho **một** mốc, nhưng cú dời xảy ra ở **mỗi** mốc và AC-38.2 so **hai** mốc: `+δ` ở `a` rồi `−δ` ở `b` cho chênh lệch quãng `2δ`. Nay là `0,4 · dt²`.
+  - 🧮 **Phần (2) — vế góc, `LE_DOI_GOC_TACH = 0,01875`:** engine hạ tốc về `HE_SO_SAU_QUAY = 0,57` còn AC cho tới `TI_LE_CON_LAI_38_3 = 0,60`, nên `(0,57q + δ)/(q − δ) ≤ 0,60` ⇒ `δ ≤ q · (0,60 − 0,57)/(1 + 0,60)`. Dẫn xuất từ hai hằng đã có, không chọn tay.
+  - ❗ **Và chỗ thoát cho người ĐANG ĐỨNG nằm trong chính phép đo.** Một lề góc thuần cho `δ ≈ 0` khi `q ≈ 0` — tức không tách gì, mà người đang đứng đúng là người dồn vào nhau. Vế góc của `doCoHoc` **chỉ lấy mẫu** khi quãng `≥ QUANG_TOI_THIEU_GOC = 1` m, nên dưới ngưỡng ấy ngân sách chỉ cần **giữ quãng ở dưới ngưỡng**: `δ ≤ 1 − q`. Người đứng vẫn được tách gần một mét; người đang chạy gần như không bị dời.
+  - 📌 **Hai hằng được DỜI, không nhân bản:** `QUANG_TOI_THIEU_GOC` và `TI_LE_CON_LAI_38_3` đi từ `doCoHoc.ts` sang `coHoc.ts`, rồi `doCoHoc.ts` **nhập lại và xuất lại** chúng. Chúng nay là đầu vào của **engine**, không chỉ của phép đo; để ở `doCoHoc.ts` rồi nhập ngược là một **vòng phụ thuộc**, và nhân bản là dựng hai nguồn sự thật cho một con số của AC. Nhờ xuất lại, **không nơi gọi cũ nào đổi một dòng**.
+  - 📊 **Cái giá đã ĐO:** một cặp trùng khít tách xong sau **4 mốc** (1,55 m mỗi phía ở 0,4 m mỗi mốc), tức **hai giây trận** — gấp đôi con số của T861, đúng vì ngân sách chia hai. Con số được ghim bằng đẳng thức.
+  - ✅ **Ba phép kiểm của T861 ĐỎ đúng lúc T862 đổi ngân sách** — đó là việc chúng tồn tại để làm, và cả ba được ghim lại kèm lý do thay vì bị nới.
+  - ✅ **Hai cổng đã thử phá:** bỏ phép chia hai ⇒ **1 đỏ** (AC-38.3(ii) 151 → 153); bỏ vế góc khỏi `min` ⇒ **4 đỏ**, AC-38.3(i) đi từ **0 lên 14**.
 
 - [ ] **T829** — Cắm `phanMucDich` + `dichTheoMucDich` vào vòng mốc, **thay** đường cũ và **gỡ** ba ký hiệu của nó.
   - File: `src/engine/lienTuc/tranLienTuc.ts`, `src/engine/lienTuc/viTriMet.ts`, `src/engine/lienTuc/viTriMet.test.ts`
