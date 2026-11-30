@@ -4,7 +4,7 @@
 |---|---|
 | **Spec** | `./spec.md` (Status `Planned`, **36 AC**: 17 ở US-40, 19 ở US-41) |
 | **Plan** | `./plan.md` (Status `Draft`, D147–D177, R68–R81) |
-| **Tiến độ** | 9/41 |
+| **Tiến độ** | 12/41 |
 | **Nền đo** | commit `9c89a7d` · **87 file test / 1.859 phép kiểm xanh** · bộ kiểm chạy **178 giây** · một trận liên tục **110,84 ms** (ca xấu 129,44) · ca xấu tệp xuất **5.332.957 byte / 6.440 hàng mỏng** |
 
 > Quy ước: `[P]` = có thể làm song song (khác file, không phụ thuộc nhau).
@@ -233,13 +233,16 @@
 > Lát **đổi nhiều nhất**, và trả **năm AC nặng nhất**. Hết lát này người dùng mở trận là thấy
 > ngay — hoặc thấy ngay là chưa được, nên **T831 cho người dùng xem** chứ không đợi Phase 73.
 
-- [ ] **T824** — `mucDich.ts`: hai danh mục đóng thành hai union, cộng `maMucDich`.
+- [x] **T824** — `mucDich.ts`: hai danh mục đóng thành hai union, cộng `maMucDich`.
   - File: `src/engine/lienTuc/mucDich.ts` (**mới**), `src/engine/lienTuc/mucDich.test.ts` (**mới**)
   - Cách làm: `MucDich` = `'giu-vi-tri' | 'chay-cho-sau-lung' | 'kem-nguoi' | 'lui-ve-giu-khoi' | 'giu-khung' | 'bo-tro-hang-thu'`; `maMucDich: Record<MucDich, number>` nên **thiếu một mục là lỗi biên dịch**.
   - Xong khi: `npx tsc --noEmit` xanh; phép kiểm khẳng định sáu mã **đôi một khác nhau**, nằm trong `0..5`, và `maMucDich['giu-vi-tri']` **đúng bằng 0**; xoá một dòng của `maMucDich` làm `tsc` **đỏ** (thử bằng tay một lần, ghi vào chú thích).
   - 📌 **`giu-vi-tri` = 0 là một ràng buộc, không phải một thứ tự tuỳ ý** (**D175**): `oMucDich` là `Int8Array` nên ô chưa ghi đọc ra **0**, và nhánh `dienPha.ts` không có `thucTheCuaMoc` cũng ghi 0. Mã 0 vì thế phải là mục đích **có nghĩa khi chưa ai quyết định gì** — và đó đúng là *"giữ vị trí"*.
   - AC: AC-41.1 *(một phần — danh mục)*
   - Phụ thuộc: —
+  - ✅ **Xong 2026-11-30 (cùng T826, T827 — một module, một lượt).** `mucDich.ts` + `mucDich.test.ts` mới, **41** `it` xanh, `tsc` sạch. Bộ kiểm **89/1.896 → 90/1.937**.
+  - 📌 **Ba cái thước KHÔNG THỂ đổi, và đó là một mệnh đề cấu trúc chứ không phải một phép đo may mắn:** `grep -rn "from './mucDich'" src --include=*.ts` (trừ file kiểm) trả **rỗng** — module này là một **lá**, nó nhập chứ không ai nhập nó. `T829` mới cắm nó vào vòng mốc. Bảng vân tay, 11 tỉ lệ nợ và năm nền `doMucDich` đều y nguyên.
+  - 🐞 **Một phép kiểm của bản thiết kế là TRÙNG NGÔN, không bao giờ đỏ được, và đã bị gỡ:** nó so `Object.keys(maMucDich).length` với `CAC_MUC_DICH.length`, mà `CAC_MUC_DICH` **chính là** `Object.keys(maMucDich)`. Lượt thẩm chứng bằng cách xoá dòng `'kem-nguoi': 2` — bốn phép kiểm khác đỏ, phép kiểm ấy **vẫn xanh**. Thay bằng một `it` ghim **sáu** giá trị, sáu mã đôi một khác nhau trong `0..5`, và `maMucDich['giu-vi-tri'] === 0` (**D175**). Cái mà phép kiểm cũ định canh thì `Record<MucDich, number>` đã canh ở tầng **kiểu**: thiếu một mục là lỗi **biên dịch**.
 
 - [x] **T825** [P] — `hangThuCuoiNgoaiThuMon` dùng chung, thay **hai bản chép tay** đang có.
   - File: `src/engine/lienTuc/coHoc.ts`, `src/engine/lienTuc/coHoc.test.ts`, `src/engine/lienTuc/tranLienTuc.ts`, `src/engine/lienTuc/doCoHoc.ts`
@@ -258,20 +261,31 @@
     2. **Hai đường lui không ai canh.** Cả chữ ký `number | undefined` tồn tại để mỗi nơi gọi giữ đường lui của mình, mà không phép kiểm nào đỏ khi ai sửa một trong hai — lượt thẩm gỡ dòng guard của bộ đo và **114 phép kiểm vẫn xanh**. Cổng mới canh trên **MÃ** (vì nhánh ấy không có mẫu để canh bằng hành vi): engine phải còn `?? TAM_X` ở **cả hai** vế, bộ đo phải còn `hangThu === undefined`. Thử phá: ĐỎ.
   - 🐞 **Và một con số mong đợi của chính tôi bị đoán, đỏ ngay lượt chạy đầu:** cổng *"engine giữ đường lui"* ban đầu đếm chuỗi `?? TAM_X` trần và đòi **2**; `tranLienTuc.ts` đã có một `?? TAM_X` **không liên quan** từ trước (`oBongVao?.x ?? TAM_X`) nên nó là **3**. Đã đổi sang neo `'nha') ?? TAM_X` và `'khach') ?? TAM_X`, mỗi cái **1**.
 
-- [ ] **T826** — `dichTheoMucDich` cho bốn mục đích sân, cộng `kepSauHangThu`.
+- [x] **T826** — `dichTheoMucDich` cho bốn mục đích sân, cộng `kepSauHangThu`.
   - File: `src/engine/lienTuc/mucDich.ts`, `src/engine/lienTuc/mucDich.test.ts`
   - Cách làm: mỗi mục đích cho **một đích khác hướng**; `chay-cho-sau-lung` bị `kepSauHangThu` kẹp về phía sân mình so với người cuối ngoài thủ môn của đối phương — đây là chỗ **nhận thức chéo hai đội** vào engine lần đầu.
   - Xong khi: phép kiểm cho **bốn** mục đích ở cùng bối cảnh ra **bốn** đích khác nhau; `chay-cho-sau-lung` **không bao giờ** cho toạ độ dọc vượt `hangThuCuoiNgoaiThuMon`; mọi đích nằm `trongSan`.
   - AC: AC-41.4, AC-41.6, AC-41.7
   - Phụ thuộc: T824, T825
+  - ✅ **Xong 2026-11-30.** Bốn mục đích sân cho bốn đích; `kepSauHangThu` kẹp về phía sân mình so với `hangThuCuoiNgoaiThuMon` của đối phương — **lần đầu nhận thức chéo hai đội vào engine**. Mọi đích qua `trongSan`.
+  - ❗ **Để trả AC-41.7 phải kẹp việt vị cho `giu-vi-tri` và `lui-ve-giu-khoi`, không chỉ `chay-cho-sau-lung` như task viết.** Bằng chứng buộc phải thế: chỉ kẹp `chay-cho-sau-lung` thì người cao nhất của bên tấn công vẫn vượt **5,25 / 7,13 / 13,38 m** ở ba trong bốn bối cảnh thử — vì người cao nhất **không** phải người chạy chỗ. Bản thiết kế gọi đây là *"vỡ lời hứa mã 0 = chuyển động hôm nay"*; **lời hứa ấy chưa bao giờ là một AC** — **D175** chỉ đòi mã 0 **có nghĩa** khi chưa ai quyết định gì, và *"giữ vị trí"* vẫn có nghĩa. AC-41.7 là AC có số và đã chốt, nên nó thắng. Có một `it` ca ngược ghim đúng 5,25 m ấy.
+  - ❗ **Thủ môn: `bo-tro-hang-thu` đặt NÔNG — người dùng chốt 2026-11-30.** Bản thiết kế nhắm ra rìa một phần ba sân (**35 m**), nên thủ môn đi đi về về mỗi lần bóng đổi chủ — 297 lần một trận theo **D161**, tức `297 × 2 × 33 m ≈ 19,6 km`, gần **ba lần** trần 6 km của **AC-40.11**. Nay là `SAU_BO_TRO = SAU_VONG_CAM` (16,5 m): `≈ 8,6 km`, **vẫn trên** trần nên **T840** còn việc, nhưng vượt **1,4 lần** thay vì **3,3 lần**. 📌 Chọn `SAU_VONG_CAM` vì nó là biên **có nghĩa** (chỗ xa nhất thủ môn còn được dùng tay), không phải một con số chọn cho vừa.
+  - 🐞 **`LE_SAU_HANG_THU` mang TOÀN BỘ lề việt vị của AC-41.7 mà không bị ràng — lỗ đã được chứng minh bằng cách bơm.** Lượt thẩm đặt nó bằng `0.001` và **39/39 vẫn xanh**, vì mọi khẳng định đều viết lại chính ký hiệu ấy. Nay có một `it` ràng đúng **tính chất** nó phải thoả: `≥ BAN_KINH_TRANH / 2`, vì `tachChen` đẩy mọi cặp người về `BAN_KINH_TRANH` nên một lề nhỏ hơn nửa khoảng ấy có thể bị **chính phép tách** đẩy ngược qua hàng thủ. Thử phá: ĐỎ.
+  - 🐞 **Và một đầu vào không hữu hạn nay NÉM.** Lượt thẩm gọi `dichTheoMucDich('chay-cho-sau-lung', { … hangThuDoiPhuong: NaN })` và nhận `{ x: NaN, y: 29 }` — không ném, không bị bắt, vì phép kiểm *"mọi đích trongSan"* chỉ quét đầu vào hữu hạn. Một `NaN` đi vào toạ độ mốc là một `NaN` đi vào tệp xuất rồi vào bộ đo, nơi mọi phép so **im lặng sai** thay vì đỏ.
+  - 📌 **AC-41.4 KHÔNG đạt được từ bốn lựa chọn của MỘT người** — nó là tính chất của phép **phân công trên 22 người**. Đo được: ở bối cảnh ô 9 (`ST` đã vượt hàng thủ 14,25 m) **ba trong bốn** đích trùng `x` và bốn hướng co về trong **4,69°**, vì với một người việt vị thì trên trục dọc chỉ có **đúng một** chỗ hợp lệ để nhắm. Không phải lỗi — nhưng nó nói rằng vế đo của **T830** phải đo **vectơ dịch chuyển của 22 người giữa hai mốc**, đúng như AC viết, và `tasks.md` T830 vốn đã viết thế (*"≥ 2 nhóm hướng cách > 90° ở ≥ 70% **cặp mốc**"*). Đo trên vectơ đích của 22 người thì **ĐẠT** (lệch lớn nhất 180,00° ở cả ba bối cảnh thử).
 
-- [ ] **T827** — `phanMucDich`: phép **phân công cấp đội**, tất định, **không tiêu một lần rút nào**.
+- [x] **T827** — `phanMucDich`: phép **phân công cấp đội**, tất định, **không tiêu một lần rút nào**.
   - File: `src/engine/lienTuc/mucDich.ts`, `src/engine/lienTuc/mucDich.test.ts`
   - Cách làm: nhận cả đội, trả 11 mục đích. Xếp theo **chỉ số ô đội hình** (0..10) nên hàm tất định, đúng khuôn `choDungDoiHinhMet` đã làm. Bảo đảm theo cấu trúc: đối phương cầm bóng ⇒ người gần nhất nhận `kem-nguoi` nhắm người cầm bóng.
   - Xong khi: gọi hai lần cùng đầu vào cho **đúng từng phần tử** (**R73**); phép kiểm khẳng định **không hai người cùng kèm một đối thủ** và **chỉ một người** nhắm một khoảng trống; ném khi đội hình khác 11 ô.
   - 📌 Phân công **cấp đội**, không phải 11 lựa chọn độc lập: ba AC và hai trường hợp biên đòi một tính chất của **tập hợp** (**D152**). *"Mỗi cầu thủ có suy nghĩ riêng"* vẫn đúng — thứ ở cấp đội là **việc chia vai**.
-  - AC: AC-41.1, AC-41.3, AC-41.14, AC-41.15
+  - AC: AC-41.1, AC-41.3, AC-41.14 *(AC-41.15 KHÔNG trả ở đây — xem dưới)*
   - Phụ thuộc: T826
+  - ✅ **Xong 2026-11-30.** Nhận cả đội, trả 11 mục đích, tất định (gọi hai lần cho **đúng từng phần tử**); ném khi đội hình khác 11 ô; **không gọi `Math.random` một lần nào** ở cả hai nhánh, có `it` canh. Ba bảo đảm cấp tập hợp đều có **ca ngược bơm được**: không hai người kèm một đối thủ, chỉ một người vào một khoảng trống, mỗi ô đúng một mục đích.
+  - ❗ **CỔNG CHỐNG MỘT VAI BIẾN MẤT — lỗ đã được chứng minh bằng cách bơm.** Lượt thẩm thay `ra[o]!.mucDich = 'lui-ve-giu-khoi'` thành `'giu-vi-tri'`, tức xoá **hoàn toàn** vai của **6 trong 11** người bên phòng ngự — và **39/39 phép kiểm vẫn xanh**, vì ba khẳng định liên quan đều là `toBeGreaterThanOrEqual(1)` hay `toBeLessThanOrEqual(...)`, không cái nào đòi một vai **có mặt**. Nay ba vai được đòi **đích danh** ở mọi bối cảnh thử. Thử phá: ĐỎ, kèm thông báo nêu `oCam` và toạ độ bóng.
+  - 📌 **`SO_NGUOI_MOT_VAI = 3` — người dùng chốt giữ 3 ngày 2026-11-30, và sẽ phán lại ở T831.** Mất bóng: **3** kèm + **6** lùi khối. Cầm bóng: **3** chạy chỗ + **7** giữ vị trí. Con số suy từ ba cột của `TI_LE_COT_MET`, và **AC-41.14 chỉ đòi ít nhất một** người kèm — nên 3 là một **lựa chọn chiến thuật**, không phải một ràng buộc. Đúng thứ **R77** nói là không giảm được bằng máy.
+  - 🐞 **AC-41.15 ra khỏi cột "dựng ở" của task này.** Nó đo khoảng cách tới người cầm bóng **giảm đơn điệu qua các mốc** — một tính chất của **chuỗi mốc**, mà lát 1 chưa có vòng mốc nào: `mucDich.ts` chỉ cho **một** đích. Cơ chế mà **D161** đòi thì đã dựng (`oKem` trả ra để `T828` giữ qua các mốc, còn **đích** đọc lại chỗ người bị kèm mỗi mốc), nhưng vế đo thật là của **T828 + T829 + T830**. Bảng phủ AC đã sửa theo.
+  - 📌 **Người cầm bóng của đội mình cũng nhận một mục đích**, vì chữ ký không nhận `oCamBongCuaTa`. **T829 ghi đè đích của ô ấy** — khớp với **T858** (*"đích của người dẫn là điểm đến của đoạn"*). Chọn đường này thay vì cho `phanMucDich` biết thêm một tham số: mã 0 nghĩa là *"chưa ai quyết định gì"*, không phải *"anh ta đang cầm bóng"*, nên gán mã 0 cho người cầm bóng là nói sai trong dữ liệu trận.
 
 - [ ] **T828** — Mở rộng `TrangThaiLienTuc` với trạng thái người, mang qua biên phút; cổng 0,5 giây của AC-41.19.
   - File: `src/engine/lienTuc/tranLienTuc.ts`, `src/engine/lienTuc/tranLienTuc.test.ts`
@@ -579,7 +593,7 @@ chưa xong dù hành vi đã có.
 | AC-41.12 | T845 | T851 |
 | AC-41.13 | T845 | T851 |
 | AC-41.14 | T827 | T830 |
-| AC-41.15 | T827 | T830 |
+| AC-41.15 | T828, T829 *(T827 dựng cơ chế `oKem`, nhưng AC là tính chất của CHUỗI MốC nên nó không trả được ở lát 1)* | T830 |
 | AC-41.19 | T828 | T828 |
 | AC-41.20 | T828 | T831 |
 | AC-41.21 | T850 | T850 |
