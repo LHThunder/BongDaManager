@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Spec** | `./spec.md` (Status `Planned`, **36 AC**: 17 ở US-40, 19 ở US-41) |
-| **Plan** | `./plan.md` (Status `Draft`, D147–D181, R68–R81) |
-| **Tiến độ** | 15/43 |
+| **Plan** | `./plan.md` (Status `Draft`, D147–D182, R68–R81) |
+| **Tiến độ** | 15/44 |
 | **Nền đo** | commit `9c89a7d` · **87 file test / 1.859 phép kiểm xanh** · bộ kiểm chạy **178 giây** · một trận liên tục **110,84 ms** (ca xấu 129,44) · ca xấu tệp xuất **5.332.957 byte / 6.440 hàng mỏng** |
 
 > Quy ước: `[P]` = có thể làm song song (khác file, không phụ thuộc nhau).
@@ -13,13 +13,13 @@
 > **Số task và số phase đi tiếp theo dãy của repo, không theo số spec.** Spec 001→T136,
 > 002→T224, 003→T344, 004→T441, 005→T526, 006→T628, 007→T762, 011→T818 (T763–T811 của plan,
 > cộng T812–T818 do `/implement` và các lượt xem của người dùng thêm). Nên spec 009 lấy
-> **T819–T861** và **Phase 67–73** (spec 011 dừng ở Phase 66). `T860` và `T861` do `/implement` thêm ngày **2026-11-30**, sau khi người dùng chốt **D179** rồi **D181**.
+> **T819–T862** và **Phase 67–73** (spec 011 dừng ở Phase 66). `T860`, `T861` và `T862` do `/implement` thêm ngày **2026-11-30**, sau khi người dùng chốt **D179**, **D181** rồi **D182**.
 >
 > ⚠️ **Spec 009 đi SAU spec 011 về số nhưng TRƯỚC về số spec, và đó không phải lỗi.** Spec 008
 > và 010 đã được dành **số spec** nhưng chưa dành số task; chúng lấy số còn trống lúc được
 > viết. Đừng đọc thứ tự số task như thứ tự số spec.
 
-> **43 task, 7 phase, ánh xạ 1-1 với bảy lát cắt của `plan.md` mục 9.**
+> **44 task, 7 phase, ánh xạ 1-1 với bảy lát cắt của `plan.md` mục 9.**
 >
 > ⚠️ **`T857`, `T858` và `T859` KHÔNG nằm ở phase cuối, và đó là cố ý.** `T857` và `T859` ở
 > **Phase 67** (lát 0) và `T858` ở **Phase 68** (ngay sau T829) — cả ba là task `/analyze` phải thêm —
@@ -27,8 +27,8 @@
 > chúng gác. Đánh số tiếp nối rẻ hơn đánh số lại 38 task, và spec 007 cùng spec 011 (`T812`) đã
 > có đúng tiền lệ này. **Đi theo tiêu đề phase, đừng đi theo số.**
 >
-> **Chuỗi phụ thuộc dài nhất: 31 task** —
-> `T821 → T825 → T826 → T827 → T860 → T861 → T829 → T830 → T831 → T832 → T833 → T835 → T836 →
+> **Chuỗi phụ thuộc dài nhất: 32 task** —
+> `T821 → T825 → T826 → T827 → T860 → T861 → T862 → T829 → T830 → T831 → T832 → T833 → T835 → T836 →
 > T837 → T838 → T839 → T841 → T842 → T843 → T844 → T845 → T847 → T848 → T849 → T850 → T851 →
 > T852 → T853 → T854 → T855 → T856`. Nó dài vì **mỗi lát cắt phải xem được trước khi lát sau bắt đầu**
 > (P6), và vì năm điều kiện RA chạy ở cuối mỗi lát. Đó là một lựa chọn, không phải một tai nạn:
@@ -345,6 +345,22 @@
   - 📌 **Hai dạng gọi phân biệt được, và `T860` vẫn giữ được tính chất hình học của nó:** gọi **không** ngân sách thì phép tách giữ hợp đồng cũ (tách tức thì) — và đó là dạng `coHoc.test.ts` dùng để ghim *"22 người dồn một chỗ vẫn ra ≥ sàn"*. Nơi gọi **sản phẩm** thì có ngân sách. Nên cái giá mà D181 lo — *"tính chất ấy sẽ mất"* — **không xảy ra**: nó chuyển từ một tính chất của **production** thành một tính chất của **hàm**, và cả hai đều có phép kiểm.
   - ✅ **Cổng đã thử phá:** gỡ ngân sách khỏi nơi gọi sản phẩm ⇒ **5 phép kiểm đỏ**, thông báo nêu đúng tỉ lệ (*"AC-38.1(i): tỉ lệ nợ TĂNG — đo 216/1508250, nền 0/1508250"*).
 
+- [ ] **T862** — ❗❗ Ngân sách của `tachChen` thiếu HAI thứ: hệ số 2, và vế **góc**.
+  - File: `src/engine/lienTuc/coHoc.ts`, `src/engine/lienTuc/coHoc.test.ts`, `src/engine/lienTuc/doCoHoc.ts`, `src/engine/lienTuc/doCoHoc.test.ts`, `src/engine/lienTuc/doMucDich.test.ts`
+  - Cách làm, hai phần:
+    1. **Hệ số 2.** `nganSachTach` lấy `(TRAN_GIA_TOC_AC_38_2 − GIA_TOC_TOI_DA) · dt²`; nó phải là **một nửa**, vì cú dời xảy ra ở **mỗi** mốc và AC-38.2 so **hai** mốc với nhau.
+    2. **Vế góc.** Thêm một vế thứ ba vào `min`: khi quãng `≥ QUANG_TOI_THIEU_GOC` thì `δ ≤ q · (TI_LE_CON_LAI_38_3 − HE_SO_SAU_QUAY) / (1 + TI_LE_CON_LAI_38_3)` = `q · 0,01875`; khi quãng `< QUANG_TOI_THIEU_GOC` thì `δ ≤ QUANG_TOI_THIEU_GOC − q`, tức **giữ dưới ngưỡng lấy mẫu** của vế góc.
+    3. **Dời `QUANG_TOI_THIEU_GOC` và `TI_LE_CON_LAI_38_3` từ `doCoHoc.ts` sang `coHoc.ts`** rồi cho `doCoHoc.ts` nhập lại. `doCoHoc` đã nhập từ `coHoc`, nên chiều ngược là một **vòng phụ thuộc** — và nhân bản hai hằng ấy là dựng hai nguồn sự thật cho một con số của AC.
+  - Xong khi: 11 tỉ lệ nợ **KHÔNG tăng** so với nền T861 **khi T829 đã được cắm** — đó là điều kiện ra thật; `batBienSaBan.test.ts` **11/11 xanh**; bảng vân tay khớp **từng ký tự**; **đo và báo** số mốc để một cặp trùng khít tách xong ở ngân sách mới.
+  - ❗ **Người dùng chốt 2026-11-30**: *"sửa nguyên nhân gốc, task riêng"*. 🐞 **Nhưng ĐỊA CHỈ mà tôi đưa họ là SAI.** Tôi xin task để sửa `buocCoHoc`, với lý lẽ rằng nó *"cho người đảo chiều khi đang nhanh"*. Không đúng: nó **đã có** trần quay (`gocQuayToiDa`) **và** mất-tốc-sau-quay `HE_SO_SAU_QUAY = 0,57`, **chặt hơn** `TI_LE_CON_LAI_38_3 = 0,60`. Quyết định của người dùng không đổi; chỉ địa chỉ đổi, từ `buocCoHoc` sang `tachChen`.
+  - 📊 **Phép đo settle việc ấy — áp T829 rồi TẮT HẲN `tachChen`** (mã[0]): AC-38.2(tăng) **36 → 0** · AC-38.2(giảm) **1 → 0** · AC-38.3(i) **82 → 0** · AC-38.3(ii) **284 → 14** (nền 13). **Toàn bộ** phần nợ còn lại là của phép tách.
+  - 🧮 **Hệ số 2:** dời `+0,8·dt²` ở mốc `a` rồi `−0,8·dt²` ở mốc `b` cho chênh lệch quãng `1,6·dt²` ⇒ gia tốc lệch **1,6**, **gấp đôi** phần dư thật `0,8`.
+  - 🧮 **Vế góc:** một cú dời `0,8` m trên dịch chuyển `1` m quay hướng tới **38°**, và `doCoHoc` đo góc giữa hai **dịch chuyển** chứ không giữa hai vận tốc. Lề hẹp: `(0,57q + δ)/(q − δ) ≤ 0,60` ⇒ `δ ≤ 0,01875 · q`.
+  - 📌 **Và vì sao một lề góc THUẦN sẽ giết phép tách:** với người đang đứng (`q ≈ 0`) nó cho `δ ≈ 0`, tức không tách gì — mà người đang đứng đúng là người dồn vào nhau. Chỗ thoát nằm trong chính `doCoHoc`: vế góc **chỉ lấy mẫu** khi **cả hai** quãng `≥ 1` m. Nên người đứng vẫn được tách gần một mét, người đang chạy thì gần như không bị dời.
+  - ⚠️ Nó sửa cơ học của spec 007, nên bảng vân tay là cổng **đầu tiên** phải đo.
+  - AC: — (hạ tầng: giữ món nợ cơ học của spec 007 khi lát 1 đã được cắm)
+  - Phụ thuộc: T861
+
 - [ ] **T829** — Cắm `phanMucDich` + `dichTheoMucDich` vào vòng mốc, **thay** đường cũ và **gỡ** ba ký hiệu của nó.
   - File: `src/engine/lienTuc/tranLienTuc.ts`, `src/engine/lienTuc/viTriMet.ts`, `src/engine/lienTuc/viTriMet.test.ts`
   - Cách làm: thay `dichNguoiKhongBong(choDung[o], dBong, phanDichCuaO(o))`; gỡ `PHAN_DICH_THEO_BONG`, `phanDichCuaO`, `BIEN_DO_PHAN_DICH`, `dichNguoiKhongBong` cùng phép kiểm của chúng. **Giữ** `tamVungMet` — `nhatKy.ts` đọc nó.
@@ -353,7 +369,7 @@
   - 📌 **Vì sao phụ thuộc T857:** đây là task **đầu tiên dời vị trí**, nên các con số tuyệt đối của `doCoHoc.test.ts` phải được ghim lại **trước** (**D171**).
   - AC: AC-41.5
   - 🐞 **Vì sao nay còn phụ thuộc T861:** T829 cho 22 người đích mới, và nếu `tachChen` còn đi vòng qua trần gia tốc thì nợ cơ học bùng lên **×135** — điều kiện RA số 3 vỡ. Đã dựng thử một lần ngày **2026-11-30**: bảng vân tay **xanh từng ký tự** (lời hứa 🔒 đứng), nhưng **11 phép kiểm nợ đỏ**, nên bản ấy **không được commit**. Xem **D181**.
-  - Phụ thuộc: T828, T857, T861
+  - Phụ thuộc: T828, T857, T862
 
 - [ ] **T858** — ❗ **Dựng AC-41.9: trong một đoạn dẫn, quả bóng ĐI THEO NGƯỜI.**
   - File: `src/engine/lienTuc/tranLienTuc.ts`, `src/engine/lienTuc/tranLienTuc.test.ts`
