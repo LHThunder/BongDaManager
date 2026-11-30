@@ -142,11 +142,22 @@ export type Ve = (typeof CAC_VE)[number]
  * 📌 Vế này là **tự đúng theo cấu trúc** (xem chú thích tại chỗ đo), nên 0 mẫu
  * ở đây mất ít hơn ba vế trên — nhưng nó vẫn là 0, và vẫn được gọi tên.
  */
-export const VE_CHUA_CO_MAU: readonly Ve[] = [
-  'AC-38.5(đánh đầu)',
-  'AC-38.5(khống chế)',
-  'AC-38.7',
-]
+/*
+  ⚠️⚠️ **BA → HAI ngày 2026-11-30 vì `T829`: `AC-38.5(khống chế)` RA KHỎI danh
+  sách này, và nó ra theo chiều TỐT.**
+
+  Vế ấy vào danh sách ở `T816` (chú thích ngay dưới) vì `dan_bong` chỉ còn gán
+  cho người **đang chạm** bóng, và khối dày của mã[0] toàn pha bóng rời chân nên
+  không còn một khung nào. `T829` cho 22 người đi **bốn hướng khác nhau** thay
+  vì co giãn song song, nên có khung mà một người **đang chạm** bóng rơi vào
+  khối dày: **2 mẫu**, và **0 vi phạm** trên cả hai.
+
+  📌 Hai mẫu là thưa, và chỗ này không giả vờ ngược lại: vế ấy **vẫn ở ngoài**
+  `VE_NO_CO_HOC` (xem chú thích tại chỗ) vì **thưa**, không vì **rỗng**. Điều
+  đổi là nó thôi rỗng — và một vế rỗng thì không chứng minh được gì, kể cả
+  chuyện nó đạt.
+*/
+export const VE_CHUA_CO_MAU: readonly Ve[] = ['AC-38.5(đánh đầu)', 'AC-38.7']
 
 /*
   ⚠️⚠️ **DANH SÁCH NÀY ĐỔI NGÀY 2026-11-27 VÌ `T816`, VÀ NÓ ĐỔI THEO HAI CHIỀU

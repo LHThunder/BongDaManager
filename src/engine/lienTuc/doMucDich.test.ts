@@ -128,14 +128,17 @@ describe('phép đo CÓ MẪU THẬT — chống rỗng (T822)', () => {
       nói gì về cỡ mẫu. Mẫu nền thật của **cả hai nửa** được ghim dưới đây.
     */
     expect(KQ.soMau['AC-40.5']).toBe(2)
-    // T860 3.191 → 3.190, rồi T861 về lại **3.191** — con số trước T860
-    expect(KQ.soDo['AC-40.5:soMocCoBong-nha']).toBe(3189)  // T862
-    // T860 2.787 → 2.788, rồi T861 về lại **2.787**
-    expect(KQ.soDo['AC-40.5:soMocKhongBong-nha']).toBe(2789)  // T862
-    // T860 2.787 → 2.788, rồi T861 về lại **2.787**
-    expect(KQ.soDo['AC-40.5:soMocCoBong-khach']).toBe(2789)  // T862
-    // T860 3.191 → 3.190, rồi T861 về lại **3.191**
-    expect(KQ.soDo['AC-40.5:soMocKhongBong-khach']).toBe(3189)  // T862
+    /*
+      ghim lại (**T865**, D185): bốn con số **3.189 / 2.789 / 2.789 / 3.189** →
+      **2.973 / 3.005 / 3.005 / 2.973**. Hai nhánh **đổi chỗ nhau**: trước lát 1
+      đội nhà có bóng ở **nhiều** mốc hơn là không bóng; nay ngược lại. Đó là
+      một hệ quả của việc lát 1 cho người **chạy chỗ** và **kèm người** — chuỗi
+      sở hữu đổi chủ khác đi — chứ không phải một phép đo lệch.
+    */
+    expect(KQ.soDo['AC-40.5:soMocCoBong-nha']).toBe(2973)
+    expect(KQ.soDo['AC-40.5:soMocKhongBong-nha']).toBe(3005)
+    expect(KQ.soDo['AC-40.5:soMocCoBong-khach']).toBe(3005)
+    expect(KQ.soDo['AC-40.5:soMocKhongBong-khach']).toBe(2973)
     expect(KQ.soDo['AC-40.5:ngangCoBong-nha']).toBeGreaterThan(0)
     expect(KQ.soDo['AC-40.5:ngangKhongBong-nha']).toBeGreaterThan(0)
     expect(KQ.soDo['AC-40.5:ngangCoBong-khach']).toBeGreaterThan(0)
@@ -150,8 +153,8 @@ describe('phép đo CÓ MẪU THẬT — chống rỗng (T822)', () => {
       `khoi_dau.o` là ảnh chụp lúc hết trận và một thẻ đỏ làm ô ấy rỗng ở **mọi**
       mốc kể cả lúc anh ta còn đá.
     */
-    // T860 129.710 → 129.709, rồi T861 → **129.712**
-    expect(KQ.soMau['AC-41.6']).toBe(129712)
+    // T860 129.710 → 129.709 → T861 129.712 → T829 129.760 → **T865 129.786**
+    expect(KQ.soMau['AC-41.6']).toBe(129786)
     expect(KQ.soDo['oNguoiCoMat']).toBe(22)
     expect(KQ.soDo['oNgoaiThuMonNha']).toBe(10)
     expect(KQ.soDo['oNgoaiThuMonKhach']).toBe(10)
@@ -223,45 +226,95 @@ describe('bảng nền US-40 và AC-41.6 trên 10 mã (T823)', () => {
     }
 
     /*
-      ⚠️ **CHỐNG RỖNG ở mức bảng:** 17.284 mốc và 1.278.500 lượt. Và con số 34
+      ⚠️ **CHỐNG RỖNG ở mức bảng:** 18.127 mốc và 1.279.368 lượt. Và con số 35
       cạnh nó là lý do cách đọc theo pha được chọn — xem khối đầu file.
     */
-    // ghim lại T860 (D179): 17.284 → 17.280
-    expect(mauDoc).toBe(17286)  // T862
-    // ghim lại T860 (D179): 34 → 36
-    expect(mauCham).toBe(34)  // T862: về lại 34, con số trước T860
-    // T860 1.278.500 → 1.278.494, rồi T861 → **1.278.498**
-    expect(luot).toBe(1278507)  // T862
+    /*
+      ❗❗ **BẢNG NÀY ĐO LẠI SAU KHI LÁT 1 ĐƯỢC CẮM (T829 + T863–T865, D161 và
+      D185), và CẢ NĂM con số nền đều dịch — tất cả đúng CHIỀU.**
+
+      | AC | trước lát 1 | sau lát 1 | ngưỡng | |
+      |---|---|---|---|---|
+      | AC-40.1 tỉ lệ trong dải | **0,00023** | **0,3407** | ≥ 0,7 | ❌ nhưng **×1.480** |
+      | AC-40.2 tỉ lệ trong dải | **0** | **0,0871** | ≥ 0,7 | ❌ **từ 0** |
+      | AC-40.3 tương quan `r` | 0,9163–0,9481 | **0,6650–0,7766** | ≥ 0,6 | ✅ **vẫn đạt** |
+      | AC-40.5 chênh ngang | **−0,090** m, 1/20 dương | **+1,053** m, **20/20** dương | ≥ 5 m | ❌ nhưng **đổi DẤU** |
+      | AC-41.6 đứng im | **72,24%** | **59,82%** | ≤ 10% | ❌ **−12,4 điểm** |
+
+      📌 **AC-40.5 đổi DẤU là con số đáng nhìn nhất ở đây.** Trước lát 1, đội có
+      bóng **dàn NGANG HẸP HƠN** đội không bóng ở **19 trong 20** nửa trận — tức
+      ngược hẳn bóng đá thật. Nay **20 trên 20** đi đúng chiều. Nó còn cách
+      ngưỡng `5` m, nhưng nó thôi **sai dấu**, và đó là thứ mà lát 2 (`hinhKhoi`)
+      nới ra được chứ một lát mục đích thì không.
+
+      ⚠️ **AC-40.3 TỐT ĐI XUỐNG, và phải nói ra:** `r` đi từ `0,92` xuống
+      `0,665`, vẫn trên ngưỡng `0,6` nhưng **lề chỉ còn 0,065**. Và đó là **đúng
+      chủ ý**: `r` đo mức đội hình **đi song song**, còn cả nội dung của US-41 là
+      phá sự song song ấy. Nên vế này là vế **duy nhất** mà lát 2 có thể làm
+      **vỡ** trong khi mọi vế khác tốt lên — ghi ở đây để T832 nhìn thấy trước.
+    */
+    expect(mauDoc).toBe(18127)
+    expect(mauCham).toBe(35)
+    expect(luot).toBe(1279368)
     expect(rs).toHaveLength(20)
     expect(chenhs).toHaveLength(20)
 
-    // ---- AC-40.1 — ❌ dự báo plan ≈ 57,75 m; đo được 44,80 m ----
-    // ghim lại T860 (D179): 44,8005 → 44,8010 m — lệch 0,5 mm
-    expect(tongDoc / mauDoc).toBeCloseTo(44.8010, 3)
+    // ---- AC-40.1 — ❌ dự báo plan ≈ 57,75 m; đo được **46,99 m** (trước lát 1: 44,80) ----
+    expect(tongDoc / mauDoc).toBeCloseTo(46.9931, 3)
     expect(docTrongDai / mauDoc).toBeLessThan(TI_LE_MOC_TOI_THIEU)
     /*
-      **BỐN** mốc trên 17.284 nằm trong dải 30–40 m — con số đếm được, nên nó
-      được khẳng định bằng chính số đếm chứ không bằng một tỉ lệ đã làm tròn.
+      ❗ **BỐN → 6.175 mốc trong dải 30–40 m (T865).** Trước lát 1 con số này là
+      **4** trên 17.286, tức `0,023%`; nay **6.175** trên 18.127, tức `34,07%` —
+      **gấp 1.480 lần**. Đó là phần lớn nhất mà lát 1 trả cho AC-40.1, và nó vẫn
+      thiếu: ngưỡng là `70%`.
+
+      📌 Giữ **cả hai** phép khẳng định (số đếm và tỉ lệ) như bản trước: số đếm
+      bắt một thay đổi mẫu số, tỉ lệ bắt một thay đổi tử số, và một mình mỗi cái
+      đều để lọt một nửa.
     */
-    expect(docTrongDai).toBeCloseTo(4, 6)
-    // ghim lại T860 (D179): mẫu 17.284 → 17.280 nên tỉ lệ 4/17.280
-    expect(docTrongDai / mauDoc).toBeCloseTo(0.00023140, 7)  // T862: mẫu 17.286
+    expect(docTrongDai).toBeCloseTo(6175, 6)
+    expect(docTrongDai / mauDoc).toBeCloseTo(0.34065207, 7)
 
-    // ---- AC-40.2 — ❌ dự báo plan ≈ 38,08 m "ĐẠT SẴN"; đo được 29,33 m ----
-    expect(tongNgang / mauDoc).toBeCloseTo(29.3347, 3)
-    expect(ngangTrongDai / mauDoc).toBe(0)
+    // ---- AC-40.2 — ❌ dự báo plan ≈ 38,08 m "ĐẠT SẴN"; đo được **32,54 m** (trước lát 1: 29,33) ----
+    expect(tongNgang / mauDoc).toBeCloseTo(32.5350, 3)
+    /*
+      ❗ **`toBe(0)` → `8,71%` (T865), và đây là vế đi từ RỖNG sang CÓ.** Trước
+      lát 1 **không một mốc nào** có dải ngang trong dải yêu cầu; nay 8,71% có.
+      Vẫn xa ngưỡng `70%`, nhưng một vế đi từ **0** là một vế mà cơ chế vừa
+      được chứng là **tồn tại** — khác hẳn một vế nhích từ 60% lên 61%.
+    */
+    expect(ngangTrongDai / mauDoc).toBeCloseTo(0.08705246, 7)
 
-    // ---- AC-40.3 — ✅ dự báo ≈ 1; đo được 0,9163–0,9481 ----
+    // ---- AC-40.3 — ✅ vẫn ĐẠT, nhưng lề co lại: 0,9163–0,9481 → **0,6650–0,7766** ----
+    /*
+      ⚠️ **Vế DUY NHẤT tốt đi XUỐNG, và nó xuống đúng chủ ý.** `r` đo mức 22
+      vectơ dịch chuyển **đi song song**, còn cả nội dung của US-41 là phá sự
+      song song ấy. Nên con số này **phải** giảm khi lát 1 được cắm.
+
+      ❗ Nhưng nó nay chỉ còn **0,065** trên ngưỡng `0,6`, nên nó là vế duy nhất
+      mà **lát 2** có thể làm **vỡ** trong khi mọi vế khác tốt lên. Phép kiểm
+      giữ cả `toBeGreaterThanOrEqual(TUONG_QUAN_TOI_THIEU)` lẫn hai mốc đo, nên
+      ngày nó vỡ thì đỏ ở dòng đầu chứ không im lặng trôi qua hai dòng sau.
+    */
     for (const r of rs) expect(r).toBeGreaterThanOrEqual(TUONG_QUAN_TOI_THIEU)
-    expect(Math.min(...rs)).toBeCloseTo(0.9163, 3)
-    expect(Math.max(...rs)).toBeCloseTo(0.9481, 3)
+    expect(Math.min(...rs)).toBeCloseTo(0.6650, 3)
+    expect(Math.max(...rs)).toBeCloseTo(0.7766, 3)
 
-    // ---- AC-40.5 — ❌ dự báo 0 m; đo được −0,09 m, và 19/20 ÂM ----
+    // ---- AC-40.5 — ❌ còn thiếu, nhưng ĐỔI DẤU: −0,09 m và 19/20 ÂM → **+1,05 m và 20/20 DƯƠNG** ----
+    /*
+      ❗❗ **Đây là con số đáng nhìn nhất của cả bảng.** Trước lát 1, đội **có
+      bóng** dàn ngang **HẸP HƠN** đội không bóng ở **19 trong 20** nửa trận —
+      ngược hẳn bóng đá thật, và nó là một trong ba phát hiện đã dựng nên spec
+      này. Nay **20 trên 20** đi đúng chiều.
+
+      📌 Nó vẫn cách ngưỡng `CHENH_NGANG_TOI_THIEU = 5` m một quãng xa, và đó là
+      việc của **lát 2** (`hinhKhoi`, T832): một lát **mục đích** dời đích từng
+      người, còn độ **dàn ngang của cả khối** là một đại lượng của khối.
+    */
     for (const c of chenhs) expect(c).toBeLessThan(CHENH_NGANG_TOI_THIEU)
-    expect(chenhs.filter((c) => c > 0)).toHaveLength(1)
-    // ghim lại T860 (D179): −0,0901 → −0,0906 m
+    expect(chenhs.filter((c) => c > 0)).toHaveLength(20)
     expect(chenhs.reduce((a, b) => a + b, 0) / chenhs.length).toBeCloseTo(
-      -0.08997,  // T862
+      1.05289,
       3,
     )
 
@@ -273,20 +326,35 @@ describe('bảng nền US-40 và AC-41.6 trên 10 mã (T823)', () => {
       chuyển. Nhỏ, nhưng nó đi đúng chiều, và nó là phần duy nhất của AC-41.6
       mà `T860` trả.
     */
-    // T860 72,3130% → 72,2329%, rồi T861 → **72,2282%**
-    // T860 72,3130% → 72,2329% → T861 72,2282% → T862 **72,2407%**
-    expect(dungIm / luot).toBeCloseTo(0.72241, 5)
+    /*
+      ❗❗ **72,2407% → 59,8222% (T865): lát 1 trả 12,4 ĐIỂM PHẦN TRĂM.**
+      Chuỗi đầy đủ: nền 72,3130% → T860 72,2329% → T861 72,2282% → T862
+      72,2407% → **lát 1 59,8222%**. Ba task hạ tầng trước đó cộng lại trả
+      **0,07 điểm**; lát 1 trả **12,42 điểm** — tức nó là thứ duy nhất tới nay
+      thật sự chạm vào vế này.
+
+      ⚠️ **Và nó vẫn còn xa: ngưỡng là 10%.** 59,82% nghĩa là gần ba trong năm
+      lượt vẫn là một người **đứng im**. `phanMucDich` chỉ phát mục đích cho
+      người **không giữ bóng và không thủ môn**, và `dichTheoMucDich` cho mỗi
+      người **một đích**; thứ còn thiếu là **thể lực** (lát 3) và **hành động**
+      (lát 4) — người tới đích rồi thì hiện nay đứng lại ở đó.
+    */
+    expect(dungIm / luot).toBeCloseTo(0.598222, 5)
     /*
       ⚠️ **Dải mờ là một phần của con số, không phải một ghi chú.** Khối mỏng
       **không có cột tốc độ**, nên tốc độ suy từ hai mốc và mang `LE_TOC` =
-      0,04 m/s — **13,3%** của ngưỡng 0,3. Số lượt nằm trong dải ấy là
-      **11.162 / 1.278.500 = 0,87%**: nhỏ hơn khoảng cách từ 72,31% tới 10%
-      **tám mươi lần**, nên phép làm tròn của tệp **không** là thứ quyết định
-      kết luận. Không có con số này thì câu ấy chỉ là một niềm tin.
+      0,04 m/s — **13,3%** của ngưỡng 0,3. Số lượt nằm trong dải ấy nay là
+      **26.061 / 1.279.368 = 2,04%** (T865; trước lát 1: 11.275 = 0,88%): vẫn
+      nhỏ hơn khoảng cách từ 59,82% tới 10% **hai mươi bốn lần**, nên phép làm
+      tròn của tệp **không** là thứ quyết định kết luận.
+
+      📌 **Dải mờ dày lên gấp 2,3 lần là một hệ quả đọc được, không một tình
+      cờ:** lát 1 cho nhiều người **đang khởi động hoặc đang dừng** hơn, tức
+      nhiều người ở quanh ngưỡng `0,3` m/s hơn. Nó đi cùng chiều với việc
+      `dungIm` giảm, và cả hai nói cùng một điều.
     */
-    expect(moHo / luot).toBeLessThan(0.01)
-    // T860 11.162 → 11.329 → T861 11.301 → T862 **11.275** (0,882% / 1.278.507)
-    expect(moHo).toBe(11275)
+    expect(moHo / luot).toBeLessThan(0.03)
+    expect(moHo).toBe(26061)
   })
 })
 

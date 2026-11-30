@@ -616,24 +616,53 @@ export const TAM_CHAM_BONG = 1.0
  *     sâu bị dẹt bởi `SIN_SA_BAN`, nên hai người cách nhau thật xa hơn vẫn
  *     chiếu về gần nhau.
  *
- * `3,1` m vì thế **vượt hẳn** ngưỡng sân 2D và **chưa** vượt ngưỡng sa bàn.
- * ⚠️ **Nói cho đúng mức: nó làm AC-49.6 xanh theo THỐNG KÊ, không theo CẤU
- * TRÚC.** AC ấy đòi *"dưới 1% số cặp"*, và ở sàn này phép đo cho **cả 11 phép
- * kiểm của `batBienSaBan.test.ts` xanh**, gồm hai vế AC-49.6 — nhưng vẫn còn
- * những cặp không phân biệt được trên sa bàn, chỉ là dưới 1%. Một sàn
- * **> 3,6062 m** sẽ làm nó đúng theo cấu trúc; người dùng đã xem cái giá và
- * **chốt 3,1 m ngày 2026-11-30**, vì sàn 3,7 m đẩy **8 trong 11** tỉ lệ nợ cơ
- * học lên, tệ nhất **×8,0**, trong khi 3,1 m chỉ **+1,3%**.
+ * ❗❗ **3,8 m — VƯỢT CẢ HAI ngưỡng, nên AC-49.6 nay đúng theo CẤU TRÚC
+ * (T865, D185).** Bản trước là `3,1` m: vượt ngưỡng sân 2D và **chưa** vượt
+ * ngưỡng sa bàn, nên AC-49.6 chỉ xanh **theo thống kê**.
+ *
+ * 🧮 **Vì sao 3,8 và không 3,6062:** phép quét cho thấy khi phép tách thi hành
+ * sàn **thật**, nó đậu cả một **khối** cặp ở **đúng** `d = sàn`, nên cổng của
+ * AC-49.6 lật nguyên cục khi bán kính đĩa chạm `k · sàn` với
+ * `k ∈ (0,712 ; 0,730]`. Hợp đồng là bán kính **2,6**, nên sàn nhỏ nhất qua
+ * được là `2,6 / 0,712 =` **3,65** — và ở 3,65 lề đúng bằng **không**: qua ở
+ * 2,6 với 1,56% rồi vỡ ở 2,7 với **29,9%**, một vách dốc **19 lần**. `3,8` m
+ * mua **một bậc lưới** lề (trần 2,7), với giá +9,2% nợ cơ học.
+ *
+ * ⚠️ **Và đây là hằng ĐẮT NHẤT của file này.** Nợ cơ học trên 10 mã đi
+ * **4.480 → 16.421** tổng tử số (**×3,66**), 9 trên 9 vế có phản ứng đều tăng,
+ * bốn vế bật từ tử số **0** (AC-38.1(i), AC-38.2 cả hai chiều, AC-38.4(lùi)).
+ * Người dùng đã xem bảng 21 điểm quét và chốt **3,8 m ngày 2026-11-30**.
+ *
+ * 📌 **Hằng này nay có BA nơi gọi, không một**: cổng của `tachChen`, lệch của
+ * `kem-nguoi` (T864), và chính nó là thứ quyết định AC-49.6. Đổi nó là đổi cả
+ * ba — `coHoc.test.ts` và `mucDich.test.ts` ràng từng nơi bằng **tính chất**.
  *
  * 🐞 **Và con số "3,01 m" từng được nhắc trong hồ sơ là SAI.** Nó xuất hiện ở
  * chú thích của `batBienSaBan.test.ts` và được chép lại một lượt; tính lại từ
  * hai hằng của lớp vẽ cho **2,7625** và **3,6062**. Một con số chép mà không
  * tính lại là một con số sẽ được chép tiếp.
  */
-export const SAN_GIAN_NGUOI = 3.1
+export const SAN_GIAN_NGUOI = 3.8
 
-/** Số vòng đẩy tối đa của `tachChen`. */
-const SO_VONG_TACH = 24
+/**
+ * Số vòng đẩy tối đa của `tachChen`.
+ *
+ * ❗ **24 → 48 ở T865, và con số đến từ một phép đo.** Sàn `3,1` m hội tụ trong
+ * 24 vòng cho ca xấu nhất (22 người **trùng khít**); sàn `3,8` m thì **không**
+ * — nó dừng ở `3,7939` m, thiếu **6 mm**. Đo lại: ca ấy cần **hai lượt** gọi
+ * `tachChen`, tức **48** vòng, và ở 48 nó ra `3,800010` m.
+ *
+ * 📌 **Nâng trần này KHÔNG tốn gì ở mốc trận thật**, vì vòng lặp `break` ngay
+ * khi `conChen` thành `false`. Nó chỉ chạy thêm đúng ở những ca mà phép tách
+ * **chưa xong** — tức đúng những ca mà trần cũ đang cắt giữa đường. Bảng vân
+ * tay và 11 tỉ lệ nợ cơ học được đo lại để chứng điều đó, không chỉ khai nó.
+ *
+ * ⚠️ 22 người trùng khít là ca **bệnh lý** dựng tay; không mốc trận nào có nó.
+ * Nhưng nó là ca duy nhất ràng được tính chất *"phép tách THI HÀNH được sàn"*,
+ * nên nó phải xanh — một phép tách chỉ *"gần"* sàn là một phép tách mà AC-49.6
+ * không dựa vào được.
+ */
+const SO_VONG_TACH = 48
 
 /**
  * Lề đẩy thêm, mét — **1 mm**.
@@ -774,6 +803,27 @@ export function nganSachTach(quangDaDi: number, dt: number): number {
  *
  * Trả về **mảng mới**; đầu vào không bị sửa.
  */
+function kep(v: number, tu: number, den: number): number {
+  return Math.min(Math.max(v, tu), den)
+}
+
+/**
+ * Kẹp một điểm vào trong sân.
+ *
+ * ⚠️ **`trongSan` của `hinhHocSan.ts:92` là một VỊ TỪ (`boolean`), không phải
+ * một phép kẹp** — `plan.md` mục 5 viết *"đích luôn được `trongSan` kẹp"* và
+ * câu ấy không dựng được như đã viết. Ở đây dựng phép kẹp, rồi phép kiểm dùng
+ * `trongSan` đúng việc của nó: **khẳng định** kết quả.
+ *
+ * ⚠️ **Dời từ `mucDich.ts` sang đây ở T863**, vì `tachChen` nay cần nó và
+ * `mucDich.ts` **nhập từ** `coHoc.ts` — để nó ở đó rồi nhập ngược là một **vòng
+ * phụ thuộc**, còn nhân bản nó là dựng hai bản chép tay của một phép kẹp, đúng
+ * bài học của **T825**. `mucDich.ts` nhập lại, nên mọi nơi gọi cũ không đổi.
+ */
+export function kepTrongSan(d: Diem): Diem {
+  return { x: kep(d.x, 0, DAI_SAN), y: kep(d.y, 0, RONG_SAN) }
+}
+
 export function tachChen(
   cac: readonly Diem[],
   nganSach?: readonly number[],
@@ -825,7 +875,39 @@ export function tachChen(
     if (!conChen) break
   }
 
-  return cac.map((_, i) => ({ x: x[i]!, y: y[i]! }))
+  /*
+    ❗❗ **KẸP SÂN, VÀ KẸP Ở CUỐI — T863, `plan.md` D183.**
+
+    Trước T863 hàm này sửa `x`/`y` **tự do**, không kẹp sân, và nó như vậy từ
+    spec 007. Lỗ ấy chỉ **nổ** khi lát 1 của spec 009 được cắm: trước đó đội
+    hình co giãn **song song** nên không bao giờ có cụm người bị ép vào vạch,
+    còn `kep-sau-hang-thu` đặt **cả hàng thủ lên một đường việt vị** có thể sát
+    vạch vôi và `kem-nguoi` dán hậu vệ lên tiền đạo. Đo được: **160** ô-mốc ra
+    ngoài sân trên 59.380 mốc, **toàn ô 1–4, 6, 12–15** — tức **toàn hậu vệ** —
+    lệch lớn nhất **0,78 m**, đúng một nửa `(SAN_GIAN_NGUOI + LE_TACH)/2`, tức
+    **đúng một cú dời**.
+
+    📌 **Ở CUỐI, không trong vòng đẩy**, và có hai lý do:
+
+      1. Kẹp giữa vòng làm phép đẩy **đọc một vị trí rồi ghi một vị trí khác**,
+         nên những vòng còn lại không hội tụ về cùng chỗ — số vòng thành một
+         tham số của kết quả.
+      2. `daDoi` cộng dồn cú dời **trước** khi kẹp, nên nó **ước lượng CAO** so
+         với quãng thật. Đó là chiều an toàn cho ngân sách của AC-38: hàm tiêu
+         ngân sách cho một cú dời mà phép kẹp đã ăn bớt. Chiều ngược — kẹp rồi
+         mới cộng — cho phép tiêu ngân sách hai lần ở biên.
+
+    🧮 **Và phép kẹp KHÔNG thể phá ngân sách**, chứng minh được chứ không chỉ
+    đo: điểm vào luôn **trong sân**, nên với mỗi trục, điểm bị kẹp nằm **giữa**
+    điểm vào và điểm đã đẩy. Nên `|kẹp − vào| ≤ |đẩy − vào|` trên từng trục, và
+    do đó cả trên chuẩn Euclid. `coHoc.test.ts` ghim đúng tính chất ấy.
+
+    ⚠️ **Cái giá, nói ra chứ không che:** một cặp bị ép vào **góc** sân thì
+    không còn đủ chỗ cho `SAN_GIAN_NGUOI`, nên sau phép kẹp **vẫn còn** cặp gần
+    hơn sàn. Đó là hình học, không một lỗi: *"trong sân"* là bất biến **cứng**,
+    *"giãn 3,8 m"* là **mục tiêu**. Phép kiểm ghim đúng thứ tự ấy.
+  */
+  return cac.map((_, i) => kepTrongSan({ x: x[i]!, y: y[i]! }))
 }
 
 /**
@@ -905,6 +987,42 @@ export function kepDichThuMon(dich: Dich, ben: BenSan): Dich {
   const tu = ben === 'nha' ? 0 : DAI_SAN - MOT_PHAN_BA_SAN
   const den = ben === 'nha' ? MOT_PHAN_BA_SAN : DAI_SAN
   return { x: Math.min(Math.max(dich.x, tu), den), y: dich.y }
+}
+
+/**
+ * Cú dời của `tachChen` **không được đẩy thủ môn xa thêm** khỏi một phần ba
+ * sân của anh ta (T865, D185).
+ *
+ * ❗❗ **Đây KHÔNG phải phép "kẹp vị trí" mà chú thích trên vừa bác.** Chỗ khác
+ * nhau là cả lý lẽ của hàm này, nên nó phải nói rõ:
+ *
+ * - **Kẹp vị trí** lấy một vị trí do **phép bước** sinh ra rồi giật nó về. Đó
+ *   là một dịch chuyển **không qua** phép kẹp gia tốc ⇒ vỡ AC-38.2, và trên
+ *   hình trông như teleport. Đúng thứ `kepDichThuMon` được viết để tránh.
+ * - **Hàm này** chỉ lấy lại một phần của cú dời mà **chính `tachChen`** vừa
+ *   thêm — một cú dời vốn đã không qua phép kẹp gia tốc nào. Nó **giảm** độ
+ *   lớn dịch chuyển của mốc ấy, không bao giờ tăng.
+ *
+ * 🧮 **Bất biến, chứng minh được:** trần lấy là `max(giới hạn, x trước khi
+ * tách)`, nên nếu thủ môn đã ở **ngoài** dải trước khi tách thì hàm này **giữ
+ * nguyên** chỗ ấy chứ không kéo anh ta vào. Tức *"độ ra khỏi dải"* sau phép
+ * tách **không bao giờ lớn hơn** trước phép tách — và `x` sau luôn nằm giữa
+ * `x` trước và `x` đã tách.
+ *
+ * 📊 **Vì sao nó cần có:** `T865` tắt ngân sách của phép tách, nên vòng cấm
+ * đông người đẩy thủ môn qua vạch một phần ba. Đo được trên 3 mã:
+ * **0,3247%** số mốc ra khỏi dải, so với cổng **0,1%** của AC-49.1 (spec 011,
+ * `batBienSaBan.test.ts`) — một AC **người dùng đã chốt**, nên nó không được
+ * ghim lại.
+ */
+export function khongDayThuMonXaThem(
+  xDaTach: number,
+  xTruocTach: number,
+  ben: BenSan,
+): number {
+  return ben === 'nha'
+    ? Math.min(xDaTach, Math.max(MOT_PHAN_BA_SAN, xTruocTach))
+    : Math.max(xDaTach, Math.min(DAI_SAN - MOT_PHAN_BA_SAN, xTruocTach))
 }
 
 /*

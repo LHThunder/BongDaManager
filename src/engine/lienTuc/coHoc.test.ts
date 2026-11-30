@@ -1542,9 +1542,31 @@ describe('ba nơi gọi của hangThuCuoiNgoaiThuMon đọc CÙNG một nguồn 
   | **3,1 m** | xanh **theo thống kê** (11/11 phép kiểm) | — | **+1,3%** |
   | 3,7 m | đúng **theo cấu trúc** | 9/24 vòng | **8/11 tỉ lệ tăng**, tệ nhất ×8,0 |
 
-  ⚠️ **Nên nói cho đúng mức: `3,1` m vượt ngưỡng sân 2D và CHƯA vượt ngưỡng sa
-  bàn.** AC-49.6 xanh nhờ *"dưới 1% số cặp"*, không nhờ *"không còn cặp nào"*.
-  Đó là một lựa chọn đã cân, không phải một chỗ bị bỏ sót.
+  ❗❗ **VÀ CHIỀU QUYẾT ĐỊNH ĐẢO NGÀY ẤY, SAU KHI LÁT 1 ĐƯỢC CẮM: `3,1 → 3,8`
+  (T865, D185).** Bảng trên đo trên engine **trước** `T829`. Lát 1 cho 22 người
+  đi bốn hướng khác nhau và **chủ động dồn vào nhau** (kèm người, chạy chỗ), nên
+  AC-49.6 đi từ **0,0127%** số cặp xấu lên **1,07%** — tức ×84 — và cổng
+  *"mốc < 20%"* đi từ **2,85%** lên **91,9%**. Ở engine mới, `3,1` m **không còn
+  xanh theo thống kê** nữa.
+
+  📊 **Người dùng chốt `3,8` m sau một phép quét 21 điểm** trên lưới
+  `SAN_GIAN_NGUOI × hệ số ngân sách`, ba vòng. Ba kết luận của nó:
+
+  | núm | kết quả |
+  |---|---|
+  | bán kính đĩa | **chết** — không giá trị nào trong `1,4…2,7` qua cả ba cổng |
+  | ngưỡng hợp đồng | **chết** — cổng chặn là `mốc < 20%`, hôm nay 92%; nới nó là bỏ nó |
+  | ngân sách tách | chỉ **một** nấc dùng được: **tắt hẳn**, kèm sàn **≥ 3,65** |
+
+  🧮 **Và sàn nhỏ nhất qua được là 3,65, không 3,6062.** Khi phép tách thi hành
+  sàn **thật**, nó đậu cả một **khối** cặp ở **đúng** `d = sàn`, nên cổng lật
+  nguyên cục khi bán kính chạm `k · sàn` với `k ∈ (0,712 ; 0,730]` — đo ở bốn
+  sàn. Hợp đồng là bán kính 2,6 ⇒ sàn ≥ `2,6 / 0,712 =` **3,65**, và ở 3,65 lề
+  đúng **bằng không**: qua ở 2,6 với 1,56% rồi vỡ ở 2,7 với **29,9%**, một vách
+  dốc 19 lần. **3,8 m mua một bậc lưới lề**, với giá **+9,2%** nợ cơ học.
+
+  ⚠️ **Nên câu "chưa vượt ngưỡng sa bàn" ở dưới nay ĐẢO DẤU**, và đó là đúng
+  việc của nó: nó được viết để đỏ vào ngày này.
 */
 describe('SAN_GIAN_NGUOI — sàn giãn người riêng, không phải BAN_KINH_TRANH (T860)', () => {
   /*
@@ -1576,14 +1598,24 @@ describe('SAN_GIAN_NGUOI — sàn giãn người riêng, không phải BAN_KINH_
     expect(SAN_GIAN_NGUOI).toBeGreaterThan(BAN_KINH_TRANH)
   })
 
-  it('và nó CHƯA vượt ngưỡng sa bàn — nói ra chứ không để lặng lẽ', () => {
+  it('và nó VƯỢT ngưỡng sa bàn — nên AC-49.6 nay đúng theo CẤU TRÚC', () => {
     /*
-      Phép kiểm này khẳng định một chỗ **chưa xong**, và nó có mặt vì một mệnh
-      đề đúng-nhưng-mạnh-quá là cách một chú thích mất uy tín. Ngày ai đó nâng
-      sàn lên trên 3,6062 m thì dòng này đỏ, và người sửa đọc được rằng khi ấy
-      AC-49.6 đã đúng **theo cấu trúc** và cái giá là nợ cơ học.
+      ❗❗ **PHÉP KIỂM NÀY ĐẢO DẤU Ở T865, VÀ NÓ ĐƯỢC VIẾT ĐỂ ĐỎ VÀO NGÀY NÀY.**
+
+      Bản `T860` khẳng định `SAN_GIAN_NGUOI < NGUONG_SA_BAN_MET`, tức khai thẳng
+      một chỗ **chưa xong**, kèm câu: *"Ngày ai đó nâng sàn lên trên 3,6062 m
+      thì dòng này đỏ, và người sửa đọc được rằng khi ấy AC-49.6 đã đúng theo
+      cấu trúc và cái giá là nợ cơ học."* Hôm nay đúng là ngày ấy, và cái giá
+      đúng là nợ cơ học: tổng vi phạm mã[0] **458 → 1.579**.
+
+      📌 **Giữ `NGUONG_SA_BAN_MET` trong phép so chứ không viết `3.8 > 3.6`**:
+      hai ngưỡng kia **dẫn xuất từ hai hằng của lớp vẽ**, nên ngày lớp vẽ đổi
+      bán kính đĩa hay góc sa bàn, dòng này đỏ và người sửa buộc phải nhìn lại
+      sàn — đúng cơ chế mà `T860` dựng ra và `T865` không được làm mất.
     */
-    expect(SAN_GIAN_NGUOI).toBeLessThan(NGUONG_SA_BAN_MET)
+    expect(SAN_GIAN_NGUOI).toBeGreaterThan(NGUONG_SA_BAN_MET)
+    // Và nó không vượt xa vô ích: lề đúng một bậc lưới bán kính, không hơn.
+    expect(SAN_GIAN_NGUOI - NGUONG_SA_BAN_MET).toBeLessThan(0.3)
   })
 
   it('TAM_CHAM_BONG KHÔNG đi theo sàn giãn — nó là dẫn xuất của BAN_KINH_TRANH', () => {
@@ -1746,13 +1778,151 @@ describe('nganSachTach — cú dời của phép tách đi qua trần (T861)', (
     }
     /*
       Hai người **trùng khít** là ca xấu nhất: cần `SAN_GIAN_NGUOI / 2` mỗi
-      phía, tức `3,1 / 2 = 1,55` m, ở `0,4` m mỗi mốc ⇒ **bốn** mốc, tức **hai
-      giây trận**. Ghim con số, không ghim một dải.
+      phía, tức `3,8 / 2 = 1,9` m, ở `0,4` m mỗi mốc ⇒ **năm** mốc, tức **hai
+      giây rưỡi trận**. Ghim con số, không ghim một dải.
       📌 `T861` ghim **2** mốc ở ngân sách `0,8`; `T862` chia hai ngân sách nên
-      con số này **gấp đôi**. Đó là cái giá đã nói trước của việc rải cú dời, và
-      nó được ghim ở đây thay vì được nhắc trong một chú thích.
+      con số thành **4**; `T865` nâng sàn `3,1 → 3,8` nên nó thành **5**.
+      ⚠️ **Và từ T865 phép tính này KHÔNG còn mô tả mốc trận thật**: chỗ gọi
+      trong `tranLienTuc.ts` **không truyền ngân sách nữa** (D185), nên trong
+      trận phép tách thi hành sàn **ngay trong một mốc**. Khối này nay ràng
+      **dạng gọi CÓ ngân sách**, thứ vẫn phải đúng vì hợp đồng của hàm còn đó —
+      và nó là chỗ duy nhất phân biệt được hai dạng gọi ấy.
     */
-    expect(soMoc).toBe(4)
+    expect(soMoc).toBe(5)
     expect(cach()).toBeGreaterThanOrEqual(SAN_GIAN_NGUOI - 1e-9)
+  })
+})
+
+/*
+  ════════════════════════════════════════════════════════════════════
+  `tachChen` KẸP SÂN — và nó chưa bao giờ kẹp (T863, D183).
+  ════════════════════════════════════════════════════════════════════
+
+  ❗❗ **Đây là một lỗ có từ spec 007, và lát 1 của spec 009 là thứ đầu tiên làm
+  nó nổ.** `tachChen` sửa `x`/`y` tự do; trước `T829` đội hình co giãn **song
+  song** nên không bao giờ có cụm người bị ép vào vạch vôi.
+
+  📊 **Phép đo khoanh nguyên nhân — áp T829 rồi TẮT HẲN ngân sách tách:**
+  AC-37.6 (*"nhiều nhất một người chạm bóng mỗi mốc"*) **32 → 0**; AC-49.6 sân
+  2D **1,74% → đạt**; nhưng ô ra ngoài sân **160 → 102**, tức **vẫn đỏ**. Nên
+  việc ra ngoài sân **không** phải chuyện ngân sách, và nó cần phép kẹp này.
+
+  🐞 **Và phép đo chỉ đúng chỗ:** 160 ô-mốc ấy là **ô 1–4, 6, 12–15** — toàn
+  hậu vệ — lệch lớn nhất **0,78 m** trên 59.380 mốc, không một trọng tài nào.
+*/
+describe('tachChen kẹp sân (T863)', () => {
+  it('một cặp bị ép vào GÓC sân vẫn ở TRONG sân sau phép tách', () => {
+    /*
+      Ca xấu nhất của phép kẹp: hai người trùng khít ở đúng góc `(0, 0)`. Không
+      ngân sách, nên phép đẩy lấy cả `(SAN_GIAN_NGUOI + LE_TACH) / 2` mỗi phía
+      — hơn một mét rưỡi, và góc chỉ cho đi **một** chiều.
+    */
+    const goc: readonly Diem[] = [
+      { x: 0, y: 0 },
+      { x: 0, y: 0 },
+    ]
+    for (const d of tachChen(goc)) {
+      expect(trongSan(d.x, d.y), `(${d.x}, ${d.y})`).toBe(true)
+    }
+    // Và ở góc đối diện, nơi phép kẹp chạm cả hai trần.
+    const gocKia: readonly Diem[] = [
+      { x: DAI_SAN, y: RONG_SAN },
+      { x: DAI_SAN, y: RONG_SAN },
+    ]
+    for (const d of tachChen(gocKia)) {
+      expect(trongSan(d.x, d.y), `(${d.x}, ${d.y})`).toBe(true)
+    }
+  })
+
+  it('CẢ HÀNG THỦ trên một vạch vôi — 11 người, tất cả ở trong sân', () => {
+    /*
+      ⚠️ CHỐNG RỖNG: hai người ở một góc là một ca dựng tay. Đây là **hình dạng
+      thật** mà lát 1 sinh ra và `tranLienTuc.test.ts` bắt được — `kep-sau-hang-
+      thu` đặt cả hàng thủ lên **một** đường việt vị, và khi đường ấy là vạch
+      vôi thì mười một người cùng `x = 0`.
+    */
+    const vach: readonly Diem[] = Array.from({ length: 11 }, (_, i) => ({
+      x: 0,
+      y: (RONG_SAN * i) / 10,
+    }))
+    const sau = tachChen(vach)
+    expect(sau).toHaveLength(11)
+    for (const d of sau) {
+      expect(trongSan(d.x, d.y), `(${d.x}, ${d.y})`).toBe(true)
+    }
+  })
+
+  it('CA NGƯỢC — không có phép kẹp thì ĐÚNG ca trên đi ra ngoài sân', () => {
+    /*
+      Phép kiểm này không gọi mã sản phẩm; nó chứng rằng ba `it` trên **phân
+      biệt được** hai cách viết. Thiếu nó thì một `tachChen` không kẹp vẫn xanh
+      nếu phép đẩy tình cờ không với tới vạch — và cả T863 thành một dòng không
+      ai ràng. Đây là phép đẩy **nguyên văn** của `tachChen` cho ca hai người
+      trùng khít, chỉ **bỏ** dòng kẹp cuối.
+    */
+    const nua = (SAN_GIAN_NGUOI + 1e-6) / 2
+    // Hướng gỡ trùng của `tachChen` là một hướng cố định theo chỉ số, nên một
+    // trong hai phía chắc chắn đi về phía `x < 0` hoặc `y < 0` từ góc `(0, 0)`.
+    const khongKep = [
+      { x: 0 - nua, y: 0 },
+      { x: 0 + nua, y: 0 },
+    ]
+    expect(
+      khongKep.some((d) => !trongSan(d.x, d.y)),
+      'không kẹp thì phải có ô ra ngoài sân',
+    ).toBe(true)
+    expect(nua).toBeGreaterThan(1)
+  })
+
+  it('phép kẹp KHÔNG phá ngân sách — quãng thật không vượt ngân sách của chính ô', () => {
+    /*
+      🧮 **Chứng minh được, không chỉ đo:** điểm vào luôn **trong sân**, nên
+      trên mỗi trục điểm bị kẹp nằm **giữa** điểm vào và điểm đã đẩy. Do đó
+      `|kẹp − vào| ≤ |đẩy − vào|` trên từng trục, và cả trên chuẩn Euclid.
+
+      📌 Đây là lý do phép kẹp ở **CUỐI** chứ không trong vòng đẩy: `daDoi` cộng
+      dồn cú dời **trước** khi kẹp, nên nó ước lượng **CAO** so với quãng thật —
+      chiều an toàn. Kẹp rồi mới cộng sẽ cho tiêu ngân sách **hai lần** ở biên.
+    */
+    const sat: readonly Diem[] = [
+      { x: 0.1, y: 0.1 },
+      { x: 0.2, y: 0.1 },
+      { x: DAI_SAN - 0.1, y: RONG_SAN - 0.1 },
+      { x: DAI_SAN - 0.2, y: RONG_SAN - 0.1 },
+    ]
+    const nganSach = [0.8, 0.8, 0.8, 0.8]
+    const sau = tachChen(sat, nganSach)
+    sau.forEach((d, i) => {
+      const quang = Math.hypot(d.x - sat[i]!.x, d.y - sat[i]!.y)
+      expect(quang, `ô ${i} vượt ngân sách`).toBeLessThanOrEqual(
+        nganSach[i]! + 1e-9,
+      )
+      expect(trongSan(d.x, d.y), `ô ${i} ra ngoài sân`).toBe(true)
+    })
+    // ⚠️ CHỐNG RỖNG: phép tách phải THẬT SỰ đã dời ai đó, không trả y nguyên.
+    const daDoiAiDo = sau.some(
+      (d, i) => Math.hypot(d.x - sat[i]!.x, d.y - sat[i]!.y) > 1e-9,
+    )
+    expect(daDoiAiDo, 'phép tách phải dời ai đó').toBe(true)
+  })
+
+  it('⚠️ và CÁI GIÁ được ghim: cặp ở góc KHÔNG đạt sàn giãn, và đó là hình học', () => {
+    /*
+      Một `expect(cách ≥ SAN_GIAN_NGUOI)` cho mọi ca là một phép kiểm **sai**:
+      góc sân không có đủ chỗ. Ghim đúng thứ tự ưu tiên — *"trong sân"* là bất
+      biến **cứng**, *"giãn 3,8 m"* là **mục tiêu** — chứ không ghim ngược rồi
+      nới `trongSan` ra để nó xanh.
+    */
+    const goc: readonly Diem[] = [
+      { x: 0, y: 0 },
+      { x: 0, y: 0 },
+    ]
+    const sau = tachChen(goc)
+    const cach = Math.hypot(sau[0]!.x - sau[1]!.x, sau[0]!.y - sau[1]!.y)
+    expect(cach, 'góc sân không đủ chỗ cho cả sàn giãn').toBeLessThan(
+      SAN_GIAN_NGUOI,
+    )
+    // Nhưng nó vẫn tách được MỘT phần, không bỏ mặc hai người trùng khít.
+    expect(cach, 'và nó vẫn phải tách được một phần').toBeGreaterThan(0)
   })
 })

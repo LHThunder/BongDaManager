@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Spec** | `./spec.md` (Status `Planned`, **36 AC**: 17 ở US-40, 19 ở US-41) |
-| **Plan** | `./plan.md` (Status `Draft`, D147–D182, R68–R81) |
-| **Tiến độ** | 16/44 |
+| **Plan** | `./plan.md` (Status `Draft`, D147–D185, R68–R81) |
+| **Tiến độ** | 20/47 |
 | **Nền đo** | commit `9c89a7d` · **87 file test / 1.859 phép kiểm xanh** · bộ kiểm chạy **178 giây** · một trận liên tục **110,84 ms** (ca xấu 129,44) · ca xấu tệp xuất **5.332.957 byte / 6.440 hàng mỏng** |
 
 > Quy ước: `[P]` = có thể làm song song (khác file, không phụ thuộc nhau).
@@ -13,13 +13,13 @@
 > **Số task và số phase đi tiếp theo dãy của repo, không theo số spec.** Spec 001→T136,
 > 002→T224, 003→T344, 004→T441, 005→T526, 006→T628, 007→T762, 011→T818 (T763–T811 của plan,
 > cộng T812–T818 do `/implement` và các lượt xem của người dùng thêm). Nên spec 009 lấy
-> **T819–T862** và **Phase 67–73** (spec 011 dừng ở Phase 66). `T860`, `T861` và `T862` do `/implement` thêm ngày **2026-11-30**, sau khi người dùng chốt **D179**, **D181** rồi **D182**.
+> **T819–T865** và **Phase 67–73** (spec 011 dừng ở Phase 66). `T860`–`T865` do `/implement` thêm ngày **2026-11-30**, sau khi người dùng chốt **D179**, **D181**, **D182**, **D183**, **D184** rồi **D185**.
 >
 > ⚠️ **Spec 009 đi SAU spec 011 về số nhưng TRƯỚC về số spec, và đó không phải lỗi.** Spec 008
 > và 010 đã được dành **số spec** nhưng chưa dành số task; chúng lấy số còn trống lúc được
 > viết. Đừng đọc thứ tự số task như thứ tự số spec.
 
-> **44 task, 7 phase, ánh xạ 1-1 với bảy lát cắt của `plan.md` mục 9.**
+> **47 task, 7 phase, ánh xạ 1-1 với bảy lát cắt của `plan.md` mục 9.**
 >
 > ⚠️ **`T857`, `T858` và `T859` KHÔNG nằm ở phase cuối, và đó là cố ý.** `T857` và `T859` ở
 > **Phase 67** (lát 0) và `T858` ở **Phase 68** (ngay sau T829) — cả ba là task `/analyze` phải thêm —
@@ -370,7 +370,7 @@
   - ✅ **Ba phép kiểm của T861 ĐỎ đúng lúc T862 đổi ngân sách** — đó là việc chúng tồn tại để làm, và cả ba được ghim lại kèm lý do thay vì bị nới.
   - ✅ **Hai cổng đã thử phá:** bỏ phép chia hai ⇒ **1 đỏ** (AC-38.3(ii) 151 → 153); bỏ vế góc khỏi `min` ⇒ **4 đỏ**, AC-38.3(i) đi từ **0 lên 14**.
 
-- [ ] **T829** — Cắm `phanMucDich` + `dichTheoMucDich` vào vòng mốc, **thay** đường cũ và **gỡ** ba ký hiệu của nó.
+- [x] **T829** — Cắm `phanMucDich` + `dichTheoMucDich` vào vòng mốc, **thay** đường cũ và **gỡ** ba ký hiệu của nó.
   - File: `src/engine/lienTuc/tranLienTuc.ts`, `src/engine/lienTuc/viTriMet.ts`, `src/engine/lienTuc/viTriMet.test.ts`
   - Cách làm: thay `dichNguoiKhongBong(choDung[o], dBong, phanDichCuaO(o))`; gỡ `PHAN_DICH_THEO_BONG`, `phanDichCuaO`, `BIEN_DO_PHAN_DICH`, `dichNguoiKhongBong` cùng phép kiểm của chúng. **Giữ** `tamVungMet` — `nhatKy.ts` đọc nó.
   - Xong khi: `grep -c 'phanDichCuaO' src/engine/lienTuc/` = **0**; `grep -c 'tamVungMet' src/engine/lienTuc/nhatKy.ts` ≥ **1**; `npx tsc --noEmit` xanh; bảng vân tay T819 **khớp từng ký tự**.
@@ -388,6 +388,48 @@
   - ⚠️ **Hai cái giá phải ĐO, không đoán:** (1) tốc độ bóng trong pha dẫn nay bị kẹp bởi trần tốc độ **của người** (6,4–8,6 m/s), nên nó **có thể** chạm vế dải tốc độ của **AC-38.6** — kiểm vế ấy có lọc theo loại hành động không, và **báo số**; (2) `dangBay` còn nuôi neo trọng tài và `duongChuyen` của AC-38.10(b), nên cả hai đổi nghĩa cho pha dẫn — theo chiều **đúng hơn**, nhưng phải chạy lại `doCoHoc` và báo số.
   - AC: AC-41.9
   - Phụ thuộc: T829
+
+- [x] **T863** — ❗❗ `tachChen` **chưa bao giờ kẹp sân**, và lát 1 là thứ đầu tiên làm lỗ ấy nổ.
+  - File: `src/engine/lienTuc/coHoc.ts`, `src/engine/lienTuc/coHoc.test.ts`
+  - Cách làm: cho `tachChen` kẹp kết quả của **từng** thực thể vào trong sân sau khi đẩy. Kẹp ở **cuối**, không trong vòng đẩy: kẹp giữa vòng làm phép đẩy đọc một vị trí rồi ghi một vị trí khác, nên số vòng còn lại không hội tụ về cùng chỗ.
+  - ⚠️ **Và phải nói ra cái giá:** một cặp bị ép vào góc sân thì **không** còn đủ chỗ cho `SAN_GIAN_NGUOI`, nên sau phép kẹp vẫn còn cặp gần hơn sàn. Đó là hình học, không phải lỗi — và `coHoc.test.ts` phải ghim đúng mệnh đề ấy (*"trong sân là bất biến cứng; sàn giãn là mục tiêu"*), không ghim ngược.
+  - Xong khi: `tranLienTuc.test.ts` *"không ô nào ra ngoài sân"* về **0** khi **T829 đã được cắm**; bảng vân tay khớp **từng ký tự**; 11 tỉ lệ nợ cơ học **không tăng** so với nền đã ghim ở T829; **đo và báo** ba vế còn lại (AC-37.6, AC-49.6 sân 2D, AC-49.6 sa bàn) **trước** khi xin task thứ hai.
+  - ❗ **Người dùng chốt 2026-11-30**: *"hai task, đo giữa"*. Một nguyên nhân một task; **không** gộp phần ngân sách vào đây.
+  - 📊 **Phép đo khoanh nguyên nhân — áp T829 rồi TẮT HẲN ngân sách tách:** AC-37.6 **32 → 0** ✅ · AC-49.6 sân 2D **1,74% → đạt** ✅ · ô ra ngoài sân **160 → 102** ❌ (nên **không** phải chuyện ngân sách) · AC-49.6 sa bàn **1,77% → 0,80 > 0,20** ❌❌.
+  - 🐞 **Và phép đo chỉ đúng chỗ:** 160 ô-mốc ra ngoài sân là **ô 1–4, 6, 12–15** — **toàn hậu vệ** — lệch lớn nhất **0,78 m** trên 59.380 mốc, không một trọng tài nào và không quả bóng nào. `0,78` ≈ một nửa `(SAN_GIAN_NGUOI + LE_TACH)/2`: **đúng một cú dời**.
+  - 📌 **Vì sao chỉ nổ bây giờ:** trước T829 đội hình co giãn **song song** nên không có cụm người bị ép vào vạch. `kep-sau-hang-thu` đặt **cả hàng thủ lên một đường việt vị** và `kem-nguoi` dán hậu vệ lên tiền đạo — hai cụm ấy là chỗ cú dời đi ra ngoài.
+  - ⚠️ Nó sửa cơ học của spec 007, nên bảng vân tay là cổng **đầu tiên** phải đo.
+  - AC: — (hạ tầng: giữ bất biến *"mọi ô có mặt đều trong sân"* của spec 007 khi lát 1 đã được cắm)
+  - Phụ thuộc: T829
+
+- [x] **T864** — ❗❗ `kem-nguoi` nhắm sàn **CŨ** (2,0 m) trong khi `tachChen` giữ sàn **3,1 m**.
+  - File: `src/engine/lienTuc/mucDich.ts`, `src/engine/lienTuc/mucDich.test.ts`, `src/ui/batBienSaBan.test.ts`
+  - Cách làm:
+    1. `dichTheoMucDich('kem-nguoi', …)` lấy lệch **`SAN_GIAN_NGUOI`**, không `BAN_KINH_TRANH`. Nhập từ `coHoc.ts` — đừng viết lại con số.
+    2. Viết lại chú thích tại chỗ: nó đang khai `BAN_KINH_TRANH` là *"đúng khoảng mà `tachChen` muốn giữ"*, và **T860 làm câu ấy sai**.
+    3. `mucDich.test.ts` ràng **tính chất**, không con số: lệch của `kem-nguoi` phải **≥ sàn của `tachChen`**, nên ngày ai nâng sàn lần nữa thì phép kiểm đỏ chứ không trôi im.
+    4. `batBienSaBan.test.ts` thêm một phép kiểm **dẫn lại** ngưỡng chồng đĩa từ chính phép chiếu (`BAN_KINH / (tiSaBan · sin GOC_SA_BAN)` = **3,6062** m và `BAN_KINH / tiLeMet` = **3,0068** m) rồi khai thẳng: `SAN_GIAN_NGUOI = 3,1` **qua** cổng 2D theo cấu trúc và **không** qua cổng trục sâu của sa bàn, nên phần dư của sa bàn là **thống kê**, đo được **0,087%** — dưới dây bẫy **0,2%**.
+  - Xong khi: `batBienSaBan.test.ts` **11/11 xanh** khi **T829 đã được cắm** (cả ba cổng: cặp < 1%, mốc < 20%, dây bẫy < 0,2%); bảng vân tay khớp **từng ký tự**; 11 tỉ lệ nợ cơ học **không tăng** so với nền đã ghim ở T829; **đo và báo** tỉ lệ cặp xấu mới của **cả hai** khung.
+  - ❗ **Người dùng chốt 2026-11-30**: *"sàn riêng cho cặp chồng đĩa, task riêng"*. 🐞 **Nhưng ĐỊA CHỈ tôi đưa họ SAI, lần thứ hai trong cùng một spec.** Tôi khai AC-49.6 trên sa bàn *"vỡ theo cấu trúc"* vì `3,1 < 3,6062`. Phép đo hình học bác câu ấy: **95,1%** cặp xấu có `d < 3,1` m, tức **bên trong** sàn; chiều sâu chỉ giải thích **4,9%**, và riêng phần ấy (**0,087%**) đã qua cổng. Quyết định của người dùng không đổi; chỉ địa chỉ đổi.
+  - 📊 **Phép đo (3 mã, 1.336.690 cặp, 23.597 cặp xấu = 1,765%):** `d` trung vị **2,296 m**, p25 **1,735**, p75 **2,411**, max **3,591**; 36,2% có `d < 2,0` m. Dồn ngay **trên 2,0 m** — đúng chỗ `kem-nguoi` nhắm. `dy/d` trung bình **0,333**: lệch **ngang**, không theo chiều sâu.
+  - 🧮 **Và hằng ấy từng ĐÚNG:** chú thích của `kem-nguoi` khai lệch `BAN_KINH_TRANH = 2,0` là *"đúng khoảng mà `tachChen` muốn giữ"*. Câu ấy đúng tới **T860**, khi sàn đi **2,0 → 3,1** (D179). Từ mốc ấy chú thích tự mô tả cái lỗi của mình, và **T829** là thứ đầu tiên phát `kem-nguoi` nên nó mới nổ.
+  - 📌 **Lệch mới là `SAN_GIAN_NGUOI`, không `SAN_GIAN_NGUOI + LE_TACH`:** `tachChen` chỉ ra tay khi `d < SAN_GIAN_NGUOI`, nên nhắm đúng sàn là lệch **nhỏ nhất** mà hai lớp không đánh nhau — phép kèm **chặt nhất** còn hợp lệ.
+  - 📌 **Và nó rẻ hơn đúng cái người dùng lo:** không cú dời nào **không ngân sách**, nên nợ cơ học không có chỗ bùng như ở T860.
+  - AC: — (hạ tầng: giữ AC-49.6 của spec 011 khi lát 1 đã được cắm)
+  - Phụ thuộc: T863
+
+- [x] **T865** — ❗❗ Sàn giãn **3,1 → 3,8 m** và **TẮT** ngân sách tách ở chỗ gọi.
+  - File: `src/engine/lienTuc/coHoc.ts`, `src/engine/lienTuc/coHoc.test.ts`, `src/engine/lienTuc/tranLienTuc.ts`, `src/engine/lienTuc/tranLienTuc.test.ts`, `src/engine/lienTuc/doCoHoc.test.ts`, `src/engine/lienTuc/doMucDich.test.ts`
+  - ✅ **Xong 2026-11-30.** `batBienSaBan.test.ts` **11/11 xanh** — AC-49.6 nay đúng **theo cấu trúc**; bảng vân tay **772/772 khớp từng ký tự**; `tsc --noEmit` sạch.
+  - ❗ **Người dùng chốt sau phép quét 21 điểm, ba vòng** (D185): *"sàn 3,8 + tắt ngân sách"*. Hai núm kia bị **phép đo** loại: bán kính đĩa — không giá trị nào trong `1,4…2,7` qua cả ba cổng (ở `1,4` cổng mốc vẫn **40%**); ngưỡng hợp đồng — cổng chặn là *"mốc < 20%"*, hôm nay **92%**, nới nó là bỏ nó.
+  - 🧮 **Vì sao 3,8 và không 3,65:** luật chóp `k ∈ (0,712 ; 0,730]` cho sàn nhỏ nhất qua được là `2,6 / 0,712 =` **3,65**, nhưng ở đó lề **bằng không** — qua ở bán kính 2,6 với 1,56% rồi vỡ ở 2,7 với **29,9%**. `3,8` mua **một bậc lưới** với giá **+9,2%** nợ.
+  - 🐞 **Và việc tắt ngân sách để lại HAI hệ quả thật, cả hai đã sửa trong task này:**
+    1. **`SO_VONG_TACH` 24 → 48.** Ca 22 người trùng khít dừng ở `3,7939` m, thiếu **6 mm**; đo lại cần **hai lượt** gọi `tachChen`. Nâng trần **không tốn gì** ở mốc trận thật vì vòng lặp `break` khi hết chen — và bảng vân tay khớp từng ký tự chứng điều đó.
+    2. **`khongDayThuMonXaThem`.** Vòng cấm đông người đẩy thủ môn qua vạch một phần ba: **0,3247%** số mốc so với cổng **0,1%** của **AC-49.1** — một AC người dùng đã chốt, nên không được ghim lại. Hàm chỉ **lấy lại** một phần cú dời mà chính phép tách vừa thêm, nên nó **giảm** dịch chuyển chứ không tăng; đó là chỗ nó khác hẳn phép *"kẹp vị trí"* mà `kepDichThuMon` đã bác.
+  - 📊 **Cái giá, ghim lại tường minh:** nợ mã[0] **458 → 1.579** (×3,45); trên 10 mã tổng tử số **4.480 → 16.465**. **Bốn** vế bật từ tử số 0 — AC-38.1(i), AC-38.2 cả hai chiều, AC-38.4(ngang) — và đó là mất mát thật, đã gọi tên ở `doCoHoc.test.ts`. Lề trợ lý nêu lại **23 → 24** m (AC-38.10 giao 25).
+  - 📌 **Và nó dịch CẢ NĂM con số nền của US-40 + AC-41.6**, tất cả đúng chiều: AC-40.1 tỉ lệ trong dải `0,00023 → 0,3407` (**×1.480**); AC-40.2 `0 → 0,0871` (**từ rỗng**); AC-40.5 chênh ngang `−0,090 → +1,053` m và **1/20 → 20/20** nửa trận đúng dấu; AC-41.6 đứng im `72,24% → 59,82%`. ⚠️ AC-40.3 là vế **duy nhất** tốt đi xuống: `r` `0,92 → 0,665`, **vẫn đạt** ngưỡng 0,6 nhưng lề chỉ còn **0,065** — vế duy nhất mà lát 2 có thể làm vỡ.
+  - AC: — (hạ tầng: trả AC-49.6 của spec 011 về đúng **theo cấu trúc** khi lát 1 đã được cắm)
+  - Phụ thuộc: T864
 
 - [ ] **T830** — Vế đo cho năm AC nặng nhất của lát này.
   - File: `src/engine/lienTuc/doMucDich.ts`, `src/engine/lienTuc/doMucDich.test.ts`

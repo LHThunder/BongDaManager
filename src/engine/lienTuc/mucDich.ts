@@ -1,6 +1,4 @@
 import {
-  DAI_SAN,
-  RONG_SAN,
   SAU_VONG_CAM,
   TAM_X,
   TAM_Y,
@@ -10,6 +8,8 @@ import {
 import {
   BAN_KINH_TRANH,
   kepDichThuMon,
+  kepTrongSan,
+  SAN_GIAN_NGUOI,
   type Diem,
 } from './coHoc'
 import { GIAN_TRONG_VUNG, LUI_VE_SAN_MINH, TI_LE_COT_MET } from './viTriMet'
@@ -222,21 +222,15 @@ export interface BoiCanhNguoi {
 }
 
 /** Kẹp một số vào `[tu, den]`. */
-function kep(v: number, tu: number, den: number): number {
-  return Math.min(Math.max(v, tu), den)
-}
+/*
+  📌 **`kepTrongSan` đã DỜI sang `coHoc.ts` (T863) và file này NHẬP LẠI nó.**
 
-/**
- * Kẹp một điểm vào trong sân.
- *
- * ⚠️ **`trongSan` của `hinhHocSan.ts:92` là một VỊ TỪ (`boolean`), không phải
- * một phép kẹp** — `plan.md` mục 5 viết *"đích luôn được `trongSan` kẹp"* và
- * câu ấy không dựng được như đã viết. Ở đây dựng phép kẹp, rồi phép kiểm dùng
- * `trongSan` đúng việc của nó: **khẳng định** kết quả.
- */
-function kepTrongSan(d: Diem): Diem {
-  return { x: kep(d.x, 0, DAI_SAN), y: kep(d.y, 0, RONG_SAN) }
-}
+  `tachChen` nay cần đúng phép kẹp ấy, và `mucDich.ts` **nhập từ** `coHoc.ts` —
+  nên để nó ở đây rồi nhập ngược là một **vòng phụ thuộc**, còn nhân bản nó là
+  dựng hai bản chép tay của một phép kẹp sân, đúng bài học của **T825**. Chú
+  thích đầy đủ (kể cả chuyện `trongSan` là một vị từ chứ không một phép kẹp)
+  nay ở `coHoc.ts` cạnh định nghĩa.
+*/
 
 /** `+1` nếu bên này tấn công về phía `x` lớn, `−1` nếu ngược lại. */
 function chieuTan(ben: BenSan): number {
@@ -378,9 +372,11 @@ export function dichTheoMucDich(mucDich: MucDich, bc: BoiCanhNguoi): Diem {
 
     /*
       Đứng **phía khung thành nhà** so với người bị kèm, đúng một
-      `BAN_KINH_TRANH` — cùng lý lẽ mà `LUI_VE_SAN_MINH` của `viTriMet.ts` ghi
-      lại, và đúng khoảng mà `tachChen` muốn giữ. Lấy lệch nhỏ hơn là đặt đích
-      vào chỗ `tachChen` sẽ đẩy ra, tức bắt hai lớp đánh nhau mỗi mốc.
+      ⚠️ **Bản đầu lấy `BAN_KINH_TRANH`; T864 đổi sang `SAN_GIAN_NGUOI`** —
+      cùng lý lẽ mà `LUI_VE_SAN_MINH` của `viTriMet.ts` ghi lại, nhưng với con
+      số **đúng**: lệch phải bằng khoảng mà `tachChen` **thật sự** muốn giữ.
+      Lấy lệch nhỏ hơn là đặt đích vào chỗ `tachChen` sẽ đẩy ra, tức bắt hai
+      lớp đánh nhau mỗi mốc — xem khối ❗❗ ngay trên `case 'kem-nguoi'`.
 
       Không kèm ai thì **ép quả bóng**: một người mang `kem-nguoi` mà không có
       đối tượng vẫn phải đi đâu đó, và đi về phía bóng là thứ gần nhất với ý
@@ -388,10 +384,38 @@ export function dichTheoMucDich(mucDich: MucDich, bc: BoiCanhNguoi): Diem {
       `kem-nguoi` kèm một ô đối phương — nhưng hàm này **thuần** và gọi được từ
       bất cứ đâu, nên nhánh phải có nghĩa.
     */
+    /*
+      ❗❗ **LỆCH LÀ `SAN_GIAN_NGUOI`, KHÔNG `BAN_KINH_TRANH` — T864, D184.**
+
+      Chú thích ngay trên khai lệch `BAN_KINH_TRANH = 2,0` là *"đúng khoảng mà
+      `tachChen` muốn giữ"*, và nó **đúng cho tới T860**, khi người dùng chốt
+      nâng sàn giãn **2,0 → 3,1** (D179). Từ mốc ấy câu ấy sai và chính nó mô
+      tả cái lỗi của mình: *"lấy lệch nhỏ hơn là đặt đích vào chỗ `tachChen` sẽ
+      đẩy ra, tức bắt hai lớp đánh nhau mỗi mốc"*. `T829` là thứ đầu tiên phát
+      `kem-nguoi`, nên lỗ ấy mới nổ ở đây.
+
+      📊 **Đo được, 3 mã / 1.336.690 cặp:** AC-49.6 đếm **23.597** cặp không
+      phân biệt được trên sa bàn (**1,765%**, cổng là 1% và dây bẫy 0,2%), `d`
+      trung vị **2,296 m** và p75 **2,411 m** — dồn ngay **trên 2,0 m**, đúng
+      chỗ hàm này nhắm. **95,1%** cặp xấu có `d < 3,1` m, tức **bên trong** cái
+      sàn mà `tachChen` phải thi hành.
+
+      🐞 **Và phép đo ấy bác một chẩn đoán tôi đã đưa người dùng:** tôi khai
+      AC-49.6 trên sa bàn *"vỡ theo cấu trúc"* vì ngưỡng chồng đĩa theo trục sâu
+      là **3,6062 m** > `3,1`. Chiều sâu chỉ giải thích **4,9%** số cặp xấu, tức
+      **0,087%** số cặp — **dưới** dây bẫy 0,2%. Và `dy/d` trung bình **0,333**:
+      chúng lệch **ngang**, không theo chiều sâu.
+
+      📌 **`SAN_GIAN_NGUOI`, không `SAN_GIAN_NGUOI + LE_TACH`:** `tachChen` chỉ
+      ra tay khi `d < SAN_GIAN_NGUOI`, nên nhắm **đúng** sàn là lệch **nhỏ
+      nhất** mà hai lớp không đánh nhau — tức phép kèm **chặt nhất** còn hợp lệ.
+      `mucDich.test.ts` ràng đúng **tính chất** ấy (`lệch ≥ sàn`), không ràng
+      con số, nên ngày ai nâng sàn lần nữa thì phép kiểm **đỏ** chứ không trôi.
+    */
     case 'kem-nguoi': {
       const nham = bc.nguoiBiKem ?? bc.bong
       return kepTrongSan({
-        x: nham.x - chieu * BAN_KINH_TRANH,
+        x: nham.x - chieu * SAN_GIAN_NGUOI,
         y: nham.y,
       })
     }

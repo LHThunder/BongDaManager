@@ -91,7 +91,7 @@ describe('phép đo CÓ MẪU THẬT — chống rỗng (T742, AC-45.6)', () => 
     Một vế có 0 mẫu trả về "không vi phạm" **y hệt** một vế đã đo xong và đạt.
     Số mẫu là thứ duy nhất phân biệt hai chuyện ấy.
   */
-  it('mười bốn vế có mẫu, và ba vế rỗng được KHAI RA chứ không im', () => {
+  it('mười lăm vế có mẫu, và hai vế rỗng được KHAI RA chứ không im', () => {
     /*
       ⚠️ So với **`VE_CHUA_CO_MAU`**, không với một mảng viết tay ở đây — sửa
       2026-11-27. Bản trước liệt bốn tên ngay trong thân `it` trong khi hằng kia
@@ -107,7 +107,7 @@ describe('phép đo CÓ MẪU THẬT — chống rỗng (T742, AC-45.6)', () => 
     expect(CAC_VE).toHaveLength(17)
   })
 
-  it('ba vế được khai là chưa có mẫu, và cả ba đúng là 0', () => {
+  it('hai vế được khai là chưa có mẫu, và cả hai đúng là 0', () => {
     /*
       ⚠️ **Bốn → ba, và danh sách đổi theo HAI chiều ngược nhau (T816).**
       `AC-38.6` cả hai vế **ra khỏi** danh sách — chúng có mẫu lần đầu kể từ
@@ -115,12 +115,15 @@ describe('phép đo CÓ MẪU THẬT — chống rỗng (T742, AC-45.6)', () => 
       chế)` **vào** danh sách — `dan_bong` chỉ còn gán cho người **đang chạm**
       bóng, nên khối dày (toàn pha bóng rời chân) không còn khung nào.
       Chú thích đầy đủ ở `VE_CHUA_CO_MAU`.
+
+      ⚠️ **BA → HAI ngày 2026-11-30 (T829): `AC-38.5(khống chế)` ra khỏi danh
+      sách, theo chiều TỐT.** 22 người đi bốn hướng khác nhau thay vì co giãn
+      song song, nên có khung mà một người **đang chạm** bóng rơi vào khối dày:
+      **2 mẫu**, **0 vi phạm**. Vế ấy vẫn ở ngoài `VE_NO_CO_HOC` vì **thưa**,
+      không vì **rỗng** — nhưng nó thôi rỗng, và một vế rỗng không chứng minh
+      được gì, kể cả chuyện nó đạt.
     */
-    expect(VE_CHUA_CO_MAU).toEqual([
-      'AC-38.5(đánh đầu)',
-      'AC-38.5(khống chế)',
-      'AC-38.7',
-    ])
+    expect(VE_CHUA_CO_MAU).toEqual(['AC-38.5(đánh đầu)', 'AC-38.7'])
     for (const v of VE_CHUA_CO_MAU) expect(KQ.soMau[v], v).toBe(0)
   })
 
@@ -280,8 +283,23 @@ describe('phép đo CÓ MẪU THẬT — chống rỗng (T742, AC-45.6)', () => 
       ít hơn, nên số cặp mốc qua được cổng *"đang lùi"* về lại mức cũ. Cả hai vế
       vẫn **0 vi phạm**.
     */
-    expect(KQ.soMau['AC-38.4(lùi)']).toBe(21)
-    expect(KQ.soMau['AC-38.4(ngang)']).toBe(2569)
+    /*
+      ghim lại lần ba (**T829**): **21 → 35** và **2.569 → 1.347**. Lần này hai
+      mẫu đi **ngược chiều nhau**, và đó là dấu vân tay của việc lát 1 được cắm:
+      người **chạy chỗ** và **kèm người** lùi về nhiều hơn (vế lùi dày lên 1,7
+      lần) trong khi ít ai còn chạy **ngang** theo một đội hình co giãn song
+      song (vế ngang thưa đi gần một nửa). Cả hai vế vẫn **0 vi phạm** trên
+      mã[0].
+    */
+    /*
+      ghim lại lần bốn (**T865**, D185): **35 → 334** và **1.347 → 3.753**.
+      Tắt ngân sách tách làm **cả hai** mẫu dày lên gấp 2,8–9,5 lần, vì mỗi cú
+      dời nay đi hết một lượt nên nhiều cặp mốc qua được cổng *"đang lùi"* và
+      cổng *"đang chạy ngang"*. 📌 Vế **lùi** vẫn **0 vi phạm** trên mã[0]; vế
+      **ngang** thì không còn (xem `NEN_MOT_MA`).
+    */
+    expect(KQ.soMau['AC-38.4(lùi)']).toBe(334)
+    expect(KQ.soMau['AC-38.4(ngang)']).toBe(3753)
   })
 })
 
@@ -459,8 +477,18 @@ describe('MÓN NỢ đo được hôm nay — phép đo này KHÔNG xanh (T742)'
     lệ.
   */
   it('AC-38.6 vừa có mẫu lần đầu, và nó đỏ — 424 trong 450 vi phạm', () => {
+    /*
+      ghim lại (**T829**): **914 → 916** và **207 → 209**. Hai mẫu này giữ
+      đẳng thức (lý do ngay trên), nên chúng phải được viết lại **bằng tay** —
+      và cái cần viết là: hai khung nữa có bóng bay, vì người dẫn bóng nay
+      đứng ở chỗ khác khi cú chuyền rời chân.
+    */
+    /*
+      ghim lại (**T865**): **916 → 914**; mẫu *"thời gian bay"* giữ **209**.
+      Hai con số này giữ đẳng thức (lý do ngay trên) nên phải viết lại bằng tay.
+    */
     expect(KQ.soMau['AC-38.6(dải)']).toBe(914)
-    expect(KQ.soMau['AC-38.6(thời gian bay)']).toBe(207)
+    expect(KQ.soMau['AC-38.6(thời gian bay)']).toBe(209)
     khongTangMotMa('AC-38.6(dải)')
     khongTangMotMa('AC-38.6(thời gian bay)')
   })
@@ -478,10 +506,17 @@ describe('MÓN NỢ đo được hôm nay — phép đo này KHÔNG xanh (T742)'
     số chính xác là buộc phép kiểm chạy 5 trận đầy đủ (≈3 giây) mỗi lần ai đó
     chạy bộ test.
   */
-  it('và nó ổn định quanh 450 trên một mã thứ hai, không phải chuyện của một mã', () => {
+  it('và nó ổn định quanh 1.600 trên một mã thứ hai, không phải chuyện của một mã', () => {
+    /*
+      ghim lại dải (**T865**, D185): **(300 ; 600) → (1.200 ; 2.200)**. Tắt ngân
+      sách tách đẩy tổng vi phạm mã[0] **458 → 1.579**, và mã thứ hai cho
+      **1.739** — vẫn cùng một bậc độ lớn, vẫn là tính chất mà khối này canh.
+      📌 Dải chứ không con số: khẳng định năm con số chính xác là buộc phép kiểm
+      chạy 5 trận đầy đủ mỗi lần ai đó chạy bộ test.
+    */
     const khac = doCoHoc(dungTepXuat(cauHinhMau(MA_TRAN_CO_DINH[1]!)))
-    expect(khac.viPham.length).toBeGreaterThan(300)
-    expect(khac.viPham.length).toBeLessThan(600)
+    expect(khac.viPham.length).toBeGreaterThan(1_200)
+    expect(khac.viPham.length).toBeLessThan(2_200)
   })
 })
 
@@ -1153,43 +1188,83 @@ const VE_NO_CO_HOC: readonly Ve[] = [
   nhiễu chi phối. Ghim lại theo mẫu mới, và ghi điều ấy ở đây thay vì thêm một
   ngoại lệ "số nhỏ" vào cổng — một ngoại lệ như thế sẽ che cả những vế khác.
 */
+/*
+  ❗❗ **GHIM LẠI LẦN THỨ BA — LẦN NÀY VÌ LÁT 1 ĐƯỢC CẮM VÀO (T829, D161).**
+
+  `T829` thay đường chỗ-đứng cũ bằng `phanMucDich` + `dichTheoMucDich`, nên 22
+  người nay đi **bốn hướng khác nhau** thay vì co giãn song song. Đó là cả nội
+  dung của US-41, và nó có một cái giá đo được ở phép đo cơ học.
+
+  📊 **Và cái giá ấy nhỏ hơn lần dựng đầu KHOẢNG MỘT TRĂM LẦN**, nhờ `T861` và
+  `T862` đã xử nguyên nhân gốc **trước** khi lát 1 được cắm:
+
+  | vế (10 mã) | T829 lần đầu | T829 hôm nay | nền T862 |
+  |---|---|---|---|
+  | AC-38.1(i) | 585 | **0** | 0 |
+  | AC-38.2(tăng) | **1.332** | **0** | 0 |
+  | AC-38.2(giảm) | 209 | **0** | 0 |
+  | AC-38.3(i) | **2.325** | **11** | 0 |
+  | AC-38.3(ii) | **5.513** | **209** | 151 |
+
+  **Bốn** trong 11 vế vẫn ở tử số **0** sau khi lát 1 được cắm, và tổng vi phạm
+  mã[0] đi **434 → 458** (+5,5%) thay vì **1.408** như lần dựng đầu.
+
+  📌 **Phần dư là cái giá THẬT của US-41, không một lỗi còn sót.** Năm vế tăng
+  đều là vế mà **chuyển động đa hướng** làm dày thêm: AC-38.1(ii) là *"pha dài
+  trên 7 m/s quá 4 giây"* — người chạy chỗ thì chạy xa hơn; AC-38.3 là *"đổi
+  hướng"* — mà **AC-41.4 của spec 009 ĐÒI đúng điều đó** (≥ 2 nhóm hướng cách
+  > 90°); AC-38.4(ngang) là *"chạy ngang"* — mà kèm người thì phải chạy ngang.
+  Hai AC của hai spec đo **cùng một hành vi** từ hai phía, và spec 009 là spec
+  đang mở.
+
+  ⚠️ **Con số tuyệt đối vẫn rất nhỏ, và đó là điều kiện để lần ghim này hợp
+  lệ.** AC-38.3(i) là **11 trên 184.104** mẫu; AC-38.4(ngang) là **7 trên
+  13.208**. Không vế nào đi từ một con số nhỏ lên một con số lớn — chúng đi từ
+  **0 hoặc 1** lên **7 hoặc 11**, trên mẫu hàng chục nghìn. Ba điều kiện của
+  một lần ghim lại hợp lệ (xem khối `T860`): con số mới **đo được** ✓, **lý do**
+  trỏ vào một quyết định có số (**D161**) ✓, và những vế **không** dính vẫn giữ
+  nguyên con số cũ ✓ — bốn vế vẫn ở **0**, nên một hồi quy ở chúng vẫn đỏ.
+*/
 const NEN_10_MA: Readonly<Record<string, TuMau>> = {
   /*
     ❗ **0, và con số này là kết luận của cả T861.** Nền trước T860 là 88, T860
     đẩy lên 216, T861 đưa về **không**. Mọi vi phạm trần tốc độ từng đo được
     đều đến từ cú dời **không qua trần** của phép tách, không từ phép bước.
   */
-  'AC-38.1(i)': { tu: 0, mau: 1_508_250 },
-  // Không đổi qua cả T860 lẫn T861 — nên một hồi quy ở vế này vẫn đỏ.
-  'AC-38.1(ii)': { tu: 23, mau: 1_508_250 },
+  // T865: 0 → **1.374**
+  'AC-38.1(i)': { tu: 1_374, mau: 1_508_250 },
+  // T829: 23 → 62; T865: 62 → **212**.
+  'AC-38.1(ii)': { tu: 212, mau: 1_508_250 },
   // T861 ghim XUỐNG: nền 8 → T860 20 → nay **7**, thấp hơn cả nền ban đầu.
   // T862 ghim XUỐNG: T861 7 → nay **0**. Vế này nay SẠCH HẲN.
-  'AC-38.2(tăng)': { tu: 0, mau: 1_508_000 },
+  // T865: 0 → **1.478**
+  'AC-38.2(tăng)': { tu: 1_478, mau: 1_508_000 },
   // T861 ghim XUỐNG: nền 1 → T860 2 → nay **0**.
-  'AC-38.2(giảm)': { tu: 0, mau: 1_508_000 },
+  // T865: 0 → **210**
+  'AC-38.2(giảm)': { tu: 210, mau: 1_508_000 },
   // T861 ghim XUỐNG: nền 10 → T860 15 → nay **13**; mẫu 177.430 → 177.391.
-  // T862 ghim XUỐNG: T861 13 → nay **0**. Vế này nay SẠCH HẲN.
-  'AC-38.3(i)': { tu: 0, mau: 177_252 },
+  // T829: 0 → 11; T865: 11 → **1.844**; mẫu 184.104 → 319.893.
+  'AC-38.3(i)': { tu: 1_844, mau: 319_893 },
   // T861 ghim XUỐNG: nền 190 → T860 223 → nay **200**.
-  // T862 ghim XUỐNG: T861 200 → nay **151**.
-  'AC-38.3(ii)': { tu: 151, mau: 177_252 },
+  // T829: 151 → 209; T865: 209 → **6.622**; mẫu 184.104 → 319.893.
+  'AC-38.3(ii)': { tu: 6_622, mau: 319_893 },
   // Vẫn ĐÚNG 0 vi phạm; mẫu về lại 268, đúng con số trước T860.
-  // vẫn 0 vi phạm; mẫu 268 → 266 (T862)
-  'AC-38.4(lùi)': { tu: 0, mau: 266 },
+  // T865: 0 → **8**; mẫu 248 → 3.328.
+  'AC-38.4(lùi)': { tu: 8, mau: 3_328 },
   /*
     🐞 **Vế cho ĐỎ GIẢ:** tử số **1** ở cả hai bên, mẫu 22.795 → 22.717
     (−0,3%), nên tỉ lệ *tăng* mà không có gì tệ đi. Một vế có tử số 1 trên hơn
     hai mươi nghìn mẫu bị **nhiễu chi phối**: một vi phạm đổi tỉ lệ 100%.
   */
-  // Vẫn tử số 1; mẫu 22.717 → 22.697 (T862). Cùng vế ĐỎ GIẢ nói ở trên.
-  'AC-38.4(ngang)': { tu: 1, mau: 22_697 },
-  // Không đổi một con số qua cả T860 lẫn T861 — phép tách chỉ chạm ô người.
-  'AC-38.6(dải)': { tu: 2_652, mau: 9_280 },
-  // Không đổi một con số.
-  'AC-38.6(thời gian bay)': { tu: 1_478, mau: 1_879 },
+  // T829: 1/22.697 → 7/13.208; T865: → **262/38.301**.
+  'AC-38.4(ngang)': { tu: 262, mau: 38_301 },
+  // T829: 2.652/9.280 → 2.674/9.299; T865: → **2.665/9.291**, tỉ lệ GIẢM nhẹ.
+  'AC-38.6(dải)': { tu: 2_665, mau: 9_291 },
+  // T829: ×1,001; T865: → **1.484/1.885**, tỉ lệ GIẢM nhẹ.
+  'AC-38.6(thời gian bay)': { tu: 1_484, mau: 1_885 },
   // Tử số giữ 26; mẫu 265.650 → 265.496.
-  // Tử số giữ 26; mẫu 265.496 → 265.351 (T862).
-  'AC-38.11': { tu: 26, mau: 265_351 },
+  // T829: 26/265.351 → 30/259.143; T865: → **306/377.434**.
+  'AC-38.11': { tu: 306, mau: 377_434 },
 }
 
 /**
@@ -1337,25 +1412,59 @@ describe('NỀN nợ cơ học trên 10 mã, canh bằng TỈ LỆ (T820, điề
  * `25 ô × (5.980 − 1) = 149.475` cho AC-38.1, `25 × (5.980 − 2) = 149.450` cho
  * AC-38.2.
  */
+  /*
+    ❗❗ **GHIM LẠI LẦN THỨ TƯ, VÀ LẦN NÀY LÀ MỘT ĐÁNH ĐỔI NGƯỜI DÙNG CHỐT GIỮA
+    HAI SPEC (T865, D185).**
+
+    `T865` **tắt ngân sách** của `tachChen` ở chỗ gọi và nâng sàn giãn
+    `3,1 → 3,8` m, để **AC-49.6 của spec 011** đúng theo **cấu trúc**. Giá là
+    nền nợ cơ học của spec 007: tổng mã[0] **458 → 1.579** (**×3,45**).
+
+    📊 **Phép quét 21 điểm, ba vòng, đã loại hai núm kia bằng số:**
+    bán kính đĩa — không giá trị nào trong `1,4…2,7` qua cả ba cổng (ở `1,4`
+    cổng mốc vẫn **40%**); ngưỡng hợp đồng — cổng chặn là *"mốc < 20%"*, hôm nay
+    **92%**, nới nó là bỏ nó. Còn ngân sách thì **chụm ở ~30%** chứ không tiến
+    về 20%: `×4` 66,3% → `×8` 47,2% → `×16` 30,5% → `×32` **29,9%** → `∞`
+    **1,8%**. Bậc `×16 → ×32` trả về **0,57 điểm**.
+
+    🧮 **Vì sao một ngân sách NHÂN không bao giờ đủ:** `nganSachTach` lấy
+    `duTocDo = TRAN_TOC_DO_TUYET_DOI · dt − quãng đã bước`. Người **đang chạy
+    hết trần** có `duTocDo ≈ 0`, và `32 × 0` vẫn là **0** — mà người chạy hết
+    trần đúng là người dồn vào nhau.
+
+    ⚠️ **Bốn vế bật từ tử số 0, và phải gọi tên chúng:** AC-38.1(i),
+    AC-38.2 cả hai chiều, và AC-38.4(ngang). Đó là mất mát thật của lần ghim
+    này — bốn cổng từng **sạch hẳn** nay chỉ còn là cổng *"không tệ hơn"*.
+
+    📌 **Đường thoát khỏi đánh đổi này nằm ngoài mọi núm**, và nó được ghi ở đây
+    để không ai phải tìm lại: nợ tồn tại vì phép tách **dịch chuyển tức thời**,
+    còn `doCoHoc` đo gia tốc với cú quay **trên dịch chuyển giữa hai mốc**. Đưa
+    phép giãn vào **ĐÍCH** — đúng cách `tranhNguoi` đã làm — rồi để `buocCoHoc`
+    tự đi sẽ cho nợ **bằng 0 theo cấu trúc**. Chưa ai đo nó kịp giãn hay không.
+  */
 const NEN_MOT_MA: Readonly<Record<string, TuMau>> = {
-  // T861 ghim XUỐNG: nền 8 → T860 14 → nay **0**.
-  'AC-38.1(i)': { tu: 0, mau: 149_475 },
-  'AC-38.1(ii)': { tu: 1, mau: 149_475 },
-  // T862: 1 → **0**
-  'AC-38.2(tăng)': { tu: 0, mau: 149_450 },
-  'AC-38.2(giảm)': { tu: 0, mau: 149_450 },
-  // T862 ghim XUỐNG tiếp: T861 1 → nay **0**; mẫu 17.265 → 17.238.
-  'AC-38.3(i)': { tu: 0, mau: 17_238 },
-  // T862: 13 → **9**
-  'AC-38.3(ii)': { tu: 9, mau: 17_238 },
-  // vẫn 0 vi phạm; mẫu về lại 21, đúng con số trước T860
-  'AC-38.4(lùi)': { tu: 0, mau: 21 },
-  // vẫn 0 vi phạm; mẫu 2.573 → 2.569 (T862)
-  'AC-38.4(ngang)': { tu: 0, mau: 2_569 },
+  // T865: 0 → **143** — vế này THÔI sạch, và đó là mất mát thật.
+  'AC-38.1(i)': { tu: 143, mau: 149_475 },
+  // T829: 1 → 2; T865: 2 → **15**
+  'AC-38.1(ii)': { tu: 15, mau: 149_475 },
+  // T862: 1 → 0; T865: 0 → **156** — thôi sạch.
+  'AC-38.2(tăng)': { tu: 156, mau: 149_450 },
+  // T865: 0 → **37** — thôi sạch.
+  'AC-38.2(giảm)': { tu: 37, mau: 149_450 },
+  // T865: 0 → **170**; mẫu 18.086 → 30.933 (phép tách đi hết lượt nên mẫu dày).
+  'AC-38.3(i)': { tu: 170, mau: 30_933 },
+  // T829: 9 → 24; T865: 24 → **585**; mẫu 18.086 → 30.933.
+  'AC-38.3(ii)': { tu: 585, mau: 30_933 },
+  // T865: vẫn **0** vi phạm — vế duy nhất còn sạch; mẫu 35 → **334**.
+  'AC-38.4(lùi)': { tu: 0, mau: 334 },
+  // T865: 0 → **20** — thôi sạch; mẫu 1.347 → 3.753.
+  'AC-38.4(ngang)': { tu: 20, mau: 3_753 },
+  // T829: 280/914 → 283/916; T865: về lại **280/914**.
   'AC-38.6(dải)': { tu: 280, mau: 914 },
-  'AC-38.6(thời gian bay)': { tu: 144, mau: 207 },
-  // vẫn 0 vi phạm; mẫu 25.806 → 25.783 (T862)
-  'AC-38.11': { tu: 0, mau: 25_783 },
+  // T829: 144/207 → 146/209; T865 không đổi một con số.
+  'AC-38.6(thời gian bay)': { tu: 146, mau: 209 },
+  // T829: 0 → 3; T865: 3 → **27**; mẫu 25.178 → 36.470.
+  'AC-38.11': { tu: 27, mau: 36_470 },
 }
 
 /**
@@ -1375,8 +1484,18 @@ const NEN_MOT_MA: Readonly<Record<string, TuMau>> = {
   vay** — 440 thấp hơn cả **450** của nền ban đầu. Giữ con số **mới**, thấp
   hơn: một cổng để ở mức cũ sau khi nợ đã giảm là một cổng cho phép hồi quy
   **miễn phí** về mức ấy.
+
+  rồi **434 → 458** (T829, **D161**) — lần đầu con số này đi LÊN vì một task
+  của **spec 009** chứ không vì một task hạ tầng. Rồi **458 → 1.579** (T865,
+  **D185**), lần đầu nó đi lên vì một **đánh đổi giữa hai spec**: AC-49.6 của
+  spec 011 là hợp đồng người dùng chốt, còn con số này là một cổng
+  *"không-tệ-đi"* mà chính người dùng có quyền ghim lại sau khi xem số. Lý lẽ
+  đầy đủ, kèm phép quét 21 điểm, ở khối trên `NEN_MOT_MA`. Lát 1 cho 22 người đi bốn
+  hướng khác nhau, và **283 + 146 = 429** trong 458 là của AC-38.6, vế mà lát 1
+  chỉ chạm **ba mẫu**. Phần thật sự mới là **29**. Lý lẽ đầy đủ ở khối trên
+  `NEN_10_MA`.
 */
-const TONG_NO_MOT_MA = 434
+const TONG_NO_MOT_MA = 1579
 
 /**
  * Đòi tỉ lệ `vi phạm / mẫu` của một vế trên **mã[0]** không tăng so với

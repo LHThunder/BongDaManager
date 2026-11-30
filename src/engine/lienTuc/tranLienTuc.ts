@@ -19,9 +19,9 @@ import {
 import {
   buocCoHoc,
   hangThuCuoiNgoaiThuMon,
-  nganSachTach,
   kepDichThuMon,
   tachChen,
+  khongDayThuMonXaThem,
   TAM_CHAM_BONG,
   TRAN_TOC_DO_TUYET_DOI,
   viTriTrongTai,
@@ -30,8 +30,6 @@ import {
 } from './coHoc'
 import {
   choDungDoiHinhMet,
-  dichNguoiKhongBong,
-  phanDichCuaO,
   tamVungMet,
 } from './viTriMet'
 import {
@@ -54,7 +52,15 @@ import {
   type MocDaDien,
 } from './dienPha'
 import { hatGiongDong, hatGiongMoc, RUT_MOI_MOC } from './hatGiong'
-import { type MucDich } from './mucDich'
+import {
+  type BoiCanhDoi,
+  type BoiCanhNguoi,
+  dichTheoMucDich,
+  type MucDich,
+  phanMucDich,
+  SO_O_DOI_HINH,
+  tamDoiHinh,
+} from './mucDich'
 import { cacPhaDay } from './mocChuoi'
 import {
   CHI_SO_BONG,
@@ -970,6 +976,44 @@ export function buocPhutLienTuc(ttVao: TrangThaiLienTuc): MotPhutLienTuc {
       [CHI_SO_TRO_LY_2]: dichTo.troLy2,
     }
 
+    /*
+      Bối cảnh của **một** người ở **mốc này** — đọc lại mỗi mốc, và đó là nửa
+      thứ hai của **D161**.
+
+      *Ai kèm ai* (`oDangKem`) đứng yên suốt một pha; *chỗ phải tới* thì đổi
+      theo chỗ người bị kèm **đang đứng**. Nhờ tách hai thứ ấy, AC-41.15 có
+      tính đơn điệu mà chỉ tốn **O(1) mỗi người kèm, mỗi mốc** — không phải một
+      phép phân công lại.
+    */
+    const capHangThuMoc = capHangThuCuoi(coHoc)
+
+    function bcNguoi(o: number): BoiCanhNguoi {
+      const ben: BenSan = o < SO_O_DOI_HINH ? 'nha' : 'khach'
+      const goc = ben === 'nha' ? 0 : SO_O_DOI_HINH
+      const oKem = nguoi[o]!.oDangKem
+      const biKem =
+        oKem !== KHONG_AI_GIU && coHoc[oKem]
+          ? { x: coHoc[oKem]!.x, y: coHoc[oKem]!.y }
+          : null
+      return {
+        ben,
+        choDung: choDung[o] ?? { x: TAM_X, y: TAM_Y },
+        bong: { x: bong.x, y: bong.y },
+        tamKhoi: tamDoiHinh(
+          Array.from({ length: SO_O_DOI_HINH }, (_, k) => ({
+            x: coHoc[goc + k]!.x,
+            y: coHoc[goc + k]!.y,
+          })),
+          Array.from(
+            { length: SO_O_DOI_HINH },
+            (_, k) => (coMat[goc + k] ?? 0) > 0,
+          ),
+        ),
+        hangThuDoiPhuong: ben === 'nha' ? capHangThuMoc.khach : capHangThuMoc.nha,
+        nguoiBiKem: biKem,
+      }
+    }
+
     // 3. Hai mươi hai ô NGƯỜI, cộng ba điểm trọng tài, đi qua cùng một phép bước.
     const sau: TrangThaiCoHoc[] = coHoc.map((tt, o) => {
       if (o === CHI_SO_BONG) {
@@ -998,14 +1042,20 @@ export function buocPhutLienTuc(ttVao: TrangThaiLienTuc): MotPhutLienTuc {
         người **đón** đường chuyền ở điểm rơi. Người đón là một vai có tên
         trong **US-40 của spec 009**, không phải một dòng ở đây.
       */
+      /*
+        ⚠️ **Người đang cầm bóng được GHI ĐÈ đích, và phép ghi đè ấy ở ĐÂY chứ
+        không ở `phanMucDich`.** `phanMucDich` cấp vai cho **cả 11 ô**, kể cả ô
+        đang cầm bóng — chữ ký của nó không nhận *"ô nào của ta đang cầm"*. Ba
+        đường, và đây là đường đã chọn: nơi gọi ghi đè. Đường cho
+        `phanMucDich` biết thêm một tham số bị loại vì khi ấy ô ấy phải nhận
+        **một mã nào đó**, và mã 0 nghĩa *"chưa ai quyết định gì"* (**D175**) —
+        không phải *"anh ta đang cầm bóng"*. Nói sai trong dữ liệu trận đắt hơn
+        một dòng ghi đè ở đây.
+        📌 Và nó khớp **T858**: trong một đoạn dẫn, đích của người dẫn là điểm
+        đến của đoạn, không phải một chỗ đứng theo vai.
+      */
       const dichThoi =
-        o === giuThucSu
-          ? dBong
-          : dichNguoiKhongBong(
-              choDung[o] ?? { x: TAM_X, y: TAM_Y },
-              dBong,
-              phanDichCuaO(o),
-            )
+        o === giuThucSu ? dBong : dichTheoMucDich(nguoi[o]!.mucDich, bcNguoi(o))
       /*
         KẸP ĐÍCH CỦA THỦ MÔN (T813) — chỗ phép kẹp đáng lẽ phải được gọi từ đầu.
 
@@ -1047,18 +1097,68 @@ export function buocPhutLienTuc(ttVao: TrangThaiLienTuc): MotPhutLienTuc {
       từng người và từng mốc: một người vừa nước rút hết trần tốc độ thì gần
       như không còn phần dư, một người đang đứng thì còn cả `0,8 · dt²`.
     */
-    const quangDaBuoc = Array.from(
-      { length: SO_NGUOI_TREN_SAN },
-      (_, o) =>
-        Math.hypot(sau[o]!.x - coHoc[o]!.x, sau[o]!.y - coHoc[o]!.y),
-    )
-    const daTach = tachChen(
-      sau.slice(0, SO_NGUOI_TREN_SAN),
-      quangDaBuoc.map((q) => nganSachTach(q, dt)),
-    )
+    /*
+      ❗❗ **CHỖ GỌI NÀY KHÔNG TRUYỀN NGÂN SÁCH NỮA — T865, `plan.md` D185.**
+
+      `nganSachTach` vẫn đúng và vẫn được `coHoc.test.ts` ràng; thứ bị bỏ là
+      việc **áp nó ở đây**. Lý do đến từ một phép quét **21 điểm** trên lưới
+      `SAN_GIAN_NGUOI × hệ số ngân sách`, không từ một lập luận.
+
+      📊 **Quỹ tích `mốc@2,6` của AC-49.6 ở sàn 3,8** (lấy max hai khung; cổng
+      là **20%**):
+
+        ×4  66,31%  →  ×8  47,22%  →  ×16  30,50%  →  ×32  29,93%  →  ∞  1,83%
+              −19,09        −16,71          −0,57 ‼          −28,10
+
+      Hai bậc đầu, mỗi lần gấp đôi ngân sách trả về 17–19 điểm phần trăm. Bậc
+      `×16 → ×32` trả về **0,57**. Dãy **chụm ở ~30%** và **không** tiến về 20%;
+      `∞` không phải giới hạn của dãy ấy mà là một **bước nhảy riêng**.
+
+      🧮 **Cơ chế, đọc được từ chính `nganSachTach`:** nó lấy
+      `min(duTocDo, duGiaToc, duGoc)` với
+      `duTocDo = TRAN_TOC_DO_TUYET_DOI · dt − quãng đã bước`. Người **đang chạy
+      hết trần tốc độ** có `duTocDo ≈ 0`, và `32 × 0` vẫn là **0**. Mà người
+      chạy hết trần đúng là người dồn vào nhau. Một ngân sách **nhân** không
+      bao giờ chạm tới họ, nên cái sàn không bao giờ được thi hành cho họ.
+
+      📌 Xác nhận bằng cột quãng của phép đo ở `×32`: cặp không phân biệt được
+      có `d` trung vị **2,892 m**, lớn nhất **3,006 m**, và **0 cặp** vượt
+      `3,1` m — tức ngân sách hữu hạn **đậu** cặp lại ở `2,4–3,0` m.
+
+      ⚠️ **Cái giá, nói ra chứ không che:** nợ cơ học trên 10 mã đi
+      **4.480 → 16.421** tổng tử số (**×3,66**), và đó là thứ `T861`/`T862` đã
+      dựng ngân sách để tránh. Hai task ấy **không sai** — chúng xử đúng một
+      cú bùng ×135 ở thời điểm của chúng; D185 đổi **đánh đổi**, không đổi
+      chẩn đoán. Và nó đổi vì một AC của spec 011 là **hợp đồng người dùng
+      chốt**, còn nền nợ cơ học là một **cổng không-tệ-đi** mà chính người dùng
+      có quyền ghim lại sau khi xem số.
+
+      📌 **Đường thoát khỏi đánh đổi này nằm ngoài mọi núm:** nợ tồn tại vì phép
+      tách **dịch chuyển tức thời**, và `doCoHoc` đo gia tốc với cú quay **trên
+      dịch chuyển giữa hai mốc**. Đưa phép giãn vào **đích** (đúng cách
+      `tranhNguoi` đã làm cho việc vòng qua người cản) rồi để `buocCoHoc` tự đi
+      sẽ cho nợ **bằng 0 theo cấu trúc**. Chưa ai đo nó kịp giãn hay không.
+    */
+    const daTach = tachChen(sau.slice(0, SO_NGUOI_TREN_SAN))
     for (let o = 0; o < SO_NGUOI_TREN_SAN; o += 1) {
       const d = daTach[o]!
-      sau[o] = { ...sau[o]!, x: d.x, y: d.y }
+      /*
+        ❗ **Cú dời của phép tách không được đẩy THỦ MÔN xa thêm khỏi một phần
+        ba sân của anh ta (T865).** Tắt ngân sách làm vòng cấm đông người đẩy
+        thủ môn qua vạch: đo được **0,3247%** số mốc, so với cổng **0,1%** của
+        AC-49.1 — một AC người dùng đã chốt, nên nó không được ghim lại.
+
+        📌 Đây **không** phải phép "kẹp vị trí" mà `kepDichThuMon` đã bác: nó
+        chỉ lấy lại một phần của cú dời mà **chính phép tách** vừa thêm, nên nó
+        **giảm** dịch chuyển của mốc ấy chứ không tăng. Lý lẽ đầy đủ và bất biến
+        được chứng ở `khongDayThuMonXaThem`.
+      */
+      const benThuMonCuaO = thuMonCuaO[o]
+      const x =
+        benThuMonCuaO == null
+          ? d.x
+          : khongDayThuMonXaThem(d.x, sau[o]!.x, benThuMonCuaO)
+      sau[o] = { ...sau[o]!, x, y: d.y }
     }
 
     /*
@@ -1121,10 +1221,90 @@ export function buocPhutLienTuc(ttVao: TrangThaiLienTuc): MotPhutLienTuc {
     tranSau.ben.nha.thongKe.theDo + tranSau.ben.khach.thongKe.theDo
   const phaDay = cacPhaDay(cacPha, theDoSau > theDoTruoc)
 
+  /*
+    ❗ **CHIA VAI Ở BIÊN PHA, KHÔNG Ở TỪNG MỐC — và đó là cả nội dung của D161.**
+
+    Một pha bóng của v6 có **một** bên tổ chức (`pha.doi`), nên quyền sở hữu chỉ
+    đổi ở **biên pha**. Chia vai ở đây là **297 lần** một trận; chia ở mỗi mốc
+    được ghi là **6.440 lần**. Hai con số ấy không chỉ khác về giá:
+
+      - Đổi vai **dời đích hàng chục mét**, và `doCoHoc` đo gia tốc với đổi
+        hướng **trên dịch chuyển** — nên chia lại mỗi mốc làm nợ cơ học của
+        spec 007 bùng lên tới **×182**, đo được.
+      - **AC-41.15** đòi khoảng cách tới người cầm bóng **giảm đơn điệu**, tức
+        một tính chất của **chuỗi** mốc. Chia lại mỗi mốc thì `oDangKem` bị ghi
+        lại mỗi mốc và không có một chút bền bỉ nào: đo được **10,30%** số lần
+        kèm đổi hẳn mục tiêu giữa hai mốc liền nhau.
+
+    Nên D161 **không phải** một phép tối ưu để tiết kiệm 29,6 ms. Nó là **điều
+    kiện để AC-41.15 tồn tại**, và là lưới giữ món nợ của spec 007.
+
+    📌 **Đích thì vẫn đọc lại MỖI MỐC** — xem `bcNguoi` trong `thucTheTaiMoc`.
+    Đó là phép O(1) mỗi người mà D161 mua tính đơn điệu bằng: *ai kèm ai* đứng
+    yên, *chỗ phải tới* đổi theo người bị kèm.
+  */
+  function chiaVaiChoHaiDoi(pha: KetCucPhaV6, mocCuaPha: number): void {
+    const capHangThu = capHangThuCuoi(coHoc)
+    const oGiuChuoi = oCuaNguoiGiu(pha)
+    const bongHienTai: Diem = { x: bong.x, y: bong.y }
+
+    for (const ben of ['nha', 'khach'] as const) {
+      const goc = ben === 'nha' ? 0 : SO_O_DOI_HINH
+      const gocDoiPhuong = ben === 'nha' ? SO_O_DOI_HINH : 0
+      const lay = (tu: number) =>
+        Array.from({ length: SO_O_DOI_HINH }, (_, k) => tu + k)
+
+      const viTri = lay(goc).map((o) => ({ x: coHoc[o]!.x, y: coHoc[o]!.y }))
+      const viTriDoiPhuong = lay(gocDoiPhuong).map((o) => ({
+        x: coHoc[o]!.x,
+        y: coHoc[o]!.y,
+      }))
+      /*
+        Ô đối phương đang cầm bóng, quy về chỉ số **trong đội ấy** (0..10) —
+        hoặc `-1`. `oCuaNguoiGiu` trả chỉ số trong bố cục 22 ô, nên phép trừ
+        `gocDoiPhuong` là phép quy đổi, không phải một phép tính.
+      */
+      const oCamBongDoiPhuong =
+        oGiuChuoi >= gocDoiPhuong && oGiuChuoi < gocDoiPhuong + SO_O_DOI_HINH
+          ? oGiuChuoi - gocDoiPhuong
+          : -1
+
+      const bcDoi: BoiCanhDoi = {
+        ben,
+        choDung: lay(goc).map((o) => choDung[o] ?? { x: TAM_X, y: TAM_Y }),
+        viTri,
+        coMat: lay(goc).map((o) => (coMat[o] ?? 0) > 0),
+        laThuMon: lay(goc).map((o) => thuMonCuaO[o] !== null),
+        bong: bongHienTai,
+        viTriDoiPhuong,
+        coMatDoiPhuong: lay(gocDoiPhuong).map((o) => (coMat[o] ?? 0) > 0),
+        oCamBongDoiPhuong,
+        doiPhuongCamBong: pha.doi !== ben,
+        hangThuDoiPhuong:
+          ben === 'nha' ? capHangThu.khach : capHangThu.nha,
+      }
+
+      const phanCong = phanMucDich(bcDoi)
+      for (let k = 0; k < SO_O_DOI_HINH; k += 1) {
+        const o = goc + k
+        const cu = nguoi[o]!
+        if (!nenChonLaiMucDich(mocCuaPha, cu.mocChonMucDich, true)) continue
+        const pc = phanCong[k]!
+        nguoi[o] = {
+          ...cu,
+          mucDich: pc.mucDich,
+          mocChonMucDich: mocCuaPha,
+          oDangKem: pc.oKem < 0 ? KHONG_AI_GIU : gocDoiPhuong + pc.oKem,
+        }
+      }
+    }
+  }
+
   for (let i = 0; i < cacPha.length; i += 1) {
     const pha = cacPha[i]!
     const truocKhiGhi = lo.soMocDaGhi
     const mocDauChuoi = mocDau + i * BUOC_MOI_CHUOI
+    chiaVaiChoHaiDoi(pha, mocDauChuoi)
     const boCuc = boCucPha(pha.kq.ketCuc, pha.kq.cacHanhDong.length)
     dienChuoiRaMoc(
       pha,

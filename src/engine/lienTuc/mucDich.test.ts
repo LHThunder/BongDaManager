@@ -3,6 +3,7 @@ import type { PositionId } from '../../domain/types'
 import { DAI_SAN, RONG_SAN, TAM_X, TAM_Y, trongSan } from '../hinhHocSan'
 import {
   BAN_KINH_TRANH,
+  SAN_GIAN_NGUOI,
   hangThuCuoiNgoaiThuMon,
   MOT_PHAN_BA_SAN,
   type Diem,
@@ -278,8 +279,12 @@ describe('giai đoạn B — đích theo mục đích', () => {
     |---|---|---|---|---|
     | `giu-vi-tri` | 56,69 ; 26,75 | −5,56 ; −2,25 | 6,00 m | −157,98° |
     | `chay-cho-sau-lung` | 73,25 ; 29,00 | +11,00 ; 0,00 | 11,00 m | 0,00° |
-    | `kem-nguoi` | 40,75 ; 29,00 | −21,50 ; 0,00 | 21,50 m | 180,00° |
+    | `kem-nguoi` | 39,65 ; 29,00 | −22,60 ; 0,00 | 22,60 m | 180,00° |  ← T864
     | `lui-ve-giu-khoi` | 53,86 ; 30,00 | −8,39 ; +1,00 | 8,45 m | 173,20° |
+
+    ⚠️ Dòng `kem-nguoi` **nêu lại ở T864**: lệch đi `BAN_KINH_TRANH = 2,0` →
+    `SAN_GIAN_NGUOI = 3,1`, nên đích lùi thêm 1,1 m. **Góc không đổi** —
+    `kem-nguoi` chỉ dời theo trục `x` — nên mệnh đề của AC-41.4 không dính.
 
     Ba cặp trên 90°: `157,98` · `180,00` · `173,20`. Hôm nay con số ấy là **0%**
     vì 22 vectơ song song **tuyệt đối** (`viTriMet.ts` chứng minh bằng đại số,
@@ -450,20 +455,57 @@ describe('giai đoạn B — đích theo mục đích', () => {
     expect(mau).toBe(9000)
   })
 
-  it('`kem-nguoi` đứng phía khung thành NHÀ so với người bị kèm, đúng `BAN_KINH_TRANH`', () => {
+  it('`kem-nguoi` đứng phía khung thành NHÀ so với người bị kèm, đúng `SAN_GIAN_NGUOI`', () => {
     const bc = bcNguoiMau()
     const d = dichTheoMucDich('kem-nguoi', bc)
-    expect(d.x).toBeCloseTo(bc.nguoiBiKem!.x - BAN_KINH_TRANH, 12)
+    expect(d.x).toBeCloseTo(bc.nguoiBiKem!.x - SAN_GIAN_NGUOI, 12)
     expect(d.y).toBeCloseTo(bc.nguoiBiKem!.y, 12)
     // Khách lật chiều.
     const dk = dichTheoMucDich('kem-nguoi', { ...bc, ben: 'khach' })
-    expect(dk.x).toBeCloseTo(bc.nguoiBiKem!.x + BAN_KINH_TRANH, 12)
+    expect(dk.x).toBeCloseTo(bc.nguoiBiKem!.x + SAN_GIAN_NGUOI, 12)
+  })
+
+  /*
+    ❗❗ **TÍNH CHẤT, không con số — và nó là cả nội dung của T864 (D184).**
+
+    Bản trước lấy lệch `BAN_KINH_TRANH = 2,0` m với lý lẽ *"đúng khoảng mà
+    `tachChen` muốn giữ"*. **T860 làm câu ấy sai** khi nâng sàn giãn **2,0 →
+    3,1** (D179), và không một phép kiểm nào đỏ — vì cả hai bên của mọi khẳng
+    định đều viết lại **cùng một ký hiệu** `BAN_KINH_TRANH`. Đo được cái giá
+    khi `T829` phát `kem-nguoi`: AC-49.6 đếm **1,765%** số cặp không phân biệt
+    được trên sa bàn, cổng là **1%** và dây bẫy **0,2%**; `d` trung vị của cặp
+    xấu là **2,296 m**, dồn ngay trên 2,0.
+
+    Nên phép kiểm này **không** viết lại hằng của hàm; nó so hai hằng **khác
+    tầng** — đích của `kem-nguoi` với sàn của `tachChen` — và đòi đích **không
+    nằm trong** sàn. Ngày ai nâng sàn lần nữa mà quên hàm này, nó đỏ.
+  */
+  it('⚠️ và lệch của `kem-nguoi` KHÔNG BAO GIỜ nằm trong sàn của `tachChen`', () => {
+    for (const ben of ['nha', 'khach'] as const) {
+      const bc = bcNguoiMau({ ben })
+      const d = dichTheoMucDich('kem-nguoi', bc)
+      const lech = Math.hypot(d.x - bc.nguoiBiKem!.x, d.y - bc.nguoiBiKem!.y)
+      expect(lech, `bên ${ben}`).toBeGreaterThanOrEqual(SAN_GIAN_NGUOI - 1e-12)
+    }
+    /*
+      📌 Và nó **bằng** sàn, không lớn hơn: `tachChen` chỉ ra tay khi
+      `d < SAN_GIAN_NGUOI`, nên đúng sàn là lệch **nhỏ nhất** mà hai lớp không
+      đánh nhau — phép kèm **chặt nhất** còn hợp lệ. Một lệch lớn hơn là một
+      phép kèm lỏng hơn mà không ai đòi.
+    */
+    const bc = bcNguoiMau()
+    const d = dichTheoMucDich('kem-nguoi', bc)
+    expect(
+      Math.hypot(d.x - bc.nguoiBiKem!.x, d.y - bc.nguoiBiKem!.y),
+    ).toBeCloseTo(SAN_GIAN_NGUOI, 12)
+    // ⚠️ CA NGƯỢC: hằng cũ KHÔNG còn thoả tính chất trên, nên nó có răng.
+    expect(BAN_KINH_TRANH).toBeLessThan(SAN_GIAN_NGUOI)
   })
 
   it('`kem-nguoi` không có đối tượng thì ép quả bóng, không ném', () => {
     const bc = bcNguoiMau({ nguoiBiKem: null })
     const d = dichTheoMucDich('kem-nguoi', bc)
-    expect(d.x).toBeCloseTo(bc.bong.x - BAN_KINH_TRANH, 12)
+    expect(d.x).toBeCloseTo(bc.bong.x - SAN_GIAN_NGUOI, 12)
     expect(d.y).toBeCloseTo(bc.bong.y, 12)
   })
 
@@ -1043,7 +1085,7 @@ describe('giai đoạn C — phân công cấp đội', () => {
       hangThuDoiPhuong: 40,
       nguoiBiKem: { x: 100, y: 34 },
     })
-    expect(d.x).toBeCloseTo(100 - BAN_KINH_TRANH, 12)
+    expect(d.x).toBeCloseTo(100 - SAN_GIAN_NGUOI, 12)  // T864: was BAN_KINH_TRANH
     expect(d.x).toBeGreaterThan(40)
   })
 
