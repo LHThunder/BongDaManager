@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Spec** | `./spec.md` (Status `Planned`, **36 AC**: 17 ở US-40, 19 ở US-41) |
-| **Plan** | `./plan.md` (Status `Draft`, D147–D177, R68–R81) |
-| **Tiến độ** | 12/41 |
+| **Plan** | `./plan.md` (Status `Draft`, D147–D180, R68–R81) |
+| **Tiến độ** | 12/42 |
 | **Nền đo** | commit `9c89a7d` · **87 file test / 1.859 phép kiểm xanh** · bộ kiểm chạy **178 giây** · một trận liên tục **110,84 ms** (ca xấu 129,44) · ca xấu tệp xuất **5.332.957 byte / 6.440 hàng mỏng** |
 
 > Quy ước: `[P]` = có thể làm song song (khác file, không phụ thuộc nhau).
@@ -13,13 +13,13 @@
 > **Số task và số phase đi tiếp theo dãy của repo, không theo số spec.** Spec 001→T136,
 > 002→T224, 003→T344, 004→T441, 005→T526, 006→T628, 007→T762, 011→T818 (T763–T811 của plan,
 > cộng T812–T818 do `/implement` và các lượt xem của người dùng thêm). Nên spec 009 lấy
-> **T819–T859** và **Phase 67–73** (spec 011 dừng ở Phase 66).
+> **T819–T860** và **Phase 67–73** (spec 011 dừng ở Phase 66). `T860` do `/implement` thêm ngày **2026-11-30**, sau khi người dùng chốt **D179**.
 >
 > ⚠️ **Spec 009 đi SAU spec 011 về số nhưng TRƯỚC về số spec, và đó không phải lỗi.** Spec 008
 > và 010 đã được dành **số spec** nhưng chưa dành số task; chúng lấy số còn trống lúc được
 > viết. Đừng đọc thứ tự số task như thứ tự số spec.
 
-> **41 task, 7 phase, ánh xạ 1-1 với bảy lát cắt của `plan.md` mục 9.**
+> **42 task, 7 phase, ánh xạ 1-1 với bảy lát cắt của `plan.md` mục 9.**
 >
 > ⚠️ **`T857`, `T858` và `T859` KHÔNG nằm ở phase cuối, và đó là cố ý.** `T857` và `T859` ở
 > **Phase 67** (lát 0) và `T858` ở **Phase 68** (ngay sau T829) — cả ba là task `/analyze` phải thêm —
@@ -287,6 +287,16 @@
   - 🐞 **AC-41.15 ra khỏi cột "dựng ở" của task này.** Nó đo khoảng cách tới người cầm bóng **giảm đơn điệu qua các mốc** — một tính chất của **chuỗi mốc**, mà lát 1 chưa có vòng mốc nào: `mucDich.ts` chỉ cho **một** đích. Cơ chế mà **D161** đòi thì đã dựng (`oKem` trả ra để `T828` giữ qua các mốc, còn **đích** đọc lại chỗ người bị kèm mỗi mốc), nhưng vế đo thật là của **T828 + T829 + T830**. Bảng phủ AC đã sửa theo.
   - 📌 **Người cầm bóng của đội mình cũng nhận một mục đích**, vì chữ ký không nhận `oCamBongCuaTa`. **T829 ghi đè đích của ô ấy** — khớp với **T858** (*"đích của người dẫn là điểm đến của đoạn"*). Chọn đường này thay vì cho `phanMucDich` biết thêm một tham số: mã 0 nghĩa là *"chưa ai quyết định gì"*, không phải *"anh ta đang cầm bóng"*, nên gán mã 0 cho người cầm bóng là nói sai trong dữ liệu trận.
 
+- [ ] **T860** — ❗ `SAN_GIAN_NGUOI` > 3,01 m: sàn giãn người **riêng**, để AC-49.6 của spec 011 đúng **theo cấu trúc**.
+  - File: `src/engine/lienTuc/coHoc.ts`, `src/engine/lienTuc/coHoc.test.ts`, `src/engine/lienTuc/doCoHoc.test.ts`, `src/engine/lienTuc/doMucDich.test.ts`
+  - Cách làm: thêm `SAN_GIAN_NGUOI` (> 3,01 m, tức > một bán kính đĩa vẽ) và dùng nó **chỉ trong `tachChen`**. `BAN_KINH_TRANH = 2,0` m **không đổi** — nó còn nuôi `TAM_CHAM_BONG` (dẫn xuất, `2r ≤ BAN_KINH_TRANH`) và bán kính cản đường của `tranhNguoi`. Rồi **ghim lại** ngưỡng nợ và năm nền, mỗi cái **một dòng lý do trỏ vào D179**.
+  - Xong khi: `src/ui/batBienSaBan.test.ts` **cả 11 phép kiểm xanh** (hai vế AC-49.6 gồm trong đó); bảng vân tay 10 mã khớp **từng ký tự**; một `it` khẳng định `SAN_GIAN_NGUOI > BAN_KINH_DIA_VE` **bằng ký hiệu**, không bằng hai con số rời; một `it` khẳng định `TAM_CHAM_BONG` **không đổi** (nó là dẫn xuất của `BAN_KINH_TRANH`, không của sàn giãn); `tachChen` **hội tụ** trong `SO_VONG_TACH = 24` vòng ở sàn mới — **đo và báo số vòng lớn nhất**.
+  - ❗ **Người dùng chốt 2026-11-30** (**D179**). Hai con số của chính họ chống nhau: AC-40.1 đòi khối **30–40 m**, còn thứ chữa được AC-49.6 ở T814 là **giãn chỗ đứng 6,0 m**. Gỡ hẳn vai `kem-nguoi` chỉ đưa 1,7786% về **1,4035%**, nên **khối chật lại** mới là nguyên nhân chính — và nới lề kèm người **không chữa được** (6,0 m vẫn cho 1,0350%, và làm đỏ thêm một phép kiểm thứ ba).
+  - 📊 **ĐÃ ĐO CÔ LẬP ở sàn 3,1 m, trên cây chưa có T829:** vân tay **xanh** · `batBienSaBan` **11/11 xanh** · nợ cơ học **tăng 1,3%** (mã[0] 450 → **456**) · năm nền lệch nhỏ (17.284→17.280 · 1.748→1.747 · 3.191→3.190 · 129.710→129.709).
+  - ⚠️ **Nó VỠ điều kiện RA số 3, và việc ấy phải nói ra chứ không lách.** Ngưỡng nợ được **ghim lại kèm lý do**: đây là một **đổi mô hình người dùng chốt**, không phải một hồi quy, và **D169** được viết để chặn nợ **tệ đi trong im lặng** — không để chặn một đánh đổi đã nói ra. Mỗi vế ghim lại mang một dòng trỏ vào **D179**.
+  - AC: — (hạ tầng cho AC-40.1; và nó giữ một AC của **spec 011** — ngoài spec này, nên không vào bảng phủ; xem **D179**)
+  - Phụ thuộc: T827, T823, T857 — hai cái sau vì task này **ghim lại** nền của `doMucDich.test.ts` (T823 đo) và ngưỡng nợ của `doCoHoc.test.ts` (T820 đo, T857 phân loại). Ghim lại một con số trước khi nó được đo là ghim một con số không có nguồn.
+
 - [ ] **T828** — Mở rộng `TrangThaiLienTuc` với trạng thái người, mang qua biên phút; cổng 0,5 giây của AC-41.19.
   - File: `src/engine/lienTuc/tranLienTuc.ts`, `src/engine/lienTuc/tranLienTuc.test.ts`
   - Cách làm: thêm `nguoi: readonly TrangThaiNguoiLienTuc[]` (mục đích, `mocChonMucDich`, `oDangKem`, `theLucCoHoc`, `quangDuong`, `chanThuong`), mang sang phút sau đúng như `coHoc`. `phanMucDich` chỉ chạy khi `chiSoMoc − mocChonTruoc >= 1`.
@@ -318,6 +328,8 @@
   - Cách làm: thêm vế cho AC-41.1 (mỗi người đúng một mục đích), AC-41.3 (≥ 3 mục đích ở ≥ 80% mốc), AC-41.4 (≥ 2 nhóm hướng cách > 90° ở ≥ 70% cặp mốc, lọc vectơ > 0,2 m), AC-41.6 (tỉ lệ lượt có **tốc độ** `< NGUONG_DUNG_YEN = 0,3` m/s dưới **10%** — mẫu số theo **D168**, ngưỡng theo **D173**, người dùng chốt 2026-11-29; nền `T823` đo được **72,3130%**), AC-41.7 (việt vị < 20%), AC-41.14 (≥ 1 người kèm ở ≥ 90% mốc), AC-41.15 (khoảng cách **đơn điệu giảm**).
   - Xong khi: sáu vế xanh trên 10 mã; mỗi vế có `it` **⚠️ CHỐNG RỖNG** và một ca ngược; con số đo được ghi vào chú thích cạnh con số nền của spec (**1 → ?** cho AC-41.3, **0% → ?** cho AC-41.4, **99,6% → ?** cho AC-41.7).
   - ⚠️ AC-41.15 đo **tính đơn điệu**, **không** đo việc xuống dưới 2 m: `tachChen` đẩy mọi cặp về ≥ 2,0 m, và nhánh dưới 2 m **không được nhắm tới** (**D154**).
+  - 🐞 **AC-41.6 đo được sau lát 1: báo số thật, không báo ước lượng.** Ước lượng của bản thiết kế là ≈46%; đo thật sau T829 là **68,4728%** (nền 72,3130%) — tức lát 1 chỉ bớt **3,84 điểm**, không 26 điểm. Người dùng đã chốt 2026-11-30 là **làm tiếp và đo thật ở đây**, nên task này là nơi con số ấy được nói ra, không phải nơi nó được đuổi.
+  - ⚠️ **Và một con số của chính `doMucDich.test.ts` phải ghim lại kèm lý do:** `expect(moHo / luot).toBeLessThan(0.01)` nay thấy **1,3042%** (nền 0,8731%) ⇒ đỏ. Lý do có nghĩa chứ không phải hồi quy: khối mỏng **không có cột tốc độ** nên tốc độ suy từ hai mốc với `LE_TOC = 0,04` m/s, và nay **có chuyển động thật ở dải thấp** nên nhiều lượt rơi vào dải mờ hơn. Khoảng cách từ 68,47% tới 10% vẫn xa dải mờ **52 lần**, nên kết luận của AC-41.6 **không** bị phép làm tròn quyết định.
   - 🐞 **Vì sao phụ thuộc T823 chứ không chỉ T829:** `doMucDich.ts` do **T822** tạo và **T823** điền nền, mà bản trước không có **đường phụ thuộc nào** từ T830 về hai task ấy — nên đồ thị cho phép T830 chạy **trước khi file tồn tại**. T830 là task đo **đầu tiên** sau lát 0, nên một cạnh ở đây đưa cả bảy task đo về sau (`T835`, `T839`, `T843`, `T849`, `T851`, `T854`) vào đúng thứ tự. Lỗi này do phép kiểm `[P]` mới tìm ra, không phải `/analyze`.
   - AC: AC-41.1, AC-41.3, AC-41.4, AC-41.6, AC-41.7, AC-41.14, AC-41.15
   - Phụ thuộc: T823, T829
