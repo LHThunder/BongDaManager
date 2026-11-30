@@ -19,6 +19,7 @@ import {
 import {
   buocCoHoc,
   hangThuCuoiNgoaiThuMon,
+  nganSachTach,
   kepDichThuMon,
   tachChen,
   TAM_CHAM_BONG,
@@ -1032,7 +1033,29 @@ export function buocPhutLienTuc(ttVao: TrangThaiLienTuc): MotPhutLienTuc {
       return buocCoHoc(tt, dich, TRAN_TOC_DO_TUYET_DOI, dt)
     })
 
-    const daTach = tachChen(sau.slice(0, SO_NGUOI_TREN_SAN))
+    /*
+      ❗ **Phép tách đi qua một NGÂN SÁCH, không dời tự do (T861, D181).**
+
+      Trước T861 dòng dưới gọi phép tách **không** ngân sách, nên cú dời của nó
+      không đi qua trần nào — và đó là nguyên nhân **gốc** của cả hai lần nợ cơ
+      học bùng lên: **×8,0** khi `T860` nới sàn giãn, và **×135** khi lát 1 cho
+      22 người đích mới. Chẩn đoán đo được: `buocCoHoc` kẹp gia tốc ở **5,2**
+      còn `doCoHoc` cho tới **6**, nên một gia tốc đo được **vượt 6** chỉ có thể
+      đến từ thứ **không đi qua** phép bước.
+
+      Ngân sách tính từ **quãng mà chính phép bước vừa đi**, nên nó khác nhau
+      từng người và từng mốc: một người vừa nước rút hết trần tốc độ thì gần
+      như không còn phần dư, một người đang đứng thì còn cả `0,8 · dt²`.
+    */
+    const quangDaBuoc = Array.from(
+      { length: SO_NGUOI_TREN_SAN },
+      (_, o) =>
+        Math.hypot(sau[o]!.x - coHoc[o]!.x, sau[o]!.y - coHoc[o]!.y),
+    )
+    const daTach = tachChen(
+      sau.slice(0, SO_NGUOI_TREN_SAN),
+      quangDaBuoc.map((q) => nganSachTach(q, dt)),
+    )
     for (let o = 0; o < SO_NGUOI_TREN_SAN; o += 1) {
       const d = daTach[o]!
       sau[o] = { ...sau[o]!, x: d.x, y: d.y }

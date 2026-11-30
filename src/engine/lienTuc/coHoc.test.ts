@@ -3,8 +3,10 @@ import { DAI_SAN, RONG_SAN, TAM_X, TAM_Y, trongSan } from '../hinhHocSan'
 import { taoRngTuHatGiong } from '../rng'
 import {
   BAN_KINH_TRANH,
+  nganSachTach,
   SAN_GIAN_NGUOI,
   TAM_CHAM_BONG,
+  TRAN_GIA_TOC_AC_38_2,
   khoangToiDoan,
   KHOANG_TRONG_TAI,
   LE_DO_TRE_TRONG_TAI,
@@ -1641,5 +1643,107 @@ describe('SAN_GIAN_NGUOI — sàn giãn người riêng, không phải BAN_KINH_
     const cach = Math.hypot(ra[0]!.x - ra[1]!.x, ra[0]!.y - ra[1]!.y)
     expect(cach).toBeGreaterThanOrEqual(SAN_GIAN_NGUOI - 1e-9)
     expect(demDuocHai(cach)).toBe(true)
+  })
+})
+
+/*
+  ════════════════════════════════════════════════════════════════════
+  `nganSachTach` — CÚ DỜI CỦA PHÉP TÁCH ĐI QUA TRẦN (T861, D181).
+  ════════════════════════════════════════════════════════════════════
+
+  ❗❗ **Khối này sửa nguyên nhân GỐC của hai lần nợ cơ học bùng lên, và chẩn
+  đoán đến từ một phép đo chứ không một lập luận.**
+
+  `buocCoHoc` **có** trần gia tốc — `GIA_TOC_TOI_DA = 5,2` — còn `doCoHoc` cho
+  tới `TRAN_GIA_TOC_AC_38_2 = 6`. Engine **chặt hơn** phép đo. Nên một gia tốc
+  đo được **vượt 6** chỉ có thể đến từ thứ **không đi qua** `buocCoHoc`, và
+  `tachChen` là ứng viên duy nhất: trước T861 nó sửa vị trí **một lần**, không
+  qua trần nào.
+
+  📊 **Phép đo phân tách hai nguyên nhân** — giữ nguyên lát 1, chỉ đổi sàn giãn
+  (mã[0]): AC-38.3(i) **210 → 28** (×7,5) · AC-38.2(tăng) **152 → 42** (×3,6) ·
+  AC-38.1(i) **66 → 14** (×4,7). Và sau T861, trên 10 mã: AC-38.1(i) **216 →
+  0**, AC-38.2(giảm) **2 → 0**, tổng mã[0] **456 → 440** — thấp hơn cả **450**
+  của nền ban đầu.
+
+  🧮 **Ngân sách DẪN XUẤT, và nó khép lại bằng một đẳng thức.** `doCoHoc` suy
+  `toc = |Δvị trí| / dt`, nên một cú dời `δ` cộng `δ/dt` vào tốc độ đo được và
+  `δ/dt²` vào gia tốc đo được. Hai phần dư:
+
+    - tốc độ:  `TRAN_TOC_DO_TUYET_DOI · dt − quãng phép bước đã đi`
+    - gia tốc: `(TRAN_GIA_TOC_AC_38_2 − GIA_TOC_TOI_DA) · dt²` = `0,8 · dt²`
+
+  📌 Chiều giảm tốc cho **đúng cùng con số**: `GIAM_TOC_TOI_DA = 7,2` với trần
+  đo `TRAN_GIAM_TOC_AC_38_2 = 8` — cũng **0,8**. Hai chiều cùng một lề nên ngân
+  sách đối xứng mà không phải lấy `min` của hai số khác nhau.
+*/
+describe('nganSachTach — cú dời của phép tách đi qua trần (T861)', () => {
+  it('ngân sách là phần DƯ của hai trần, lấy cái nhỏ hơn', () => {
+    const duGiaToc = (TRAN_GIA_TOC_AC_38_2 - GIA_TOC_TOI_DA) * 1 * 1
+    // Người đang đứng: trần gia tốc là cái ràng, không phải trần tốc độ.
+    expect(nganSachTach(0, 1)).toBeCloseTo(duGiaToc, 12)
+    expect(nganSachTach(0, 1)).toBeCloseTo(0.8, 12)
+    // Người vừa nước rút hết trần tốc độ: không còn một mét nào.
+    expect(nganSachTach(TRAN_TOC_DO_TUYET_DOI * 1, 1)).toBe(0)
+    // Và nó không bao giờ âm.
+    expect(nganSachTach(TRAN_TOC_DO_TUYET_DOI * 10, 1)).toBe(0)
+  })
+
+  it('và nó co theo `dt²`, không theo `dt` — vì gia tốc là đạo hàm bậc hai', () => {
+    /*
+      Mốc trong cửa sổ dày của T731 dài `0,5` giây, nên ngân sách ở đó phải
+      **nhỏ hơn bốn lần**, không hai lần. Một ngân sách co theo `dt` sẽ cho cú
+      dời gấp đôi phần dư ở mốc dày — đúng chỗ `doCoHoc` đo chặt nhất.
+    */
+    expect(nganSachTach(0, 0.5)).toBeCloseTo(0.8 * 0.25, 12)
+    expect(nganSachTach(0, 1) / nganSachTach(0, 0.5)).toBeCloseTo(4, 12)
+  })
+
+  it('CA NGƯỢC — không ngân sách thì phép tách giữ đúng hợp đồng CŨ', () => {
+    /*
+      Hai dạng gọi phải phân biệt được, nếu không thì `T861` chỉ là một tham số
+      không ai dùng. Dạng **không** ngân sách tách tức thì (và `T860` ghim tính
+      chất hình học của sàn giãn bằng đúng dạng ấy); dạng **có** ngân sách dời
+      nhiều nhất `nganSach[i]`.
+    */
+    const sat = [
+      { x: TAM_X, y: TAM_Y },
+      { x: TAM_X + 0.2, y: TAM_Y },
+    ]
+    const cach = (r: readonly { x: number; y: number }[]) =>
+      Math.hypot(r[0]!.x - r[1]!.x, r[0]!.y - r[1]!.y)
+
+    // Không ngân sách: rời nhau đủ sàn ngay một lượt.
+    expect(cach(tachChen(sat))).toBeGreaterThanOrEqual(SAN_GIAN_NGUOI - 1e-9)
+    // Có ngân sách 0,8 m mỗi phía: CHƯA đủ sàn, và đó là chủ ý.
+    const hep = tachChen(sat, [0.8, 0.8])
+    expect(cach(hep)).toBeLessThan(SAN_GIAN_NGUOI)
+    // Nhưng nó đã rời ra, và rời đúng bằng ngân sách của hai phía.
+    expect(cach(hep)).toBeCloseTo(0.2 + 0.8 + 0.8, 9)
+  })
+
+  it('và nó TÁCH XONG sau vài mốc — đo số mốc, không đoán', () => {
+    /*
+      Điều kiện ra của `T861` đòi con số này, vì cái giá của việc rải cú dời là
+      sàn giãn **không còn thi hành tức thì**. Mô phỏng: hai người trùng khít,
+      mỗi mốc được `0,8` m mỗi phía, không ai đi đâu khác.
+    */
+    let cap = [
+      { x: TAM_X, y: TAM_Y },
+      { x: TAM_X, y: TAM_Y },
+    ]
+    let soMoc = 0
+    const cach = () => Math.hypot(cap[0]!.x - cap[1]!.x, cap[0]!.y - cap[1]!.y)
+    while (cach() < SAN_GIAN_NGUOI - 1e-9 && soMoc < 20) {
+      cap = [...tachChen(cap, [nganSachTach(0, 1), nganSachTach(0, 1)])]
+      soMoc += 1
+    }
+    /*
+      Hai người **trùng khít** là ca xấu nhất: cần `SAN_GIAN_NGUOI / 2` mỗi
+      phía, tức `3,1 / 2 = 1,55` m, ở `0,8` m mỗi mốc ⇒ **hai** mốc. Một giây
+      trận. Ghim con số, không ghim một dải.
+    */
+    expect(soMoc).toBe(2)
+    expect(cach()).toBeGreaterThanOrEqual(SAN_GIAN_NGUOI - 1e-9)
   })
 })

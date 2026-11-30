@@ -4,7 +4,7 @@
 |---|---|
 | **Spec** | `./spec.md` (Status `Planned`, **36 AC**: 17 ở US-40, 19 ở US-41) |
 | **Plan** | `./plan.md` (Status `Draft`, D147–D181, R68–R81) |
-| **Tiến độ** | 14/43 |
+| **Tiến độ** | 15/43 |
 | **Nền đo** | commit `9c89a7d` · **87 file test / 1.859 phép kiểm xanh** · bộ kiểm chạy **178 giây** · một trận liên tục **110,84 ms** (ca xấu 129,44) · ca xấu tệp xuất **5.332.957 byte / 6.440 hàng mỏng** |
 
 > Quy ước: `[P]` = có thể làm song song (khác file, không phụ thuộc nhau).
@@ -322,7 +322,7 @@
   - 📌 **Ba trường `theLucCoHoc`, `quangDuong`, `chanThuong` là của LÁT 3** (T837–T842): ở đây chúng chỉ được **khai và mang đi**, chưa ai làm chúng đổi. Khai sớm vì chúng đi cùng một đường mang; dựng cơ học của chúng ở đây là làm việc của lát sau.
   - 📌 **Và nó KHÔNG nằm trong `TrangThaiTran`** — **D163** phát biểu bất biến giữ lời hứa 🔒: spec 009 không đổi một trường nào của trạng thái trận mà v6 đọc.
 
-- [ ] **T861** — ❗❗ Cho `tachChen` **tôn trọng trần gia tốc**: rải cú dời ra nhiều mốc.
+- [x] **T861** — ❗❗ Cho `tachChen` **tôn trọng trần gia tốc**: rải cú dời ra nhiều mốc.
   - File: `src/engine/lienTuc/coHoc.ts`, `src/engine/lienTuc/coHoc.test.ts`, `src/engine/lienTuc/tranLienTuc.ts`
   - Cách làm: phép tách thôi **sửa vị trí một lần**; cú dời của nó đi qua chính trần mà `buocCoHoc` dùng (`GIA_TOC_TOI_DA`, `TRAN_TOC_DO_TUYET_DOI`), nên hai người chồng nhau **tách dần qua vài mốc** thay vì giật ra tức thì.
   - Xong khi: 11 tỉ lệ nợ cơ học **KHÔNG tăng** so với nền của **T860** — đó là điều kiện ra thật, và là thứ task này tồn tại để trả; `src/ui/batBienSaBan.test.ts` **11/11 xanh**; bảng vân tay 10 mã khớp **từng ký tự**; **đo và báo** số mốc trung bình để một cặp chồng nhau tách xong.
@@ -336,6 +336,14 @@
   - ⚠️ **Nó sửa cơ học của spec 007**, nên bảng vân tay là cổng **đầu tiên** phải đo, không phải cổng cuối.
   - AC: — (hạ tầng: giữ món nợ cơ học của spec 007 trong khi lát 1 cho 22 người đi bốn hướng)
   - Phụ thuộc: T860
+  - ✅ **Xong 2026-11-30.** `coHoc.test.ts` **69 → 73** `it`; bộ kiểm **90 file / 1.953** phép kiểm xanh; `tsc` sạch. Bảng vân tay khớp **từng ký tự**; `batBienSaBan.test.ts` **11/11 xanh**.
+  - 📊 **NÓ TRẢ NHIỀU HƠN KHOẢN T860 ĐÃ VAY.** Trên 10 mã: AC-38.1(i) **216 → 0** · AC-38.2(tăng) **20 → 7** · AC-38.2(giảm) **2 → 0** · AC-38.3(i) **15 → 13** · AC-38.3(ii) **223 → 200**. Tổng vi phạm mã[0] **456 → 440**, tức **thấp hơn cả 450** của nền trước T860. Nên ngưỡng nợ được ghim **XUỐNG**, không giữ ở mức cũ: một cổng để ở mức cũ sau khi nợ đã giảm là một cổng cho phép hồi quy **miễn phí** về mức ấy.
+  - ❗ **`AC-38.1(i)` về 0 là kết luận của cả task.** Nó nói rằng **mọi** vi phạm trần tốc độ từng đo được đều đến từ cú dời **không qua trần** của phép tách, **không** từ phép bước. `buocCoHoc` vốn đã đúng.
+  - 🧮 **Ngân sách DẪN XUẤT, không chọn tay.** `doCoHoc` suy `toc = |Δvị trí| / dt` (`doCoHoc.ts:389`), nên một cú dời `δ` cộng `δ/dt` vào tốc độ đo và `δ/dt²` vào gia tốc đo. Hai phần dư: tốc độ `TRAN_TOC_DO_TUYET_DOI · dt − quãng đã đi`, gia tốc `(TRAN_GIA_TOC_AC_38_2 − GIA_TOC_TOI_DA) · dt²` = **0,8 · dt²**. 📌 Chiều giảm tốc cho **đúng cùng 0,8** (`GIAM_TOC_TOI_DA = 7,2`, trần đo 8), nên ngân sách đối xứng mà không phải lấy `min` của hai số khác nhau. Lấy `min` hai phần dư ⇒ **không cú dời nào** đẩy một vế của AC-38.1/38.2 qua trần, **theo cấu trúc**.
+  - 📌 **`LE_TOC`/`LE_GIA_TOC` của `doCoHoc.ts` KHÔNG được dùng** dù chúng cho ngân sách rộng hơn: `doCoHoc.ts` nhập từ `coHoc.ts`, nên nhập ngược là một **vòng phụ thuộc**. Bỏ chúng làm ngân sách chặt hơn cần thiết — chiều sai an toàn.
+  - 📊 **Cái giá đã ĐO, đúng như D181 đòi:** một cặp **trùng khít** tách xong sau **2 mốc** (cần `3,1 / 2 = 1,55` m mỗi phía ở `0,8` m mỗi mốc), tức **một giây trận**. Con số được ghim bằng đẳng thức, không bằng một dải.
+  - 📌 **Hai dạng gọi phân biệt được, và `T860` vẫn giữ được tính chất hình học của nó:** gọi **không** ngân sách thì phép tách giữ hợp đồng cũ (tách tức thì) — và đó là dạng `coHoc.test.ts` dùng để ghim *"22 người dồn một chỗ vẫn ra ≥ sàn"*. Nơi gọi **sản phẩm** thì có ngân sách. Nên cái giá mà D181 lo — *"tính chất ấy sẽ mất"* — **không xảy ra**: nó chuyển từ một tính chất của **production** thành một tính chất của **hàm**, và cả hai đều có phép kiểm.
+  - ✅ **Cổng đã thử phá:** gỡ ngân sách khỏi nơi gọi sản phẩm ⇒ **5 phép kiểm đỏ**, thông báo nêu đúng tỉ lệ (*"AC-38.1(i): tỉ lệ nợ TĂNG — đo 216/1508250, nền 0/1508250"*).
 
 - [ ] **T829** — Cắm `phanMucDich` + `dichTheoMucDich` vào vòng mốc, **thay** đường cũ và **gỡ** ba ký hiệu của nó.
   - File: `src/engine/lienTuc/tranLienTuc.ts`, `src/engine/lienTuc/viTriMet.ts`, `src/engine/lienTuc/viTriMet.test.ts`

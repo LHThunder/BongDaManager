@@ -78,7 +78,13 @@ describe('phép đo CÓ MẪU THẬT — chống rỗng (T822)', () => {
       người dùng chốt**, không phải một hồi quy; xem khối lý do ở
       `doCoHoc.test.ts` cạnh `NEN_10_MA`.
     */
-    expect(KQ.soMau['AC-40.1']).toBe(1747)
+    /*
+      ghim lại lần hai (**T861**, **D181**): **1.747 → 1.748**, tức **đúng con
+      số trước T860**. Phép tách có ngân sách dời người ít hơn, nên tập mốc
+      thoả điều kiện lọc về lại y nguyên. Hai lần ghim lại ở cùng một dòng là
+      hai lần một mô hình đổi, không phải một con số chông chênh.
+    */
+    expect(KQ.soMau['AC-40.1']).toBe(1748)
     expect(KQ.soDo['AC-40.1:mauTheoCaiCham']).toBe(2)
     expect(KQ.soDo['soHang']).toBe(5980)
   })
@@ -122,14 +128,14 @@ describe('phép đo CÓ MẪU THẬT — chống rỗng (T822)', () => {
       nói gì về cỡ mẫu. Mẫu nền thật của **cả hai nửa** được ghim dưới đây.
     */
     expect(KQ.soMau['AC-40.5']).toBe(2)
-    // ghim lại T860 (D179): 3.191 → 3.190
-    expect(KQ.soDo['AC-40.5:soMocCoBong-nha']).toBe(3190)
-    // ghim lại T860 (D179): 2.787 → 2.788
-    expect(KQ.soDo['AC-40.5:soMocKhongBong-nha']).toBe(2788)
-    // ghim lại T860 (D179): 2.787 → 2.788
-    expect(KQ.soDo['AC-40.5:soMocCoBong-khach']).toBe(2788)
-    // ghim lại T860 (D179): 3.191 → 3.190
-    expect(KQ.soDo['AC-40.5:soMocKhongBong-khach']).toBe(3190)
+    // T860 3.191 → 3.190, rồi T861 về lại **3.191** — con số trước T860
+    expect(KQ.soDo['AC-40.5:soMocCoBong-nha']).toBe(3191)
+    // T860 2.787 → 2.788, rồi T861 về lại **2.787**
+    expect(KQ.soDo['AC-40.5:soMocKhongBong-nha']).toBe(2787)
+    // T860 2.787 → 2.788, rồi T861 về lại **2.787**
+    expect(KQ.soDo['AC-40.5:soMocCoBong-khach']).toBe(2787)
+    // T860 3.191 → 3.190, rồi T861 về lại **3.191**
+    expect(KQ.soDo['AC-40.5:soMocKhongBong-khach']).toBe(3191)
     expect(KQ.soDo['AC-40.5:ngangCoBong-nha']).toBeGreaterThan(0)
     expect(KQ.soDo['AC-40.5:ngangKhongBong-nha']).toBeGreaterThan(0)
     expect(KQ.soDo['AC-40.5:ngangCoBong-khach']).toBeGreaterThan(0)
@@ -144,8 +150,8 @@ describe('phép đo CÓ MẪU THẬT — chống rỗng (T822)', () => {
       `khoi_dau.o` là ảnh chụp lúc hết trận và một thẻ đỏ làm ô ấy rỗng ở **mọi**
       mốc kể cả lúc anh ta còn đá.
     */
-    // ghim lại T860 (D179): 129.710 → 129.709
-    expect(KQ.soMau['AC-41.6']).toBe(129709)
+    // T860 129.710 → 129.709, rồi T861 → **129.712**
+    expect(KQ.soMau['AC-41.6']).toBe(129712)
     expect(KQ.soDo['oNguoiCoMat']).toBe(22)
     expect(KQ.soDo['oNgoaiThuMonNha']).toBe(10)
     expect(KQ.soDo['oNgoaiThuMonKhach']).toBe(10)
@@ -224,8 +230,8 @@ describe('bảng nền US-40 và AC-41.6 trên 10 mã (T823)', () => {
     expect(mauDoc).toBe(17280)
     // ghim lại T860 (D179): 34 → 36
     expect(mauCham).toBe(36)
-    // ghim lại T860 (D179): 1.278.500 → 1.278.494
-    expect(luot).toBe(1278494)
+    // T860 1.278.500 → 1.278.494, rồi T861 → **1.278.498**
+    expect(luot).toBe(1278498)
     expect(rs).toHaveLength(20)
     expect(chenhs).toHaveLength(20)
 
@@ -267,7 +273,8 @@ describe('bảng nền US-40 và AC-41.6 trên 10 mã (T823)', () => {
       chuyển. Nhỏ, nhưng nó đi đúng chiều, và nó là phần duy nhất của AC-41.6
       mà `T860` trả.
     */
-    expect(dungIm / luot).toBeCloseTo(0.72233, 5)
+    // T860 72,3130% → 72,2329%, rồi T861 → **72,2282%**
+    expect(dungIm / luot).toBeCloseTo(0.72228, 5)
     /*
       ⚠️ **Dải mờ là một phần của con số, không phải một ghi chú.** Khối mỏng
       **không có cột tốc độ**, nên tốc độ suy từ hai mốc và mang `LE_TOC` =
@@ -277,8 +284,8 @@ describe('bảng nền US-40 và AC-41.6 trên 10 mã (T823)', () => {
       kết luận. Không có con số này thì câu ấy chỉ là một niềm tin.
     */
     expect(moHo / luot).toBeLessThan(0.01)
-    // ghim lại T860 (D179): 11.162 → 11.329 lượt trong dải mờ (0,886% / 1.278.494)
-    expect(moHo).toBe(11329)
+    // T860 11.162 → 11.329, rồi T861 → **11.301** (0,884% / 1.278.498)
+    expect(moHo).toBe(11301)
   })
 })
 

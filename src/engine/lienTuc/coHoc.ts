@@ -650,7 +650,53 @@ function huongGoTrung(chiSo: number): Diem {
 }
 
 /**
+ * Cú dời mà `tachChen` được phép thêm cho **một** thực thể ở **một** mốc, mét.
+ *
+ * ❗❗ **Hằng này là lý do cả `T861` tồn tại, và nó DẪN XUẤT — không chọn tay.**
+ *
+ * Trước T861, `tachChen` sửa vị trí **một lần** và cú dời ấy **không đi qua
+ * trần nào**. Hệ quả đo được: nợ cơ học của spec 007 bùng lên tới **×135** khi
+ * lát 1 cho 22 người đích mới, và tới **×8,0** chỉ vì `T860` nới sàn giãn.
+ *
+ * 🧮 **Phép suy, và nó khép lại bằng một đẳng thức:** `doCoHoc` suy tốc độ
+ * **từ chính khối mỏng** — `toc = |Δvị trí| / dt` (`doCoHoc.ts:389`) — nên một
+ * cú dời `δ` ở mốc này cộng thẳng `δ/dt` vào tốc độ đo được và `δ/dt²` vào gia
+ * tốc đo được. Hai trần phải thoả cùng lúc:
+ *
+ *   - **tốc độ:** `buocCoHoc` đã kẹp ở `TRAN_TOC_DO_TUYET_DOI`, nên phần dư là
+ *     `TRAN_TOC_DO_TUYET_DOI · dt − quãng đã đi`;
+ *   - **gia tốc:** engine kẹp ở `GIA_TOC_TOI_DA = 5,2` còn phép đo cho tới
+ *     `TRAN_GIA_TOC_AC_38_2 = 6`, nên phần dư là `0,8 · dt²`.
+ *     📌 Và chiều giảm tốc cho **đúng cùng con số**: `GIAM_TOC_TOI_DA = 7,2`
+ *     với trần đo `TRAN_GIAM_TOC_AC_38_2 = 8` — cũng `0,8`. Hai chiều cùng một
+ *     lề là một sự trùng hợp của hai cặp hằng đã có, và nó làm ngân sách này
+ *     **đối xứng** mà không phải lấy `min` của hai số khác nhau.
+ *
+ * Lấy `min` hai phần dư thì **không một cú dời nào** có thể đẩy một vế của
+ * AC-38.1 hay AC-38.2 qua trần — theo **cấu trúc**, không theo thống kê. Hai
+ * người chồng nhau vì thế **tách dần qua vài mốc** thay vì giật ra tức thì.
+ *
+ * ⚠️ **`LE_TOC` và `LE_GIA_TOC` của `doCoHoc.ts` KHÔNG được dùng ở đây, dù
+ * chúng sẽ cho một ngân sách rộng hơn.** `doCoHoc.ts` nhập từ file này, nên
+ * nhập ngược lại là một vòng phụ thuộc. Bỏ chúng đi làm ngân sách **chặt hơn
+ * cần thiết**, và đó là chiều sai an toàn.
+ */
+export function nganSachTach(quangDaDi: number, dt: number): number {
+  const duTocDo = TRAN_TOC_DO_TUYET_DOI * dt - quangDaDi
+  const duGiaToc = (TRAN_GIA_TOC_AC_38_2 - GIA_TOC_TOI_DA) * dt * dt
+  return Math.max(0, Math.min(duTocDo, duGiaToc))
+}
+
+/**
  * Đẩy rời mọi cặp thực thể đang ở gần nhau hơn `SAN_GIAN_NGUOI`.
+ *
+ * ❗ **`nganSach` là cái mà `T861` thêm, và nó đổi hợp đồng của hàm này.** Khi
+ * có ngân sách, hàm **không còn hứa** rằng mọi cặp rời nhau `SAN_GIAN_NGUOI`
+ * sau một lượt gọi: nó dời **nhiều nhất** `nganSach[i]` cho thực thể `i`, nên
+ * một cặp chồng sâu cần **vài mốc** mới tách xong. Đổi lại, cú dời **không bao
+ * giờ** đẩy một vế của AC-38.1 / AC-38.2 qua trần — xem `nganSachTach`.
+ * 📌 Gọi **không** ngân sách thì hàm giữ đúng hợp đồng cũ (tách tức thì), và
+ * đó là dạng mà `coHoc.test.ts` dùng để ghim tính chất hình học của sàn giãn.
  *
  * ⚠️ **`SAN_GIAN_NGUOI`, không phải `BAN_KINH_TRANH` (T860, D179).** Hai hằng
  * khác nhau vì chúng trả lời hai câu khác nhau: `BAN_KINH_TRANH` là *"hai thân
@@ -664,9 +710,19 @@ function huongGoTrung(chiSo: number): Diem {
  *
  * Trả về **mảng mới**; đầu vào không bị sửa.
  */
-export function tachChen(cac: readonly Diem[]): readonly Diem[] {
+export function tachChen(
+  cac: readonly Diem[],
+  nganSach?: readonly number[],
+): readonly Diem[] {
   const x = cac.map((d) => d.x)
   const y = cac.map((d) => d.y)
+  /*
+    Quãng mà phép tách đã dời **từng** thực thể, cộng dồn qua mọi vòng đẩy.
+    Cộng dồn chứ không đo một vòng: hai mươi bốn vòng mỗi vòng dời một chút thì
+    tổng vẫn phải nằm trong ngân sách, nếu không thì vòng lặp tự nó là một
+    đường lách.
+  */
+  const daDoi = cac.map(() => 0)
 
   for (let vong = 0; vong < SO_VONG_TACH; vong += 1) {
     let conChen = false
@@ -684,10 +740,22 @@ export function tachChen(cac: readonly Diem[]): readonly Diem[] {
             ? huongGoTrung(i * 31 + j)
             : { x: dx / d, y: dy / d }
         const nua = (SAN_GIAN_NGUOI + LE_TACH - d) / 2
-        x[i] = x[i]! - huong.x * nua
-        y[i] = y[i]! - huong.y * nua
-        x[j] = x[j]! + huong.x * nua
-        y[j] = y[j]! + huong.y * nua
+        /*
+          Mỗi phía được dời **nhiều nhất** phần ngân sách còn lại của chính nó.
+          Kẹp **từng phía riêng**, không kẹp tổng: hai người có thể còn hai
+          phần dư rất khác nhau — một người vừa nước rút hết trần, người kia
+          đang đứng — và lấy phần nhỏ hơn cho cả hai là phạt oan người còn dư.
+        */
+        const duI = nganSach ? Math.max(0, nganSach[i]! - daDoi[i]!) : Infinity
+        const duJ = nganSach ? Math.max(0, nganSach[j]! - daDoi[j]!) : Infinity
+        const nuaI = Math.min(nua, duI)
+        const nuaJ = Math.min(nua, duJ)
+        x[i] = x[i]! - huong.x * nuaI
+        y[i] = y[i]! - huong.y * nuaI
+        x[j] = x[j]! + huong.x * nuaJ
+        y[j] = y[j]! + huong.y * nuaJ
+        daDoi[i] = daDoi[i]! + nuaI
+        daDoi[j] = daDoi[j]! + nuaJ
       }
     }
     if (!conChen) break
