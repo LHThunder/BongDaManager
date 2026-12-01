@@ -22,7 +22,7 @@ import {
   chayHetTranLienTuc,
   taoTranLienTuc,
 } from './tranLienTuc'
-import { TAM_CHAM_BONG } from './coHoc'
+import { TAM_CHAM_BONG, TRAN_TOC_DO_TUYET_DOI } from './coHoc'
 import { KHONG_AI_GIU as KHONG_AI_GIU_TRONG_TEP } from './loMoc'
 import { LE_TRON_MET } from './doCoHoc'
 
@@ -624,7 +624,25 @@ describe('AC-37.6 — "không ai giữ" phải nói đúng lúc bóng bay (T816)
     expect(xaNhat).toBeLessThanOrEqual(TAM_CHAM_BONG + LE_TRON_MET)
   })
 
-  it('bóng BAY thì không ai giữ — trên hơn 2.000 bước bóng đi quá 5 m', () => {
+  it('bóng BAY thì không ai giữ — lọc bằng TỐC ĐỘ VƯỢT TRẦN NGƯỜI (T858)', () => {
+    /*
+      🐞 **PHÉP LỌC NÀY TỪNG LÀ `quang > 5` m, VÀ T858 LÀM NÓ SAI — đây là một
+      HỒI QUY THẬT, không một con số phải ghim lại.** `5` m là một **xấp xỉ**
+      cho *"đang bay"*: trước T858 quả bóng chỉ đi xa thế khi nó rời chân. Từ
+      T858 quả bóng **được dẫn** đi theo người dẫn, mà một người đi tới `9` m
+      trong một giây — nên `454` bước dẫn (đo được, 10 mã) lọt vào mẫu và phép
+      kiểm đỏ với `coNguoiGiuKhiBay = 142`.
+
+      ✅ **Phép lọc đúng là một mệnh đề về CẤU TRÚC, không một con số chọn:**
+      một quả bóng đi **nhanh hơn trần tốc độ của bất kỳ người nào**
+      (`TRAN_TOC_DO_TUYET_DOI`) thì **không thể** đang ở trong chân ai. Nên
+      `coNguoiGiuKhiBay === 0` lại là một bất biến thật, và nó còn **chặt hơn**
+      bản cũ: `5` m trong `0,5` giây là `10` m/s, nhưng `5` m trong `1` giây chỉ
+      là `5` m/s — tức bản cũ nhận cả những bước **chậm hơn một người đi bộ**.
+
+      📌 `dt` lấy từ **cột `t` của chính hai hàng ấy**, không viết cứng — đúng
+      cách `doCoHoc` làm, vì mốc dày cách nhau `0,5` giây còn mốc thường `1`.
+    */
     let buocBay = 0
     let coNguoiGiuKhiBay = 0
     let xaNhatBongDi = 0
@@ -637,7 +655,16 @@ describe('AC-37.6 — "không ai giữ" phải nói đúng lúc bóng bay (T816)
           b[COT_BONG_X]! - a[COT_BONG_X]!,
           b[COT_BONG_Y]! - a[COT_BONG_Y]!,
         )
-        if (quang <= 5) continue
+        const dt = b[0]! - a[0]!
+        /*
+          Lề **dẫn xuất**, không chọn: `quang` là một `hypot` trên **bốn** toạ
+          độ đã làm tròn hai chữ số, nên sai số của nó là `LE_QUANG =
+          4 · LE_TRON_MET` — đúng cùng hằng mà `doCoHoc` dùng. Chia cho `dt`
+          vì phép so ở đây là một phép so **tốc độ**. Không có nó thì đúng **một**
+          cặp mốc trên 60.340 lọt vào mẫu vì làm tròn, chứ không vì mô hình.
+        */
+        const leToc = (4 * LE_TRON_MET) / dt
+        if (dt <= 0 || quang / dt <= TRAN_TOC_DO_TUYET_DOI + leToc) continue
         buocBay += 1
         if (quang > xaNhatBongDi) xaNhatBongDi = quang
         if (a[COT_GIU]! !== KHONG_AI_GIU_TRONG_TEP && b[COT_GIU]! !== KHONG_AI_GIU_TRONG_TEP) {
@@ -646,7 +673,7 @@ describe('AC-37.6 — "không ai giữ" phải nói đúng lúc bóng bay (T816)
       }
     }
     // ⚠️ CHỐNG RỖNG: phải CÓ đường chuyền dài thật trong mẫu.
-    expect(buocBay).toBeGreaterThan(2_000)
+    expect(buocBay).toBeGreaterThan(1_000)
     expect(xaNhatBongDi).toBeGreaterThan(20)
 
     expect(coNguoiGiuKhiBay).toBe(0)

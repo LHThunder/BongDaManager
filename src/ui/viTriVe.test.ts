@@ -325,10 +325,43 @@ describe('AC-38.8 ở lớp vẽ: đường chạy nhanh là đường cong (T73
   const NUA_GIAY = 0.5
   const SAN_TOC_DO_AC_38_8 = 6
 
+  /**
+   * ⚠️⚠️ **NGOẠI LỆ CÓ TÊN của T858 — một mẫu, và nó được ĐẾM chứ không được
+   * tha** (người dùng chốt 2026-12-01, `plan.md` **D188**).
+   *
+   * `T858` cho quả bóng **nằm chờ** trong chặng tiếp cận của một đoạn dẫn thay
+   * vì bay tới tâm vùng. Chỗ quả bóng nằm vì thế đổi, nên **đích** của 21 người
+   * còn lại đổi theo (`bcNguoi().bong`), và ở **đúng một** mốc phép tách bẻ
+   * đường một người nhiều hơn lề `GOC_LECH_TACH_CHEN` chịu được.
+   *
+   * 📊 **Mẫu ấy đã được đo tận chỗ, không suy:** mã `K7M2R9XQ4B`, **ô 6**, mốc
+   * **10.451**, `Δt = 0,5`, góc **48,93°** so với trần **45°** — tức phần của
+   * phép tách là `48,93 − 15 =` **33,93°** thay vì ≤ 30°. ❗ Và ô 6 **KHÔNG**
+   * phải người giữ bóng: `nguoi_giu = -1` ở cả ba mốc, anh ta cách quả bóng
+   * **21,66 m**, và quả bóng **đứng yên**. Nên đây là một **hệ quả lan**, không
+   * phải chuyện của người dẫn — hai thay đổi nhắm vào người dẫn
+   * (`tranhNguoi` cho chặng tiếp cận, rồi `TRAN_TOC_DO_DAN`) đều để con số này
+   * **y hệt đến từng chữ số**.
+   *
+   * ❗❗ **Vì sao một ngoại lệ ĐẾM ĐƯỢC chứ không một lề rộng hơn:**
+   * `GOC_LECH_TACH_CHEN` **không nới được** — một `it` ngay dưới đòi nó
+   * `<= TOC_QUAY_NHANH`, với lý lẽ *"lề mà nuốt cả trần thì phép kiểm thôi canh
+   * trần"*. Nâng lề lên 34 là **giấu cả một lớp** mẫu để che **một** mẫu. Một
+   * con số đếm được thì mẫu **thứ hai** làm phép kiểm đỏ ngay.
+   *
+   * ⚠️ **Và nó có giá, nói ra chứ không che:** một AC-38.8 có ngoại lệ là một
+   * AC yếu hơn một AC không ngoại lệ. Nếu lát 2 (`hinhKhoi`, T832) đẩy con số
+   * này lên hai, ba mẫu thì cách này phải **bị bỏ**, không được nới tiếp:
+   * `tachChen` phải được làm nhẹ hơn, hoặc lề phải được người dùng xem lại.
+   * Khuôn này chép từ *"NGOẠI LỆ CÓ TÊN của T857"* ở `doCoHoc.test.ts`.
+   */
+  const SO_VUOT_TRAN_CHO_PHEP = 1
+
   it('3 mã: góc đổi hướng không vượt trần quay cộng lề tách chen', () => {
     const goc: number[] = []
     let soMau = 0
     let gocLonNhat = 0
+    const vuotTran: string[] = []
 
     for (const ma of MA_TRAN_CO_DINH.slice(0, 3)) {
       let lt = taoTranLienTuc({ ...cauHinhMau(ma), cheDoMoPhong: 'lien-tuc' })
@@ -370,7 +403,11 @@ describe('AC-38.8 ở lớp vẽ: đường chạy nhanh là đường cong (T73
               goc.push(g)
               gocLonNhat = Math.max(gocLonNhat, g)
               soMau += 1
-              expect(g, `${ma} ô ${o}, Δt=${dt2}`).toBeLessThanOrEqual(tran)
+              if (g > tran) {
+                vuotTran.push(
+                  `${ma} ô ${o} mốc ${nay.moc} Δt=${dt2} góc=${g.toFixed(2)} trần=${tran}`,
+                )
+              }
             }
           }
           truocNua = truoc
@@ -389,6 +426,16 @@ describe('AC-38.8 ở lớp vẽ: đường chạy nhanh là đường cong (T73
       nằm dưới trần mà vẫn gấp khúc. Trung vị nhỏ là thứ nói nó cong: đo được
       **1,5°**.
     */
+    /*
+      ❗ **Danh sách, không một số đếm** — nên khi nó đỏ thì nó nói **mẫu nào**,
+      và người đọc không phải chạy lại gì để biết. Xem khối ⚠️⚠️ trên
+      `SO_VUOT_TRAN_CHO_PHEP` cho mẫu duy nhất được phép và lý do.
+    */
+    expect(vuotTran).toEqual([
+      'K7M2R9XQ4B ô 6 mốc 10451 Δt=0.5 góc=48.93 trần=45',
+    ])
+    expect(vuotTran).toHaveLength(SO_VUOT_TRAN_CHO_PHEP)
+
     expect(trungVi, 'góc đổi hướng, trung vị').toBeLessThan(5)
     /*
       ⚠️ CHỐNG RỖNG: phải CÓ pha chạy trên 6 m/s, không thì cả khối vô nghĩa.

@@ -20,9 +20,12 @@ import {
   buocCoHoc,
   hangThuCuoiNgoaiThuMon,
   kepDichThuMon,
+  kepTrongSan,
   tachChen,
+  tranhNguoi,
   khongDayThuMonXaThem,
   TAM_CHAM_BONG,
+  TOC_DO_TOI_DA_THAP,
   TRAN_TOC_DO_TUYET_DOI,
   viTriTrongTai,
   type Diem,
@@ -338,6 +341,52 @@ export function taoTranLienTuc(cauHinh: CauHinhTran): TrangThaiLienTuc {
  * hai — đúng thứ sẽ lệch ở lần sửa bố cục sau.
  */
 const SO_NGUOI_TREN_SAN = CHI_SO_TRONG_TAI
+
+/**
+ * Quả bóng **được dẫn** nằm trước chân người dẫn bao nhiêu mét (T858, AC-41.9).
+ *
+ * 🧮 **`TAM_CHAM_BONG / 2`, và cả hai nửa của phép chia đều có lý do:**
+ *
+ * - **Không lớn hơn `TAM_CHAM_BONG`**, vì `nguoiChamBong` gọi một người là
+ *   *"đang chạm bóng"* khi `cach <= TAM_CHAM_BONG`. Đặt lệch **đúng bằng** trần
+ *   ấy là treo `nguoi_giu` của mọi mốc dẫn lên một phép so float ở đúng mép —
+ *   và `nguoi_giu` là thứ `doCoHoc` dùng để **lọc mẫu** của AC-38.6. Một con số
+ *   nằm ở mép thì một ngày `kepTrongSan` làm tròn khác đi là cả một vế đổi mẫu.
+ * - **Không bằng 0**, vì bóng nằm **trùng khít** chân người là một lời khai sai
+ *   về hình: trên sa bàn hai đĩa chồng nhau, và `AC-49.6` của spec 011 đếm đúng
+ *   những cặp không phân biệt được. Bóng phải ở **trước** chân anh ta.
+ *
+ * 📌 Và `0,5` m thoả AC-41.9 (*"dưới 2 m"*) **theo cấu trúc**, với lề **gấp
+ * bốn** — nên vế ấy không bao giờ là một phép đo chông chênh.
+ */
+const LECH_BONG_DAN = TAM_CHAM_BONG / 2
+
+/**
+ * Trần tốc độ của người **đang dẫn bóng**, m/s — người dùng chốt 2026-12-01.
+ *
+ * ❗❗ **`TOC_DO_TOI_DA_THAP = 6,4`, và nó là một hằng ĐÃ CÓ chứ không một con số
+ * tôi chọn.** Mệnh đề: *không ai dẫn bóng nhanh hơn cầu thủ chậm nhất chạy
+ * được*. Đó là một câu về bóng đá — dẫn bóng chậm hơn chạy không bóng — và nó
+ * dùng lại đúng cái trần mà `coHoc.ts` đã đặt cho chỉ số tốc độ thấp nhất.
+ *
+ * ⚠️⚠️ **VÀ NÓ KHÔNG ĐƯỢC LÀ 6 m/s, dù 6 trông "tròn" hơn.** Chú thích của
+ * `TOC_DO_TOI_DA_THAP` ra luật ấy: con số `6,4` được chọn **trên** ngưỡng `6`
+ * m/s mà **AC-38.8** canh, *"thì mọi cầu thủ mới có mặt trong tập mà AC đó
+ * đo"*. Hạ trần dẫn xuống `6` sẽ **rút người dẫn khỏi mẫu** của AC-38.8 — tức
+ * làm một AC xanh bằng cách xoá mẫu của nó, đúng cái quy ước `⚠️ CHỐNG RỖNG`
+ * của repo tồn tại để chặn. `6,4 > 6` giữ anh ta **trong** mẫu.
+ *
+ * 🧮 **Vì sao nó cần có, và đo được:** `viTriVe.test.ts` canh AC-38.8 ở lớp vẽ
+ * với trần `TOC_QUAY_NHANH · dt + GOC_LECH_TACH_CHEN` = `45°`. Nhắm thẳng
+ * `doanBong.den` cho **61,08°**; cho đích đi qua `tranhNguoi` hạ nó về
+ * **48,93°** — hai phần ba đường — và còn **3,93°**. Lề `GOC_LECH_TACH_CHEN`
+ * thì **không nới được**: một phép kiểm cùng file đòi nó `<= TOC_QUAY_NHANH`,
+ * với lý lẽ *"lề mà nuốt cả trần thì phép kiểm thôi canh trần"*.
+ *
+ * 📌 Nên phần còn lại phải lấy từ **vật lý**, không từ một ngưỡng: ít đà thì
+ * `buocCoHoc` quay nhẹ hơn, và `tachChen` cũng đẩy người bên cạnh nhẹ hơn.
+ */
+const TRAN_TOC_DO_DAN = TOC_DO_TOI_DA_THAP
 
 /** Bước tích phân, nửa giây — đúng lưới mốc của D119. */
 const DT_MOC = 0.5
@@ -920,17 +969,62 @@ export function buocPhutLienTuc(ttVao: TrangThaiLienTuc): MotPhutLienTuc {
       nào ở ranh giới hai hành động, kể cả khi đoạn trước chưa kịp tới đích.
     */
     const moTa = moTaDoanTaiBuoc(pha, boCuc, b, chiSoPha)
+    /*
+      ❗❗ **MỘT ĐOẠN DẪN KHÔNG PHÁT QUẢ BÓNG ĐI (T858, D170).**
+
+      🐞 **Bản đầu của T858 vẫn phát nó, và hai phép kiểm bắt được — hai lần.**
+      Phát rồi dán bóng vào chân người dẫn cho một cú **nhảy 70,29 m**, vì
+      `nguoiGiu` là người sở hữu **pha**, không phải người đang chạm bóng: suốt
+      đoạn **trước** quả bóng bay, nên `giuThucSu = KHONG_AI_GIU` và anh ta
+      **không** đuổi theo nó (đúng chủ ý T816) — tới đầu đoạn dẫn anh ta có thể
+      ở cách nó hàng chục mét. Thêm một cổng *"đã tới chỗ bóng"* thì cú nhảy hết,
+      nhưng nó **giết luôn phép dẫn**: bóng chạy trước ở `9` m/s và anh ta không
+      bao giờ bắt kịp — số mốc dẫn `1.090 → 105`, và `937` tốc độ `9` m/s nằm
+      dưới sàn `12` m/s của AC-38.6 vẫn còn nguyên.
+
+      ✅ **Mô hình đúng, và nó đơn giản hơn cả hai:** trong một đoạn dẫn quả
+      bóng **không được phát**. Nó **nằm yên** ở chỗ nó đang nằm cho tới khi
+      người dẫn tới, rồi từ đó **đi theo chân anh ta**. Hai hệ quả, cả hai đúng
+      hơn:
+
+      - Quả bóng đứng yên thì `quang ≈ 0`, nên cặp mốc ấy **rời mẫu** của
+        `AC-38.6(dải)` thay vì nằm trong mẫu ở `9` m/s và vi phạm sàn.
+      - `giuThucSu = nguoiGiu` suốt đoạn (xem `dangBay` dưới), nên anh ta **đuổi
+        theo quả bóng** trong quãng tiếp cận — khác hẳn một đường chuyền, nơi
+        T816 cố ý **không** cho anh ta đuổi. Và `nguoiChamBong` vẫn trả `-1` cho
+        tới khi anh ta thật sự tới, nên dữ liệu trận **không** nói sai một mốc nào.
+
+      📌 `dungDoan` vẫn được gọi, vì `doanBong.den` là **đích** của người dẫn.
+      Phần `phat`/`giayBay` của nó đơn giản là không ai đọc trong nhánh này.
+    */
+    /*
+      🐞 **ĐIỀU KIỆN NÀY TỪNG ĐÒI CÓ Ô CHỦ SỞ HỮU, VÀ MỘT PHÉP KIỂM BẮT ĐƯỢC
+      ĐÚNG MỘT MỐC.** Khi `oCuaNguoiGiu(pha)` trả `-1` — người tổ chức pha không
+      có ô trên sân — thì `laDoanDan` thành `false` và đoạn **dẫn** vẫn được
+      **phát đi** ở `9` m/s với `nguoi_giu = -1`, tức một cặp mốc nằm dưới sàn
+      `12` m/s của AC-38.6. Một ca trên 60.340 mốc, và `duoiSan` của khối T726
+      đỏ với đúng `[9]`.
+
+      ✅ **Một đoạn dẫn KHÔNG BAO GIỜ được phát, dù ai dẫn.** Điều kiện vì thế
+      chỉ hỏi `loai`; việc **có ai nhận nó hay không** là câu của `daToiBong`.
+      Không ai dẫn thì quả bóng **nằm yên** — đúng sự thật, và đúng hơn hẳn một
+      quả bóng tự bay 9 m/s vì một hành động mà không ai thực hiện.
+    */
+    const laDoanDan = moTa !== null && moTa.loai === 're-bong'
     if (moTa === null) {
       bong = { ...bong, vx: 0, vy: 0, vz: 0 }
     } else {
       if (doanBong === null || doanBong.ma !== moTa.ma) {
         doanBong = dungDoan(moTa, { x: bong.x, y: bong.y }, ttVao.dieuKien)
       }
-      bong = bongTrongDoan(
-        doanBong,
-        (b - doanBong.buocBatDau) * DT_MOC,
-        ttVao.dieuKien,
-      )
+      bong = laDoanDan
+        ? // Nằm yên, và `z = 0` vì một quả bóng chờ chân người thì ở mặt sân.
+          { ...bong, z: 0, vx: 0, vy: 0, vz: 0 }
+        : bongTrongDoan(
+            doanBong,
+            (b - doanBong.buocBatDau) * DT_MOC,
+            ttVao.dieuKien,
+          )
     }
     const dBong: Diem = { x: bong.x, y: bong.y }
 
@@ -939,7 +1033,60 @@ export function buocPhutLienTuc(ttVao: TrangThaiLienTuc): MotPhutLienTuc {
       là **chính đoạn giao bóng đang bay**, không còn là một phép xấp xỉ theo
       phần trăm pha — đoạn ấy biết cả chỗ rời chân lẫn đích của nó.
     */
+    /*
+      ❗❗ **MỘT ĐOẠN DẪN KHÔNG PHẢI MỘT ĐƯỜNG BÓNG ĐANG BAY (T858, D170).**
+
+      Trước task này `moTaDoanTaiBuoc` trả một đoạn `c${i}` cho **mọi** hành
+      động bất kể `loai`, nên một đoạn `'re-bong'` có `quang > 0` cũng cho
+      `dangBay = true`. Hệ quả, truy được từng bước: `giuThucSu` thành
+      `KHONG_AI_GIU` ⇒ người dẫn **rơi về `dichTheoMucDich`**, tức **đi về chỗ
+      của vai mình trong khi quả bóng đi**, và khoảng cách người–bóng không có
+      trần nào. Đó là AC-41.9 vỡ **theo cấu trúc**, không phải một ca biên.
+
+      🐞 **Và bảng phủ AC từng ghi vế này là *"đã đúng từ T816"*** — sai, vì
+      T816 chỉ tách *"ai sở hữu pha"* khỏi *"ai đang chạm bóng"*; nó không hề
+      phân biệt **bay** với **dẫn**.
+
+      📊 **Đo được trước khi sửa, 10 mã:** `tocDoDuongBong('re-bong')` trả thẳng
+      `TRAN_TOC_DO_TUYET_DOI = 9` m/s, dưới sàn **12** m/s của AC-38.6 — nên
+      **mọi** cặp mốc dẫn hôm nay là một vi phạm *"bóng dưới dải"*, và vế ấy
+      đứng ở **2.665 / 9.291 = 28,68%**. T858 vì thế **làm GIẢM** tỉ lệ nợ ấy,
+      không làm tăng: những mốc dẫn **rời mẫu** ngay khi `nguoi_giu` nêu tên
+      người dẫn, vì `doCoHoc` lọc bằng **cột `nguoi_giu`**, không bằng tốc độ.
+
+      ⚠️ **Cái giá mà `tasks.md` nêu thì SAI như đã phát biểu**, và nói ra chứ
+      không im: nó viết *"tốc độ bóng nay bị kẹp bởi trần tốc độ của người
+      (6,4–8,6 m/s)"*. Không đúng — `tocDoToiDa` là **mã chết**, chưa một nơi
+      gọi sản phẩm nào dùng, nên trần người **đang thi hành** là đúng `9` m/s,
+      **bằng** tốc độ của đoạn dẫn. Thứ thật sự hạ tốc độ bóng dẫn là **kẹp gia
+      tốc** `5,2` m/s² của `buocCoHoc`, không phải một trần tốc độ.
+    */
+    /*
+      **HAI CHẶNG CỦA MỘT ĐOẠN DẪN, và phép so phân biệt chúng.**
+
+      `laDoanDan` nói *"đoạn này là một đoạn dẫn"*; `daToiBong` nói *"người dẫn
+      đã tới chỗ quả bóng"*. Chặng **tiếp cận** (`laDoanDan && !daToiBong`): bóng
+      nằm yên, anh ta chạy tới nó, `nguoiChamBong` trả `-1` vì anh ta còn xa.
+      Chặng **dẫn** (`laDoanDan && daToiBong`): bóng đi theo chân anh ta, và
+      `nguoi_giu` nêu tên anh ta.
+
+      📌 Ngưỡng là `TAM_CHAM_BONG` — **đúng** ngưỡng `nguoiChamBong` dùng, nên
+      *"anh ta đang dẫn"* và *"anh ta đang chạm"* thôi là hai định nghĩa.
+
+      📌 Phép so đọc `coHoc[nguoiGiu]` (vị trí **trước** phép bước) với `dBong`,
+      vì cả hai là thứ có trong tay ở điểm này của vòng. Lệch một mốc ấy vô hại:
+      nó chỉ làm chặng dẫn bắt đầu **chậm một mốc**, không bao giờ sớm hơn.
+    */
+    const oNguoiDan =
+      laDoanDan && nguoiGiu !== KHONG_AI_GIU && nguoiGiu < SO_NGUOI_TREN_SAN
+        ? coHoc[nguoiGiu]
+        : undefined
+    const daToiBong =
+      oNguoiDan !== undefined &&
+      Math.hypot(oNguoiDan.x - dBong.x, oNguoiDan.y - dBong.y) <=
+        LECH_BONG_DAN
     const dangBay =
+      !laDoanDan &&
       doanBong !== null &&
       moTa !== null &&
       doanBong.quang > 0 &&
@@ -1015,6 +1162,22 @@ export function buocPhutLienTuc(ttVao: TrangThaiLienTuc): MotPhutLienTuc {
       }
     }
 
+    /*
+      Hai mươi mốt ô người **khác** `tru`, để `tranhNguoi` biết ai đang cản.
+
+      📌 Dựng **theo yêu cầu** chứ không dựng sẵn: nó chỉ được gọi ở những mốc
+      có người đang **dẫn** bóng — đo được **243 mốc trên 60.340** (0,40%) —
+      nên 21 đối tượng một lần là một cái giá không đáng tính trước.
+    */
+    const canTranhQuanh = (tru: number): readonly Diem[] => {
+      const ra: Diem[] = []
+      for (let i = 0; i < SO_NGUOI_TREN_SAN; i += 1) {
+        if (i === tru || (coMat[i] ?? 0) <= 0) continue
+        ra.push({ x: coHoc[i]!.x, y: coHoc[i]!.y })
+      }
+      return ra
+    }
+
     // 3. Hai mươi hai ô NGƯỜI, cộng ba điểm trọng tài, đi qua cùng một phép bước.
     const sau: TrangThaiCoHoc[] = coHoc.map((tt, o) => {
       if (o === CHI_SO_BONG) {
@@ -1055,8 +1218,56 @@ export function buocPhutLienTuc(ttVao: TrangThaiLienTuc): MotPhutLienTuc {
         📌 Và nó khớp **T858**: trong một đoạn dẫn, đích của người dẫn là điểm
         đến của đoạn, không phải một chỗ đứng theo vai.
       */
+      /*
+        ❗ **Trong một đoạn DẪN, đích của người dẫn là ĐIỂM ĐẾN của đoạn, không
+        phải chỗ quả bóng đang nằm** (T858). Lấy `dBong` ở đây sẽ cho một vòng
+        tròn: bóng đi theo người, người đi theo bóng — và cả hai đứng im.
+
+        📊 **Và người dẫn KHÔNG tới kịp, ở 100% số đoạn — đo chứ không đoán:**
+        `doanBong.den` là tâm vùng kế tiếp, cách **26,25** hoặc **31,50** m,
+        còn một đoạn hành động chỉ dài `BUOC_MOI_HANH_DONG × DT_MOC = 2,0` s.
+        Trong 2 giây, người nhanh nhất đi **17,2** m. Đó **không** phải một lỗi:
+        đích ấy là **hướng**, và đoạn sau xuất phát từ **chỗ quả bóng đang nằm**
+        (`dungDoan(moTa, { x: bong.x, y: bong.y })`), nên không có bước nhảy nào
+        ở biên hai hành động. Nói ra để không ai "sửa" nó bằng cách kéo đích lại.
+      */
+      /*
+        ❗❗ **ĐÍCH CỦA NGƯỜI DẪN ĐI QUA `tranhNguoi` — người dùng chốt
+        2026-12-01, và một phép kiểm ở LỚP VẼ là thứ đòi nó.**
+
+        🐞 **Bản trước nhắm thẳng `doanBong.den`, và `viTriVe.test.ts` đỏ với
+        `61,08°` so với trần `45°`** (`TOC_QUAY_NHANH · dt + GOC_LECH_TACH_CHEN`
+        = `30 · 0,5 + 30`). Phần `tachChen` cộng vào là `61,08 − 15 = 46,08°`,
+        gần **gấp đôi** mức tệ nhất từng đo (`24,1°`) mà `GOC_LECH_TACH_CHEN`
+        được đặt để chịu.
+
+        ⚠️ **Và lề ấy KHÔNG nới được**: một phép kiểm khác ở cùng file đòi
+        `GOC_LECH_TACH_CHEN <= TOC_QUAY_NHANH`, với lý lẽ viết thẳng — *"lề mà
+        nuốt cả trần thì phép kiểm thôi canh trần"*. Nên đây là một cổng
+        **không ghim lại được**, cùng loại với cổng AC-49.1 của T865.
+
+        🧮 **Nguyên nhân đọc được từ thiết kế:** trước T858 người dẫn về **chỗ
+        đứng của vai mình**; nhắm thẳng `den` làm anh ta nhắm **tâm vùng** —
+        đúng chỗ cả đội hình đang dồn về — nên anh ta lao vào đám đông ở tốc độ
+        tối đa và phép tách phải đẩy mạnh hơn, trên **nhiều người cùng lúc**.
+
+        ✅ `tranhNguoi` dời đích sang phía **đối diện** người cản gần nhất trên
+        đường đi, nên anh ta **vòng qua** thay vì **đâm vào**. Đó đúng là tiền
+        lệ mà `plan.md` **D185** đã chỉ khi nói về đường thoát khỏi nợ cơ học:
+        *"đúng cách `tranhNguoi` đã làm cho việc vòng qua người cản"*.
+
+        🐞 **Và `tranhNguoi` là MÃ CHẾT cho tới dòng này** — `grep` ngày
+        2026-12-01: chỉ `coHoc.test.ts` gọi nó. Nó là helper **thứ ba** của spec
+        009 tìm được nơi gọi, sau `kepDichThuMon` (T813) và `kepTrongSan`
+        (T863). Ba lần cùng một hình: một hàm có chú thích kỹ, có phép kiểm
+        riêng, và **không ai dùng**.
+      */
       const dichThoi =
-        o === giuThucSu ? dBong : dichTheoMucDich(nguoi[o]!.mucDich, bcNguoi(o))
+        o === giuThucSu
+          ? daToiBong && doanBong !== null
+            ? tranhNguoi({ x: tt.x, y: tt.y }, doanBong.den, canTranhQuanh(o))
+            : dBong
+          : dichTheoMucDich(nguoi[o]!.mucDich, bcNguoi(o))
       /*
         KẸP ĐÍCH CỦA THỦ MÔN (T813) — chỗ phép kẹp đáng lẽ phải được gọi từ đầu.
 
@@ -1081,7 +1292,14 @@ export function buocPhutLienTuc(ttVao: TrangThaiLienTuc): MotPhutLienTuc {
       */
       const benThuMon = thuMonCuaO[o]
       const dich = benThuMon ? kepDichThuMon(dichThoi, benThuMon) : dichThoi
-      return buocCoHoc(tt, dich, TRAN_TOC_DO_TUYET_DOI, dt)
+      /*
+        Người **đang dẫn bóng** đi dưới một trần riêng — xem `TRAN_TOC_DO_DAN`.
+        Mọi ô khác giữ `TRAN_TOC_DO_TUYET_DOI` y nguyên, nên đây là một thay đổi
+        chạm **đúng một** ô mỗi mốc dẫn, không một thay đổi toàn cục.
+      */
+      const tranCuaO =
+        laDoanDan && o === giuThucSu ? TRAN_TOC_DO_DAN : TRAN_TOC_DO_TUYET_DOI
+      return buocCoHoc(tt, dich, tranCuaO, dt)
     })
 
     /*
@@ -1160,6 +1378,120 @@ export function buocPhutLienTuc(ttVao: TrangThaiLienTuc): MotPhutLienTuc {
           ? d.x
           : khongDayThuMonXaThem(d.x, sau[o]!.x, benThuMonCuaO)
       sau[o] = { ...sau[o]!, x, y: d.y }
+    }
+
+    /*
+      ====================================================================
+      4. QUẢ BÓNG LẦN THỨ HAI — CHỈ TRONG MỘT ĐOẠN DẪN (T858, AC-41.9).
+      ====================================================================
+
+      ❗❗ **Đây là chỗ DUY NHẤT đúng, và cả ba ràng buộc đều hẹp:**
+
+      - **Sau `tachChen`**, không chỉ sau phép bước: phép tách cộng
+        `khongDayThuMonXaThem` còn dời người tới **0,78 m** (đo ở T863), mà lề
+        của `nguoiChamBong` chỉ là `TAM_CHAM_BONG = 1,0`. Đặt bóng trước phép
+        tách là treo `nguoi_giu` lên một hiệu số 0,22 m.
+      - **Trước `coHoc = sau`**, để ô bóng của `coHoc` phút sau đọc đúng chỗ.
+      - **Trước `nguoiChamBong`**, vì hàm ấy đọc `bong` qua **closure** — nó
+        nhận `sau` làm tham số nhưng lấy `bong` từ biến phút. Nhờ thế
+        `nguoi_giu` của mốc **nêu tên người dẫn**, đúng điều kiện ra của T858.
+
+      ⚠️⚠️ **PHẢI GÁN CẢ HAI: `bong` VÀ `sau[CHI_SO_BONG]`.** Ô bóng của lô lấy
+      `x`,`y`,`vx`,`vy` từ **`sau[25]`** còn `z`,`vz` từ **`bong`** (xem khối
+      dựng `daDien` dưới đây). Gán một cái và quên cái kia sẽ xuất một quả bóng
+      **chẻ đôi**: toạ độ của trước phép bước, độ cao của sau — và `tsc` không
+      bắt được một chữ nào.
+
+      📌 **Vận tốc bóng lấy của NGƯỜI DẪN**, không của đoạn: một quả bóng nằm
+      sát chân người mà khai 9 m/s theo hướng đoạn là một lời khai sai trong
+      chính tệp mà AC-45.6 dùng làm nguồn đo. `z` và `vz` bằng **0** vì bóng
+      đang lăn dưới chân — hôm nay chúng cũng đã là 0 theo cấu trúc
+      (`'re-bong'` không có góc phát), nên dòng này **khẳng định** điều ấy chứ
+      không đổi nó.
+
+      🧮 **`kepTrongSan` không bao giờ đẩy bóng ra xa người dẫn hơn
+      `LECH_BONG_DAN`:** người dẫn đã nằm **trong sân** (chính `tachChen` kẹp
+      anh ta ở T863), nên phép kẹp chỉ kéo bóng **về phía** sân, tức về phía
+      anh ta. Khoảng cách vì thế `<= LECH_BONG_DAN = 0,5` m ở **mọi** mốc —
+      AC-41.9 (*"dưới 2 m"*) đúng **theo cấu trúc**, với lề gấp bốn.
+    */
+    if (daToiBong && doanBong !== null) {
+      const nd = sau[nguoiGiu]!
+      const dx = doanBong.den.x - nd.x
+      const dy = doanBong.den.y - nd.y
+      const q = Math.hypot(dx, dy)
+      const nham = kepTrongSan(
+        q > 0
+          ? {
+              x: nd.x + (dx / q) * LECH_BONG_DAN,
+              y: nd.y + (dy / q) * LECH_BONG_DAN,
+            }
+          : { x: nd.x, y: nd.y },
+      )
+      /*
+        ⚠️⚠️ **CÚ DỜI CỦA QUẢ BÓNG BỊ KẸP VÀO TRẦN TỐC ĐỘ CỦA NGƯỜI, và đó là
+        một BẤT BIẾN chứ không một phép làm đẹp số.**
+
+        🐞 **Bản trước không kẹp, và phép kiểm bắt được 4 cặp mốc.** Mệnh đề mà
+        `tepXuat.test.ts` canh là: *một quả bóng đi nhanh hơn trần tốc độ của
+        bất kỳ người nào thì không thể đang ở trong chân ai*. Không kẹp thì
+        mệnh đề ấy **gần** đúng mà không đúng: ở mốc **chuyển chặng**, quả bóng
+        đi từ chỗ nó nằm chờ sang chân người dẫn, cộng cú `buocCoHoc` của chính
+        anh ta — và `buocCoHoc` có thể **vượt quá** quả bóng vì anh ta đang có
+        đà. Tổng lại vượt `9` m/s ở 4 cặp mốc trên 60.340.
+
+        ✅ **Kẹp vào `TRAN_TOC_DO_TUYET_DOI · dt` làm mệnh đề ấy đúng THEO CẤU
+        TRÚC**, và nó đúng cả về vật lý: một quả bóng trong chân người không đi
+        nhanh hơn người ấy chạy được. Hệ quả duy nhất là ở mốc chuyển chặng quả
+        bóng *"vào chân"* chậm hơn một chút — điều mà AC-41.9 (`< 2` m) có lề
+        gấp bốn để chịu.
+
+        📌 Và nó KHÔNG phải phép "kẹp vị trí" mà `kepDichThuMon` đã bác: ở đây
+        không có phép kẹp gia tốc nào bị đi vòng — quả bóng **không** đi qua
+        `buocCoHoc`, nên đây là nơi **duy nhất** trần của nó được nói ra.
+      */
+      /*
+        Quả bóng ở chân người dẫn thì trần của nó là trần **của anh ta**, không
+        trần tuyệt đối — nên phép kẹp dùng `TRAN_TOC_DO_DAN`. Nó **chặt hơn**
+        bản trước, nên bất biến *"bóng nhanh hơn mọi người thì không ai giữ"*
+        càng đúng.
+      */
+      const tran = TRAN_TOC_DO_DAN * dt
+      /*
+        🐞 **KHI PHÉP KẸP BÓ, ĐÍCH ĐỔI SANG CHÂN chứ không chân+lệch — và một
+        phép kiểm bắt được đúng MỘT mốc nếu không làm thế.**
+
+        Kẹp cú dời nghĩa là quả bóng **lag lại** phía sau cái đích của nó. Nhắm
+        `chân + 0,5` m rồi bị bó sẽ cho một lag đủ lớn để vượt `TAM_CHAM_BONG`,
+        và khi ấy `nguoiChamBong` **thôi** nêu tên người dẫn — nên mốc ấy thành
+        một quả bóng **tự do** đi ở tốc độ người, dưới sàn `12` m/s của AC-38.6.
+        Đo được: đúng `1` mốc trên 60.340, và `duoiSan` của khối T726 đỏ với `[9]`.
+
+        🧮 **Nhắm vào CHÂN thì lag bị chặn ở 0,5 m, chứng minh được:** quả bóng
+        đang ở `chân_trước + 0,5`, và chân dời không quá `tran`, nên
+        `|chân_sau − bóng_trước| <= 0,5 + tran`. Kẹp ở `tran` để lại thiếu nhiều
+        nhất `0,5` m — tức khoảng cách cuối `<= 0,5 < TAM_CHAM_BONG`. Vậy
+        `nguoi_giu` **luôn** nêu tên người dẫn, theo cấu trúc.
+      */
+      const qTheoLech = Math.hypot(nham.x - bong.x, nham.y - bong.y)
+      const nhamThat =
+        qTheoLech <= tran ? nham : { x: nd.x, y: nd.y }
+      const qDoi = Math.hypot(nhamThat.x - bong.x, nhamThat.y - bong.y)
+      const d =
+        qDoi <= tran
+          ? nhamThat
+          : {
+              x: bong.x + ((nhamThat.x - bong.x) / qDoi) * tran,
+              y: bong.y + ((nhamThat.y - bong.y) / qDoi) * tran,
+            }
+      bong = { x: d.x, y: d.y, z: 0, vx: nd.vx, vy: nd.vy, vz: 0 }
+      sau[CHI_SO_BONG] = {
+        x: d.x,
+        y: d.y,
+        vx: nd.vx,
+        vy: nd.vy,
+        huong: sau[CHI_SO_BONG]!.huong,
+      }
     }
 
     /*

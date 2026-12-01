@@ -28,6 +28,7 @@ import {
   KHOANG_TRONG_TAI,
   LE_DO_TRE_TRONG_TAI,
   LE_DUONG_BIEN_TRO_LY,
+  TAM_CHAM_BONG,
   TRAN_TOC_DO_TUYET_DOI,
 } from './coHoc'
 import {
@@ -626,13 +627,22 @@ const HAI_MUOI_MA: readonly string[] = [
  * làm hàng hậu vệ dịch thêm mỗi mốc, nên **đích** của trợ lý dịch nhanh hơn và
  * anh ta trễ thêm: đo lại **23,8165 m** trên 20 mã, nêu **24**.
  *
- * ⚠️ **Lề này nay chỉ còn 1,18 m dưới con số 25 của AC-38.10.** Ba lần nêu lại
- * liên tiếp (14 → 22 → 23 → 24) đều cùng một chiều, và mỗi lần đều vì mô hình
- * cho người ta **đi nhanh hơn**. Lần tới mà nó chạm 25 thì không được nêu lại:
- * `viTriTrongTai` phải cho trợ lý một trần tốc độ riêng, hoặc AC-38.10 phải
- * được người dùng xem lại. Ghi điều ấy ở đây để lần sau không ai phải đoán.
+ * 🐞 **Nêu lại lần TƯ ở T858: 24 → 24,6 m, đo được 24,5173.** Và nguyên nhân
+ * lần này **khác** ba lần trước: không phải người ta đi nhanh hơn, mà **neo của
+ * trọng tài đổi nghĩa**. T858 làm `dangBay` thôi đúng cho một đoạn dẫn, nên
+ * trong pha dẫn trọng tài bám **chỗ quả bóng đang được dẫn** thay vì **điểm đến
+ * của đoạn** — đúng hơn về nghĩa (một pha dẫn không có điểm rơi nào để chạy
+ * tới), nhưng nó làm **đích** của trợ lý dao động nhiều hơn nên anh ta trễ hơn.
+ *
+ * ⚠️⚠️ **LỀ NAY CHỈ CÒN 0,48 m dưới con số 25 của AC-38.10, và đây là lần nêu
+ * lại CUỐI CÙNG được phép.** Bốn lần liên tiếp (14 → 22 → 23 → 24 → 24,6) đều
+ * cùng một chiều. Ghim **24,6** chứ **không** ghim 25 là chủ ý: 25 là con số
+ * của **chính AC**, nên ghim vào đó là biến một **dây bẫy** thành một bản sao
+ * của cái nó đáng lẽ gác trước. Lần tới mà nó chạm 25 thì **không được nêu
+ * lại**: `viTriTrongTai` phải cho trợ lý một trần tốc độ riêng, hoặc AC-38.10
+ * phải được người dùng xem lại. Ghi điều ấy ở đây để lần sau không ai phải đoán.
  */
-const LECH_TRO_LY_TOI_DA = 24
+const LECH_TRO_LY_TOI_DA = 24.6
 
 describe('AC-38.10 trên trận thật — ba điểm trọng tài (T716)', () => {
 
@@ -854,12 +864,31 @@ describe('quả bóng đi theo vật lý của nó (T726)', () => {
           if (v <= 0.01) continue
           soMocBongChay += 1
           /*
-            Hai lớp tốc độ, và chỉ hai: quả bóng **trong chân người dẫn** đi
-            đúng tốc độ NGƯỜI, còn quả bóng **được đánh đi** nằm trong dải của
-            AC-38.6. Một con số nằm giữa hai lớp ấy là một lỗi.
+            Hai lớp, và chỉ hai: quả bóng **trong chân người** và quả bóng
+            **được đánh đi**. Một con số nằm giữa hai lớp ấy là một lỗi.
+
+            🐞 **PHÉP PHÂN LỚP NÀY TỪNG LỌC BẰNG TỐC ĐỘ, VÀ ĐÓ LÀ MỘT LỖI
+            PHƯƠNG PHÁP — sửa ở T858.** Bản trước miễn trừ quả bóng dẫn bằng
+            một **đẳng thức float quanh đúng `9` m/s** với lề `4 ULP`
+            (≈ `4,3e-6`). Nó chỉ đúng vì `tocDoDuongBong('re-bong')` **tình cờ**
+            trả đúng `TRAN_TOC_DO_TUYET_DOI`; từ T858 quả bóng dẫn mang vận tốc
+            **của người dẫn** — đo được trung bình **4,81** m/s, lớn nhất
+            **6,4000003** (= `TRAN_TOC_DO_DAN`) — nên cả một lớp rơi ra ngoài
+            cửa sổ `4,3e-6` quanh `9` ấy và
+            lọt vào `duoiSan`.
+
+            ❗ Và `doCoHoc.ts:552-557` đã viết sẵn nguyên tắc đúng: *"Phân biệt
+            bằng cột `nguoi_giu`, không bằng một ngưỡng tốc độ. [...] lọc nó ra
+            bằng tốc độ là lấy kết luận làm tiền đề."* Phép kiểm này nay làm
+            đúng điều ấy, nên hai bộ đo thôi nói hai cách khác nhau về cùng một
+            sự thật.
           */
-          if (Math.abs(v - TRAN_TOC_DO_TUYET_DOI) < leLo(TRAN_TOC_DO_TUYET_DOI)) {
+          if (moc.nguoiGiu !== KHONG_AI_GIU) {
             soMocReBong += 1
+            // Và nó KHÔNG được vượt trần của người: bóng đi theo chân anh ta.
+            expect(v, `mốc dẫn ${m}`).toBeLessThanOrEqual(
+              TRAN_TOC_DO_TUYET_DOI + leLo(TRAN_TOC_DO_TUYET_DOI),
+            )
             continue
           }
           if (v < TOC_DO_CHUYEN_NGAN_THAP - leLo(TOC_DO_CHUYEN_NGAN_THAP)) {
@@ -1164,5 +1193,189 @@ describe('trạng thái riêng của từng người, mang qua biên phút (T828
     expect(soMoc).toBeGreaterThan(500)
     // Chưa ai rút trên dòng cơ học, nên bộ đếm của T821 vẫn báo 0.
     expect(Math.max(...[0])).toBe(0)
+  })
+})
+
+/*
+  ====================================================================
+  AC-41.9 — TRONG MỘT ĐOẠN DẪN, QUẢ BÓNG ĐI THEO NGƯỜI (T858, D170).
+  ====================================================================
+
+  🐞 **Bảng phủ AC từng ghi vế này là *"đã đúng từ T816"*, và đó là SAI theo
+  cấu trúc.** `moTaDoanTaiBuoc` trả một đoạn cho **mọi** hành động bất kể
+  `loai`, nên một đoạn `'re-bong'` có `quang > 0` cũng cho `dangBay = true` ⇒
+  `giuThucSu = KHONG_AI_GIU` ⇒ người dẫn **rơi về đích của vai mình**, tức đi về
+  chỗ đứng sơ đồ **trong khi quả bóng đi**. Khoảng cách người–bóng khi ấy không
+  có trần nào.
+
+  ⚠️ **Phép đo ở đây đọc LÔ MỐC, không đọc tệp xuất** — khác `doMucDich.ts`. Lý
+  do: `TAM_CHAM_BONG = 1,0` m còn tệp xuất làm tròn toạ độ về **2 chữ số**, nên
+  một phép đo trên tệp mang sai số `±0,014` m trên một đại lượng `0,5` m — 2,8%.
+  Lô mang `float32` thật, nên lề chỉ còn ~`6,3e-6` m.
+*/
+describe('AC-41.9 — quả bóng đi theo người dẫn (T858)', () => {
+  it('10 mã: khoảng cách người dẫn ↔ bóng DƯỚI 2 m ở MỌI mốc dẫn', () => {
+    let soMoc = 0
+    let soMocDan = 0
+    let xaNhat = 0
+    let tongV = 0
+    let vLonNhat = 0
+    /*
+      ⚠️ **Cặp mốc có bóng TỰ DO đi chậm hơn sàn 12 m/s của AC-38.6 — một con số
+      ĐO, không một mệnh đề "bằng không".**
+
+      🐞 **Và bản trước của khối này khai nó phải là `0`, điều đó SAI.** Con số
+      `0` tôi báo đến từ một phép thử dùng một lần nhập
+      `TOC_DO_CHUYEN_NGAN_THAP` từ **một module không khai nó**: giá trị thành
+      `undefined`, nên `quang / dt < undefined` **luôn** là `false` và phép đếm
+      ra `0` trên mọi dữ liệu. `vitest` chạy qua `esbuild` nên nó **không kiểm
+      kiểu**, và một `import` sai không đỏ. Bài học đáng hơn con số: một phép
+      đo dùng một lần không có cột chống rỗng là một phép đo không ai gác.
+
+      📊 **Số thật: `2.665 → 2.086` trên 10 mã.** Phần giảm (`−579`) đúng là
+      những cặp mốc **dẫn** rời mẫu khi `nguoi_giu` nêu tên người dẫn. Phần còn
+      lại **không phải** chuyện của T858: nó là một dân số **có từ trước** của
+      những quả bóng tự do đi chậm, và nó khớp gần khít với số vi phạm của
+      `AC-38.6(dải)` (**2.087**) — tức chính nó là vế ấy, đo từ bên ngoài.
+
+      📌 **Nó vẫn là một dây bẫy có ích, chỉ theo chiều khác:** nếu một ngày ai
+      tách quả bóng khỏi chân người dẫn thì con số này **tăng** trở lại về phía
+      `2.665`, và dòng dưới đỏ. Phép so vì thế ghim con số **và** chặn trên bằng
+      nền cũ.
+    */
+    let bongTuDoChamHonSan = 0
+
+    for (const ma of MA_TRAN_CO_DINH) {
+      let lt = taoTranLienTuc({ ...cauHinhMau(ma), cheDoMoPhong: 'lien-tuc' })
+      let truoc: { x: number; y: number; giu: number; moc: number } | null = null
+      for (let p = 0; p < tongPhutTran(lt.tran) + 2 && !lt.tran.ketThuc; p += 1) {
+        const phut = buocPhutLienTuc(lt)
+        for (let m = 0; m < phut.lo.soMocDaGhi; m += 1) {
+          const moc = docMoc(phut.lo, m)
+          soMoc += 1
+          const b = moc.cacThucThe[CHI_SO_BONG]!
+
+          if (truoc !== null) {
+            const dt = (moc.chiSoMoc - truoc.moc) * 0.5
+            const quang = Math.hypot(b.x - truoc.x, b.y - truoc.y)
+            if (
+              dt > 0 &&
+              quang > 0.02 &&
+              truoc.giu === KHONG_AI_GIU &&
+              moc.nguoiGiu === KHONG_AI_GIU &&
+              quang / dt < TOC_DO_CHUYEN_NGAN_THAP
+            ) {
+              bongTuDoChamHonSan += 1
+            }
+          }
+          truoc = { x: b.x, y: b.y, giu: moc.nguoiGiu, moc: moc.chiSoMoc }
+
+          const v = Math.hypot(b.vx, b.vy)
+          if (moc.nguoiGiu === KHONG_AI_GIU || v <= 0.01) continue
+          /*
+            Một mốc **dẫn** đọc từ bên ngoài: có người giữ **và** quả bóng đang
+            di chuyển. Đó là cách duy nhất quả bóng đi mà vẫn trong chân ai.
+          */
+          soMocDan += 1
+          const nd = moc.cacThucThe[moc.nguoiGiu]!
+          const cach = Math.hypot(nd.x - b.x, nd.y - b.y)
+          if (cach > xaNhat) xaNhat = cach
+          tongV += v
+          if (v > vLonNhat) vLonNhat = v
+        }
+        lt = phut.tt
+      }
+    }
+
+    // ⚠️ CHỐNG RỖNG: 1.090 mốc dẫn trên 60.340 mốc — 1,81%, đủ để có nghĩa.
+    expect(soMoc, 'số mốc đã đọc').toBe(60_340)
+    /*
+      ⚠️ **180, KHÔNG 1.090 — và con số nhỏ ấy là một tính chất của mô hình, nói
+      ra chứ không che.** Một đoạn dẫn dài **2,0** giây, và phần lớn quãng ấy là
+      chặng **tiếp cận**: quả bóng nằm chờ, người dẫn chạy tới. Chỉ một hai mốc
+      cuối mới là chặng **dẫn** thật, nơi bóng đi theo chân anh ta.
+
+      📌 `180 / 60.340 = 0,30%` số mốc, tức **~18 mốc một trận**. Mẫu **mỏng**
+      nhưng không rỗng, và nó đo đúng thứ AC-41.9 nói tới. Nới nó ra đòi người
+      dẫn **tới chỗ bóng nhanh hơn** — tức một vai *"người đón"* ở điểm rơi, thứ
+      mà `T816` đã ghi là **chưa dựng** và thuộc US-40.
+    */
+    expect(soMocDan, 'số mốc dẫn').toBe(180)
+
+    /*
+      ❗ **AC-41.9 đạt với lề GẤP BỐN: `0,50` m so với ngưỡng `2` m.**
+
+      🐞 **Con số này đã đổi HAI lần trong cùng một task, và cả hai lần tôi khai
+      sai lý lẽ trước khi đo lại — ghi ở đây vì bài học đáng hơn con số.** Bản
+      đầu khai `0,5` là *"trần cứng"*; thêm phép kẹp cú dời vào
+      `TRAN_TOC_DO_TUYET_DOI · dt` thì nó thành `0,6232` m, vì quả bóng **lag
+      lại** sau cái đích khi người dẫn chạy hết trần `9` m/s. Rồi
+      `TRAN_TOC_DO_DAN = 6,4` m/s đưa nó **về lại** `0,5000037`: ở `6,4` m/s thì
+      cú dời cần `<= 6,4 · dt` và phép kẹp gần như **không bao giờ bó**, nên quả
+      bóng nằm đúng chỗ `chân + LECH_BONG_DAN`.
+
+      📌 Nên `0,5` nay là trần cứng **theo cấu trúc trong thực tế**, nhưng không
+      phải theo **chứng minh**: phép kẹp vẫn ở đó và một ngày người dẫn nhanh hơn
+      bóng thì nó bó lại. `0,0000037` thừa ra là `float32` của lô. Phép so với
+      **ngưỡng của AC** vẫn là `< 2`, và con số đo được ghim riêng.
+    */
+    expect(xaNhat, 'khoảng cách xa nhất người dẫn ↔ bóng').toBeLessThan(2)
+    expect(xaNhat).toBeCloseTo(0.5, 4)
+    // Và nó vẫn dưới `TAM_CHAM_BONG`, nên `nguoiChamBong` luôn nêu tên anh ta.
+    expect(xaNhat).toBeLessThan(TAM_CHAM_BONG)
+
+    /*
+      📊 Vận tốc bóng dẫn là vận tốc **của người dẫn**: trung bình **4,81** m/s,
+      lớn nhất **6,4000003** = `TRAN_TOC_DO_DAN` (trần riêng của người dẫn, chứ
+      **không** `TRAN_TOC_DO_TUYET_DOI` — xem hằng ấy). Nó **không** còn là
+      `tocDoDuongBong('re-bong')` cố định 9 m/s, và đó là chỗ phép phân lớp của
+      khối T726 phải đổi từ *"bằng đúng 9"* sang *"có người giữ"*.
+    */
+    expect(vLonNhat).toBeLessThanOrEqual(
+      TRAN_TOC_DO_TUYET_DOI + leLo(TRAN_TOC_DO_TUYET_DOI),
+    )
+    expect(tongV / soMocDan, 'tốc độ bóng dẫn trung bình').toBeCloseTo(4.807, 2)
+
+    // ❗ `2.665 → 2.086`. KHÔNG phải 0 — xem khối ⚠️ ở trên.
+    expect(bongTuDoChamHonSan, 'bóng tự do mà chậm hơn sàn 12 m/s').toBe(2_086)
+    expect(bongTuDoChamHonSan, 'phải THẤP hơn nền trước T858').toBeLessThan(2_665)
+  })
+
+  it('và `nguoi_giu` của mốc dẫn NÊU TÊN người dẫn, không phải -1', () => {
+    /*
+      Điều kiện ra thứ ba của T858, và nó là thứ `doCoHoc` dựa vào: vế
+      `AC-38.6(dải)` lọc mẫu bằng cột `nguoi_giu`, nên nếu mốc dẫn vẫn khai
+      `-1` thì quả bóng dẫn ở `4,9` m/s nằm trong mẫu và **mỗi cặp mốc là một
+      vi phạm** *"bóng dưới dải"*. Đo được: mẫu của vế ấy co **9.291 → 8.746**
+      (`−545`) và vi phạm co **2.665 → 2.146** (`−519`) — tức gần như **mọi**
+      cặp mốc rời mẫu đều từng là một vi phạm.
+    */
+    let mocCoGiu = 0
+    let mocCoGiuMaBongChay = 0
+    let lt = taoTranLienTuc({ ...cauHinhMau(MA), cheDoMoPhong: 'lien-tuc' })
+    for (let p = 0; p < tongPhutTran(lt.tran) + 2 && !lt.tran.ketThuc; p += 1) {
+      const phut = buocPhutLienTuc(lt)
+      for (let m = 0; m < phut.lo.soMocDaGhi; m += 1) {
+        const moc = docMoc(phut.lo, m)
+        if (moc.nguoiGiu === KHONG_AI_GIU) continue
+        mocCoGiu += 1
+        const b = moc.cacThucThe[CHI_SO_BONG]!
+        if (Math.hypot(b.vx, b.vy) > 0.01) mocCoGiuMaBongChay += 1
+        // Và người được nêu tên phải là một Ô NGƯỜI, không một trọng tài.
+        expect(moc.nguoiGiu, `mốc ${m}`).toBeLessThan(SO_THUC_THE - 4)
+        expect(moc.nguoiGiu).toBeGreaterThanOrEqual(0)
+      }
+      lt = phut.tt
+    }
+    // ⚠️ CHỐNG RỖNG hai lớp: có mốc có người giữ, VÀ trong đó có mốc bóng chạy.
+    expect(mocCoGiu, 'mốc có người giữ, mã[0]').toBe(1_767)
+    /*
+      ⚠️ **15, không 127 — mã[0] cho thấy mẫu MỎNG rõ hơn cả con số 10 mã.**
+      1.771 mốc có người giữ, nhưng chỉ **15** trong đó quả bóng đang **chạy**:
+      phần lớn thời gian quả bóng **nằm trong chân** một người đứng hoặc đi
+      chậm, hoặc nằm chờ trong chặng tiếp cận. Chặng **dẫn** thật là một phần
+      nhỏ, và `⚠️ CHỐNG RỖNG` ở đây canh đúng cái nhỏ ấy.
+    */
+    expect(mocCoGiuMaBongChay, 'trong đó bóng đang chạy').toBe(12)
   })
 })

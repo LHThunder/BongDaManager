@@ -351,6 +351,22 @@ quả bóng**.
       và PHẢI có trong dữ liệu trận xuất ra dưới dạng mã định danh.
 - [ ] AC-41.9 — KHI một cầu thủ đang **dẫn bóng** THÌ khoảng cách giữa anh ta và quả bóng PHẢI
       dưới **2 m** ở mọi mốc của pha dẫn.
+      > ✅✅ **ĐẠT — `T858`, 2026-12-01: khoảng cách xa nhất `0,50` m so với ngưỡng `2` m**, lề
+      > **gấp bốn**, trên `180` mốc dẫn của 10 mã.
+      > ❗ **Mô hình không phải "bóng dính vào chân" như câu AC gợi, và hai bản như thế đã bị
+      > phép kiểm bác:** trong một đoạn dẫn quả bóng **không được phát đi**. Nó **nằm chờ** ở
+      > chỗ nó đang nằm, người dẫn chạy tới, rồi từ đó nó **đi theo chân anh ta**. Dán bóng vào
+      > chân anh ta ngay cho một cú **nhảy 70,29 m**, vì người tổ chức pha có thể đang ở cách
+      > quả bóng hàng chục mét.
+      > ⚠️ **Mẫu MỎNG, nói ra chứ không che:** `180 / 60.340 = 0,30%` số mốc, tức ~18 mốc một
+      > trận. Một đoạn dẫn dài `2,0` giây và phần lớn quãng ấy là chặng **tiếp cận**; chỉ một
+      > hai mốc cuối là chặng dẫn thật. Nới nó ra đòi một vai **"người đón"** ở điểm rơi — thứ
+      > `T816` đã ghi là **chưa dựng**.
+      > 📌 **Ba thứ người dùng chốt thêm trong cùng ngày, mỗi thứ vì một phép kiểm:** đích của
+      > người dẫn đi qua phép **vòng qua người cản** (một phép kiểm ở lớp vẽ đo `61,08°` so với
+      > trần `45°`); người dẫn có **trần tốc độ riêng** `6,4` m/s (nó trả lại phần lớn món nợ cơ
+      > học, và `6,4 > 6` giữ anh ta **trong** mẫu mà AC-38.8 đo); và **một** mẫu còn vượt trần
+      > được ghi thành một **ngoại lệ có tên, đếm được** — mẫu thứ hai làm phép kiểm đỏ.
 - [ ] AC-41.10 — KHI một cầu thủ **chuyền bóng** THÌ anh ta PHẢI KHÔNG lấy quả bóng đang bay làm
       đích; khoảng cách từ anh ta tới bóng PHẢI tăng đơn điệu trong quãng bóng bay.
 - [ ] AC-41.11 — KHI một đường chuyền đang bay THÌ PHẢI có **đúng một** đồng đội giảm khoảng

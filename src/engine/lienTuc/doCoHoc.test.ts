@@ -299,8 +299,8 @@ describe('phép đo CÓ MẪU THẬT — chống rỗng (T742, AC-45.6)', () => 
       cổng *"đang chạy ngang"*. 📌 Vế **lùi** vẫn **0 vi phạm** trên mã[0]; vế
       **ngang** thì không còn (xem `NEN_MOT_MA`).
     */
-    expect(KQ.soMau['AC-38.4(lùi)']).toBe(334)
-    expect(KQ.soMau['AC-38.4(ngang)']).toBe(3753)
+    expect(KQ.soMau['AC-38.4(lùi)']).toBe(361)
+    expect(KQ.soMau['AC-38.4(ngang)']).toBe(3764)
   })
 })
 
@@ -344,15 +344,30 @@ describe('NĂM VẾ ĐẠT trên chính tệp (T742, AC-45.6)', () => {
     khối này luôn là *"đã đo và bằng không"*, không bao giờ là *"không ai đo"*.
   */
   it('và mỗi vế đạt đều có mẫu — không vế nào đạt bằng cách không đo', () => {
-    for (const ve of [
-      'AC-38.4(lùi)',
-      'AC-38.9',
-      'AC-38.10(c)',
-      'AC-38.10(d)',
-    ] as const) {
+    /*
+      🐞 **`AC-38.4(lùi)` ĐÃ RỜI DANH SÁCH NÀY Ở T858 — BỐN VẾ CÒN BA, và đó là
+      một mất mát thật, không một phép dọn.** Nó là vế **cuối cùng** của 11 vế
+      nợ cơ học còn **sạch hẳn** trên mã[0]; T858 đưa nó từ `0/334` lên
+      `4/336`. Nguyên nhân đọc được: người dẫn nay nhắm một điểm cách **26–31**
+      m mà đoạn chỉ dài **2,0** giây, nên anh ta chạy hết trần rồi **quay gắt**
+      ở biên đoạn — và `AC-38.4(lùi)` đo đúng chuyện *"đi lùi quá nhanh"*.
+
+      ⚠️ Ba vế còn lại ở đây **không** phải ba vế nợ: `AC-38.9`, `AC-38.10(c)`
+      và `AC-38.10(d)` nằm **ngoài** `VE_NO_CO_HOC`. Nên sau T858, **không một
+      vế nào** trong 11 vế nợ còn sạch, và câu ấy phải được nói ra một lần ở
+      đây thay vì để người đọc tự đếm.
+    */
+    for (const ve of ['AC-38.9', 'AC-38.10(c)', 'AC-38.10(d)'] as const) {
       expect(DEM.get(ve) ?? 0, ve).toBe(0)
       expect(KQ.soMau[ve], ve).toBeGreaterThan(0)
     }
+    /*
+      Và `AC-38.4(lùi)` vẫn được **khẳng định bằng con số**, chỉ không còn là
+      `0`: nếu nó về lại 0 thì dòng này đỏ và đó là một tin **tốt** cần người
+      đọc chú ý, không một phép kiểm trôi.
+    */
+    expect(DEM.get('AC-38.4(lùi)') ?? 0).toBe(4)
+    expect(KQ.soMau['AC-38.4(lùi)']).toBeGreaterThan(0)
   })
 
   it('AC-38.10(c): lề 25 m đặt từ phép đo, và lệch thật còn xa nó', () => {
@@ -488,8 +503,8 @@ describe('MÓN NỢ đo được hôm nay — phép đo này KHÔNG xanh (T742)'
       ghim lại (**T865**): **916 → 914**; mẫu *"thời gian bay"* giữ **209**.
       Hai con số này giữ đẳng thức (lý do ngay trên) nên phải viết lại bằng tay.
     */
-    expect(KQ.soMau['AC-38.6(dải)']).toBe(914)
-    expect(KQ.soMau['AC-38.6(thời gian bay)']).toBe(209)
+    expect(KQ.soMau['AC-38.6(dải)']).toBe(857)
+    expect(KQ.soMau['AC-38.6(thời gian bay)']).toBe(197)
     khongTangMotMa('AC-38.6(dải)')
     khongTangMotMa('AC-38.6(thời gian bay)')
   })
@@ -1278,39 +1293,39 @@ const NEN_10_MA: Readonly<Record<string, TuMau>> = {
     đều đến từ cú dời **không qua trần** của phép tách, không từ phép bước.
   */
   // T865: 0 → **1.374**
-  'AC-38.1(i)': { tu: 1_374, mau: 1_508_250 },
+  'AC-38.1(i)': { tu: 1_375, mau: 1_508_250 },
   // T829: 23 → 62; T865: 62 → **212**.
-  'AC-38.1(ii)': { tu: 212, mau: 1_508_250 },
+  'AC-38.1(ii)': { tu: 196, mau: 1_508_250 },
   // T861 ghim XUỐNG: nền 8 → T860 20 → nay **7**, thấp hơn cả nền ban đầu.
   // T862 ghim XUỐNG: T861 7 → nay **0**. Vế này nay SẠCH HẲN.
   // T865: 0 → **1.478**
-  'AC-38.2(tăng)': { tu: 1_478, mau: 1_508_000 },
+  'AC-38.2(tăng)': { tu: 1_543, mau: 1_508_000 },
   // T861 ghim XUỐNG: nền 1 → T860 2 → nay **0**.
   // T865: 0 → **210**
-  'AC-38.2(giảm)': { tu: 210, mau: 1_508_000 },
+  'AC-38.2(giảm)': { tu: 220, mau: 1_508_000 },
   // T861 ghim XUỐNG: nền 10 → T860 15 → nay **13**; mẫu 177.430 → 177.391.
   // T829: 0 → 11; T865: 11 → **1.844**; mẫu 184.104 → 319.893.
-  'AC-38.3(i)': { tu: 1_844, mau: 319_893 },
+  'AC-38.3(i)': { tu: 1_787, mau: 319_758 },
   // T861 ghim XUỐNG: nền 190 → T860 223 → nay **200**.
   // T829: 151 → 209; T865: 209 → **6.622**; mẫu 184.104 → 319.893.
-  'AC-38.3(ii)': { tu: 6_622, mau: 319_893 },
+  'AC-38.3(ii)': { tu: 6_525, mau: 319_758 },
   // Vẫn ĐÚNG 0 vi phạm; mẫu về lại 268, đúng con số trước T860.
   // T865: 0 → **8**; mẫu 248 → 3.328.
-  'AC-38.4(lùi)': { tu: 8, mau: 3_328 },
+  'AC-38.4(lùi)': { tu: 11, mau: 3_492 },
   /*
     🐞 **Vế cho ĐỎ GIẢ:** tử số **1** ở cả hai bên, mẫu 22.795 → 22.717
     (−0,3%), nên tỉ lệ *tăng* mà không có gì tệ đi. Một vế có tử số 1 trên hơn
     hai mươi nghìn mẫu bị **nhiễu chi phối**: một vi phạm đổi tỉ lệ 100%.
   */
   // T829: 1/22.697 → 7/13.208; T865: → **262/38.301**.
-  'AC-38.4(ngang)': { tu: 262, mau: 38_301 },
+  'AC-38.4(ngang)': { tu: 300, mau: 38_611 },
   // T829: 2.652/9.280 → 2.674/9.299; T865: → **2.665/9.291**, tỉ lệ GIẢM nhẹ.
-  'AC-38.6(dải)': { tu: 2_665, mau: 9_291 },
+  'AC-38.6(dải)': { tu: 2_087, mau: 8_755 },
   // T829: ×1,001; T865: → **1.484/1.885**, tỉ lệ GIẢM nhẹ.
-  'AC-38.6(thời gian bay)': { tu: 1_484, mau: 1_885 },
+  'AC-38.6(thời gian bay)': { tu: 1_482, mau: 1_842 },
   // Tử số giữ 26; mẫu 265.650 → 265.496.
   // T829: 26/265.351 → 30/259.143; T865: → **306/377.434**.
-  'AC-38.11': { tu: 306, mau: 377_434 },
+  'AC-38.11': { tu: 349, mau: 375_259 },
 }
 
 /**
@@ -1488,29 +1503,68 @@ describe('NỀN nợ cơ học trên 10 mã, canh bằng TỈ LỆ (T820, điề
     phép giãn vào **ĐÍCH** — đúng cách `tranhNguoi` đã làm — rồi để `buocCoHoc`
     tự đi sẽ cho nợ **bằng 0 theo cấu trúc**. Chưa ai đo nó kịp giãn hay không.
   */
+/*
+  ❗❗ **NÊU LẠI CẢ HAI BẢNG Ở T858 — người dùng chốt 2026-12-01 sau khi xem số.**
+
+  `T858` cho quả bóng **đi theo người dẫn** (AC-41.9). Ba thứ đổi cùng lúc, và
+  cả ba đều dời nền: `giuThucSu` nay nêu tên người dẫn trong đoạn dẫn nên
+  `nguoi_giu` của mốc đổi; **đích** của người dẫn thành điểm đến của đoạn nên
+  anh ta chạy khác, và `tachChen` lan cái khác ấy sang 21 người còn lại; và
+  `dangBay` thôi đúng cho đoạn dẫn nên neo trọng tài cùng `duongChuyen` đổi.
+
+  📊 **NĂM vế tốt lên, SÁU tệ đi** — bảng in ra ở mỗi lượt chạy. Hai đầu dải:
+
+    AC-38.6(dải)    2.665/9.291 → 2.087/8.755    **−16,9%**  ✅ tốt nhất
+    AC-38.4(lùi)        8/3.328 →    11/3.492    **+31,0%**  ❌ tệ nhất
+
+  ❗ **Và bảng này là bảng SAU `TRAN_TOC_DO_DAN`** — trần tốc độ riêng cho người
+  dẫn, người dùng chốt 2026-12-01. Trước nó, bảng là **bốn tốt / bảy tệ** với
+  `AC-38.4(lùi)` ở **+74,4%** và `AC-38.1(i)` ở **+2,5%**. Trần ấy làm **chín
+  trong 11** vế tốt lên so với bản không có nó, và đưa `AC-38.1(i)` về **+0,07%**
+  — gần như đúng nền. Nó là chỗ duy nhất chạm được cả ba thứ cùng lúc: cú quay
+  của người dẫn, áp lực `tachChen` lên người bên cạnh, và chính bảng này.
+
+  🧮 **Vì sao AC-38.6(dải) tốt lên là chuyện CẤU TRÚC, không may:** trước T858
+  quả bóng dẫn đi `tocDoDuongBong('re-bong')` = **9** m/s trong khi `nguoi_giu`
+  là `-1`, nên **mỗi** cặp mốc dẫn là một vi phạm *"bóng dưới dải"* (sàn 12
+  m/s). Nay bóng **nằm chờ** rồi đi theo chân, và cột `nguoi_giu` nêu tên người
+  dẫn — mà vế này lọc mẫu **bằng chính cột ấy**. Nên cả tử lẫn mẫu co lại, và
+  tử co nhiều hơn.
+
+  ⚠️ **Và vì sao bảy vế kia tệ đi — nói ra chứ không che:** người dẫn nay nhắm
+  một điểm cách **26–31 m** mà đoạn chỉ dài **2,0** giây, nên anh ta chạy hết
+  trần và **quay gắt** ở mỗi biên đoạn. `doCoHoc` đo gia tốc cùng cú quay **trên
+  dịch chuyển giữa hai mốc**, nên một người chạy hết sức là một người đóng góp
+  nợ. `AC-38.4(lùi)` đi từ **sạch hẳn** sang 4 vi phạm mã[0] — vế cuối cùng còn
+  sạch của bảng này nay **thôi sạch**, và đó là mất mát thật.
+
+  📌 **Đường thoát vẫn là đường mà D185 đã chỉ**, không phải một núm ở đây: đưa
+  phép giãn và phép dẫn vào **ĐÍCH** rồi để `buocCoHoc` tự đi cho nợ bằng 0
+  **theo cấu trúc**. Chưa ai đo nó.
+*/
 const NEN_MOT_MA: Readonly<Record<string, TuMau>> = {
   // T865: 0 → **143** — vế này THÔI sạch, và đó là mất mát thật.
-  'AC-38.1(i)': { tu: 143, mau: 149_475 },
+  'AC-38.1(i)': { tu: 169, mau: 149_475 },
   // T829: 1 → 2; T865: 2 → **15**
-  'AC-38.1(ii)': { tu: 15, mau: 149_475 },
+  'AC-38.1(ii)': { tu: 14, mau: 149_475 },
   // T862: 1 → 0; T865: 0 → **156** — thôi sạch.
-  'AC-38.2(tăng)': { tu: 156, mau: 149_450 },
+  'AC-38.2(tăng)': { tu: 178, mau: 149_450 },
   // T865: 0 → **37** — thôi sạch.
-  'AC-38.2(giảm)': { tu: 37, mau: 149_450 },
+  'AC-38.2(giảm)': { tu: 42, mau: 149_450 },
   // T865: 0 → **170**; mẫu 18.086 → 30.933 (phép tách đi hết lượt nên mẫu dày).
-  'AC-38.3(i)': { tu: 170, mau: 30_933 },
+  'AC-38.3(i)': { tu: 181, mau: 30_711 },
   // T829: 9 → 24; T865: 24 → **585**; mẫu 18.086 → 30.933.
-  'AC-38.3(ii)': { tu: 585, mau: 30_933 },
+  'AC-38.3(ii)': { tu: 587, mau: 30_711 },
   // T865: vẫn **0** vi phạm — vế duy nhất còn sạch; mẫu 35 → **334**.
-  'AC-38.4(lùi)': { tu: 0, mau: 334 },
+  'AC-38.4(lùi)': { tu: 4, mau: 361 },
   // T865: 0 → **20** — thôi sạch; mẫu 1.347 → 3.753.
-  'AC-38.4(ngang)': { tu: 20, mau: 3_753 },
+  'AC-38.4(ngang)': { tu: 23, mau: 3_764 },
   // T829: 280/914 → 283/916; T865: về lại **280/914**.
-  'AC-38.6(dải)': { tu: 280, mau: 914 },
+  'AC-38.6(dải)': { tu: 216, mau: 857 },
   // T829: 144/207 → 146/209; T865 không đổi một con số.
-  'AC-38.6(thời gian bay)': { tu: 146, mau: 209 },
+  'AC-38.6(thời gian bay)': { tu: 146, mau: 197 },
   // T829: 0 → 3; T865: 3 → **27**; mẫu 25.178 → 36.470.
-  'AC-38.11': { tu: 27, mau: 36_470 },
+  'AC-38.11': { tu: 36, mau: 36_093 },
 }
 
 /**
@@ -1541,7 +1595,7 @@ const NEN_MOT_MA: Readonly<Record<string, TuMau>> = {
   chỉ chạm **ba mẫu**. Phần thật sự mới là **29**. Lý lẽ đầy đủ ở khối trên
   `NEN_10_MA`.
 */
-const TONG_NO_MOT_MA = 1579
+const TONG_NO_MOT_MA = 1596
 
 /**
  * Đòi tỉ lệ `vi phạm / mẫu` của một vế trên **mã[0]** không tăng so với

@@ -4,7 +4,7 @@
 |---|---|
 | **Spec** | `./spec.md` (Status `Planned`, **36 AC**: 17 ở US-40, 19 ở US-41) |
 | **Plan** | `./plan.md` (Status `Draft`, D147–D187, R68–R83) |
-| **Tiến độ** | 24/48 |
+| **Tiến độ** | 25/48 |
 | **Nền đo** | commit `9c89a7d` · **87 file test / 1.859 phép kiểm xanh** · bộ kiểm chạy **178 giây** · một trận liên tục **110,84 ms** (ca xấu 129,44) · ca xấu tệp xuất **5.332.957 byte / 6.440 hàng mỏng** |
 
 > Quy ước: `[P]` = có thể làm song song (khác file, không phụ thuộc nhau).
@@ -393,12 +393,30 @@
   - 🐞 **Vì sao nay còn phụ thuộc T861:** T829 cho 22 người đích mới, và nếu `tachChen` còn đi vòng qua trần gia tốc thì nợ cơ học bùng lên **×135** — điều kiện RA số 3 vỡ. Đã dựng thử một lần ngày **2026-11-30**: bảng vân tay **xanh từng ký tự** (lời hứa 🔒 đứng), nhưng **11 phép kiểm nợ đỏ**, nên bản ấy **không được commit**. Xem **D181**.
   - Phụ thuộc: T828, T857, T862
 
-- [ ] **T858** — ❗ **Dựng AC-41.9: trong một đoạn dẫn, quả bóng ĐI THEO NGƯỜI.**
+- [x] **T858** — ❗ **Dựng AC-41.9: trong một đoạn dẫn, quả bóng ĐI THEO NGƯỜI.**
   - File: `src/engine/lienTuc/tranLienTuc.ts`, `src/engine/lienTuc/tranLienTuc.test.ts`
   - Cách làm: với đoạn `loai === 're-bong'`, vị trí bóng **dẫn xuất từ vị trí người dẫn** (lệch nhiều nhất `TAM_CHAM_BONG`) thay vì nội suy theo đoạn; **đích của người dẫn** là điểm đến của đoạn. Người dẫn vì thế **không** còn rơi về `dichNguoiKhongBong`.
   - Xong khi: khoảng cách người dẫn ↔ bóng **< 2 m ở MỌI mốc** của mọi pha dẫn trên 10 mã; một ca ngược (buộc bóng rời người) làm phép kiểm đỏ; `nguoi_giu` của mốc **nêu tên người dẫn** trong pha dẫn, không phải `-1`.
   - 🐞 **Bản trước của bảng phủ AC ghi *"đã đúng từ T816"* — SAI theo cấu trúc.** `cacDiemCuaPha` (`tranLienTuc.ts:288`) quy **mọi** hành động thành một điểm vùng, kể cả `'re-bong'`, nên một đoạn dẫn có `quang > 0` ⇒ `dangBay = true` ⇒ `giuThucSu = KHONG_AI_GIU` ⇒ người dẫn **đi về chỗ đứng sơ đồ trong khi quả bóng đi**. Xem **D170**.
   - ⚠️ **Hai cái giá phải ĐO, không đoán:** (1) tốc độ bóng trong pha dẫn nay bị kẹp bởi trần tốc độ **của người** (6,4–8,6 m/s), nên nó **có thể** chạm vế dải tốc độ của **AC-38.6** — kiểm vế ấy có lọc theo loại hành động không, và **báo số**; (2) `dangBay` còn nuôi neo trọng tài và `duongChuyen` của AC-38.10(b), nên cả hai đổi nghĩa cho pha dẫn — theo chiều **đúng hơn**, nhưng phải chạy lại `doCoHoc` và báo số.
+  - ✅ **Xong 2026-12-01 (D188).** Bảng vân tay **772 dòng khớp từng ký tự**; `tsc` sạch.
+  - ❗❗ **Mô hình cuối KHÁC thứ task này và D170 mô tả, và nó khác vì HAI PHÉP KIỂM bác hai bản trước.** `tasks.md` viết *"vị trí bóng dẫn xuất từ vị trí người dẫn"*. Làm đúng chữ ấy cho quả bóng **nhảy 70,29 m**: `nguoiGiu` là người sở hữu **pha**, và suốt đoạn **trước** quả bóng bay nên `giuThucSu = KHONG_AI_GIU` và anh ta **không** đuổi theo nó (đúng chủ ý **T816**) — tới đầu đoạn dẫn anh ta ở cách nó hàng chục mét. Thêm cổng *"đã tới chỗ bóng"* thì hết nhảy nhưng **giết luôn phép dẫn**: `1.090 → 105` mốc, và 937 tốc độ 9 m/s dưới sàn 12 m/s vẫn còn.
+  - ✅ **Mô hình đã chọn:** trong một đoạn `'re-bong'` quả bóng **KHÔNG được phát**. Nó **nằm chờ**, người dẫn chạy tới (đích của anh ta là chính quả bóng), rồi từ đó bóng **đi theo chân** — lệch `TAM_CHAM_BONG / 2 = 0,5` m về phía điểm đến của đoạn.
+  - 🐞 **Và nó cần BA phép chặn mà phép kiểm tìm ra, không phải tôi:**
+    1. `laDoanDan` hỏi **chỉ** `loai`, không hỏi có ô chủ sở hữu — nếu không, một pha không có ô chủ vẫn phát bóng dẫn đi 9 m/s: đo được đúng **1** mốc trên 60.340.
+    2. Cú dời của bóng bị **kẹp** vào `TRAN_TOC_DO_TUYET_DOI · dt` — nếu không, **4** cặp mốc có bóng đi nhanh hơn mọi người mà vẫn trong chân ai.
+    3. Khi phép kẹp **bó** thì đích đổi sang **chân** chứ không chân+lệch — nếu không, bóng lag quá `TAM_CHAM_BONG` và `nguoiChamBong` thôi nêu tên người dẫn, lại cho **1** mốc bóng tự do dưới sàn. Chặn này **chứng minh được**: bóng ở `chân_trước + 0,5`, chân dời không quá `tran`, nên thiếu nhiều nhất `0,5` m.
+  - 🐞 **HAI phép kiểm có phép LỌC sai, và tôi sửa phép lọc chứ không ghim con số:**
+    - `tranLienTuc.test.ts` miễn trừ bóng dẫn bằng **đẳng thức float quanh đúng 9 m/s** (lề 4 ULP) — nó chỉ đúng vì `tocDoDuongBong('re-bong')` **tình cờ** trả đúng trần. Nay lọc bằng `nguoi_giu`, đúng nguyên tắc mà `doCoHoc.ts:552` tự viết: *"lọc nó ra bằng tốc độ là lấy kết luận làm tiền đề"*.
+    - `tepXuat.test.ts` lọc *"đang bay"* bằng **bước > 5 m** — mà 5 m trong 1 giây chỉ là 5 m/s, chậm hơn người đi bộ. Nay lọc bằng **tốc độ vượt trần người**, một mệnh đề về **cấu trúc** và **chặt hơn** bản cũ.
+  - 📊 **AC-41.9 ĐẠT: khoảng cách xa nhất `0,50` m so với ngưỡng `2` m — lề gấp bốn, trên `180` mốc dẫn của 10 mã.** ⚠️ Mẫu **mỏng** — một đoạn dẫn dài 2,0 giây và phần lớn quãng ấy là chặng **tiếp cận**; chỉ một hai mốc cuối là chặng dẫn thật. Nới nó ra đòi một vai **"người đón"** ở điểm rơi, thứ `T816` đã ghi là **chưa dựng** và thuộc US-40.
+  - 📌 **BA quyết định thêm trong cùng ngày, mỗi cái vì MỘT phép kiểm — và HAI trong ba không chạm được thứ chúng được gọi tới để chạm:**
+    1. **Đích của người dẫn đi qua `tranhNguoi`**: `viTriVe.test.ts` (AC-38.8 ở lớp vẽ) đo `61,08°` so với trần `45°`; `tranhNguoi` hạ về `48,93°`. 🐞 Và `tranhNguoi` là **mã chết** cho tới dòng ấy — helper **thứ ba** của spec này tìm được nơi gọi, sau `kepDichThuMon` (T813) và `kepTrongSan` (T863).
+    2. **`TRAN_TOC_DO_DAN = TOC_DO_TOI_DA_THAP = 6,4` m/s.** ⚠️ **Không được là 6:** chú thích của `TOC_DO_TOI_DA_THAP` ra luật rằng `6,4` được chọn **trên** ngưỡng `6` m/s mà AC-38.8 canh, *"thì mọi cầu thủ mới có mặt trong tập mà AC đó đo"*. Trần ấy làm **chín trong 11** vế nợ tốt lên, và `AC-38.4(lùi)` từ `+74,4%` về `+31,0%`.
+    3. **Một mẫu còn vượt trần → NGOẠI LỆ CÓ TÊN, ĐẾM ĐƯỢC** (mã `K7M2R9XQ4B`, ô 6, mốc 10.451, `48,93°`). 🐞 **Phép đo bác hai giả thuyết của tôi:** ô 6 **không** phải người giữ bóng, cách bóng `21,66` m, và quả bóng **đứng yên** — nên (1) và (2), vốn nhắm người dẫn, để con số ấy **y hệt đến từng chữ số**. Nó là **hệ quả lan**: bóng nằm chờ ⇒ `dBong` khác ⇒ đích của 21 người khác. ⚠️ Lề `GOC_LECH_TACH_CHEN` **không nới được**, nên nâng lề là giấu cả một lớp để che một mẫu; mẫu **thứ hai** làm phép kiểm đỏ.
+  - ⚠️ **CÁI GIÁ, người dùng chốt trả ngày 2026-12-01 sau khi xem bảng (D188):** **NĂM** trong 11 tỉ lệ nợ cơ học **tốt lên**, **SÁU tệ đi** (sau cả ba quyết định trên; trước `TRAN_TOC_DO_DAN` là bốn/bảy). `AC-38.6(dải)` **2.665/9.291 → 2.087/8.755 = −16,9%**; `AC-38.4(lùi)` **8/3.328 → 11/3.492 = +31,0%**. ❗ `AC-38.4(lùi)` là vế **cuối cùng** còn sạch hẳn trên mã[0] (`0/334 → 4/361`), nên sau T858 **không một vế nợ nào còn sạch**.
+  - 🐞 **Cái giá (1) mà task này nêu là SAI như đã phát biểu:** nó viết *"tốc độ bóng nay bị kẹp bởi trần tốc độ của người (6,4–8,6 m/s)"*. `tocDoToiDa` là **mã chết** — chưa một nơi gọi sản phẩm nào dùng — nên trần người **đang thi hành** là đúng `9` m/s, **bằng** `tocDoDuongBong('re-bong')`. Thứ hạ tốc độ bóng dẫn là **kẹp gia tốc** `5,2` m/s².
+  - ⚠️ **Cái giá (2) thì đúng, và nó có số: lề trợ lý trọng tài `23,8165 → 24,5173` m**, ghim `24 → 24,6`, còn **0,48 m** tới con số 25 của AC-38.10. Lần nêu lại **thứ tư** liên tiếp — xem **R85**.
   - AC: AC-41.9
   - Phụ thuộc: T829
 
@@ -766,7 +784,7 @@ chưa xong dù hành vi đã có.
 | AC-41.6 | T826 | T823 *(nền)*, T830 |
 | AC-41.7 | T825, T826 | T830 |
 | AC-41.8 | T844, T849 | T851 |
-| AC-41.9 | **T858** | T851 |
+| AC-41.9 | **T858** ✅ *(D188 — bóng không được phát trong đoạn dẫn; nó nằm chờ rồi đi theo chân)* | **T858**, T851 |
 | AC-41.10 | *(đã đúng từ T816)* | T851 |
 | AC-41.11 | T846 | T851 |
 | AC-41.12 | T845 | T851 |
