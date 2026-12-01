@@ -275,6 +275,13 @@ quả bóng**.
       **70%** số cặp mốc PHẢI có **ít nhất hai nhóm hướng** cách nhau trên **90°**, trong đó
       *nhóm hướng* là một tập vectơ lệch nhau dưới **45°** và chỉ tính vectơ dài trên **0,2 m**.
       *(Hôm nay con số này là **0%**: 22 vectơ song song tuyệt đối.)*
+      > 📊 **Đo lại sau lát 1 (`T830`, 2026-12-01, 10 mã): `0% → 63,50%`** — 38.309 / 60.330
+      > cặp mốc. **Chưa đạt**, còn thiếu **6,5 điểm**. Góc lớn nhất **trung bình** là
+      > **108,6°**, nên 36,5% cặp không qua là một **đuôi**, không phải cả sân đi song song:
+      > trung bình chỉ **9,11 / 22** vectơ dài hơn 0,2 m, tức ~13 người đang gần như đứng im
+      > — chính con số AC-41.6 đang đo. Hai vế là **một** vế, và cả hai đợi lát 3 cùng lát 4.
+      > ⚠️ Nền `0%` do `T815` đo bằng mã dùng một lần, nên đây là **thước đầu tiên** của vế
+      > này được ghim; mọi con số về sau so với **63,50%**.
 - [ ] AC-41.5 — KHI một cầu thủ đổi mục đích THÌ chuyển động của anh ta PHẢI KHÔNG nhảy bậc:
       tốc độ và hướng ở mốc ngay sau PHẢI vẫn nằm trong mọi trần cơ học của spec 007.
 - [ ] AC-41.19 — KHI hệ thống chọn mục đích THÌ nó PHẢI chọn **nhiều nhất một lần mỗi nửa giây
@@ -302,6 +309,11 @@ quả bóng**.
       nhất** THÌ số mốc anh ta đứng **vượt qua** người của đội phòng ngự có toạ độ dọc gần
       khung thành nhà họ nhất **ngoài thủ môn** PHẢI **dưới 20%**.
       *(Hôm nay: **99,6%**, trung vị vượt **10,3 m**.)*
+      > ✅✅ **ĐẠT sau lát 1 (`T830`, 2026-12-01, 10 mã): `99,6% → 16,37%`** — 9.834 / 60.057
+      > mốc, ngưỡng `< 20%`, lề **3,6 điểm**; vượt trung vị `10,3 → 4,25 m` (từng mã
+      > 3,75–5,25 m), lớn nhất 27,66 m. **Đây là AC đầu tiên của spec này được đạt**, và
+      > `kepSauHangThu` là thứ trả nó. ⚠️ **Lề 3,6 điểm là lề mỏng:** lát 2 dời tâm dọc của
+      > khối, mà đẩy khối phòng ngự lùi là đẩy đường việt vị lùi.
       > ⏳ **Định nghĩa tạm, và nó được nói rõ là tạm.** Luật thật xét **người thứ hai từ cuối**
       > và chỉ **tại thời điểm chạm bóng**; spec 008 mang luật ấy vào và sẽ **thay** định nghĩa
       > này. Ở đây đo ở **mọi mốc** vì spec 009 nói về **hình dạng**, không về luật.

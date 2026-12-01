@@ -94,7 +94,9 @@ export const CAC_VE_MUC_DICH = [
   'AC-40.2',
   'AC-40.3',
   'AC-40.5',
+  'AC-41.4',
   'AC-41.6',
+  'AC-41.7',
 ] as const
 
 export type VeMucDich = (typeof CAC_VE_MUC_DICH)[number]
@@ -114,6 +116,16 @@ export const VE_CHUA_CO_MAU_MUC_DICH: readonly VeMucDich[] = []
   CÁC NGƯỠNG — NGUYÊN VĂN TỪ `spec.md`, VÀ LỀ THÌ DẪN XUẤT.
   ====================================================================
 */
+
+/**
+ * Lề của phép so một **dải**, m.
+ *
+ * Một dải là hiệu của **hai** toạ độ đã làm tròn, nên sai số của nó là
+ * `2 · LE_TRON_MET`, **không** phải `LE_QUANG` — con số kia là lề của một
+ * `hypot` trên **bốn** toạ độ (`doCoHoc.ts:211`) và dùng nó ở đây là nới lề
+ * gấp đôi mà không có lý do nào.
+ */
+export const LE_DAI = 2 * LE_TRON_MET
 
 /** AC-40.1: dải **dọc** của mười người ngoài thủ môn, m. */
 export const DAI_DOC_THAP = 30
@@ -136,14 +148,64 @@ export const CHENH_NGANG_TOI_THIEU = 5
 export const TI_LE_DUNG_IM_TOI_DA = 0.1
 
 /**
- * Lề của phép so một **dải**, m.
+ * AC-41.4: góc tối thiểu giữa **hai nhóm hướng**, độ — và phép so là **>**.
  *
- * Một dải là hiệu của **hai** toạ độ đã làm tròn, nên sai số của nó là
- * `2 · LE_TRON_MET`, **không** phải `LE_QUANG` — con số kia là lề của một
- * `hypot` trên **bốn** toạ độ (`doCoHoc.ts:211`) và dùng nó ở đây là nới lề
- * gấp đôi mà không có lý do nào.
+ * ⚠️ **Spec viết *"cách nhau TRÊN 90°"*, nên 90° chẵn KHÔNG tính.** Một `>=` ở
+ * đây là tự nới AC một bậc, và `doMucDich.test.ts` có một ca ngược bơm đúng
+ * **90,000°** để đòi vế này **đỏ** — nên chỗ ấy không trôi được.
  */
-export const LE_DAI = 2 * LE_TRON_MET
+export const GOC_HAI_NHOM_TOI_THIEU = 90
+
+/**
+ * AC-41.4: góc tối đa **trong** một nhóm hướng, độ.
+ *
+ * ⚠️⚠️ **Hằng này được KHAI mà KHÔNG được dùng trong phép đo, và đó là một
+ * lựa chọn phải nói ra.** Spec định nghĩa *"nhóm hướng"* là một tập vectơ lệch
+ * nhau dưới 45°, rồi đòi *"ít nhất hai nhóm cách nhau trên 90°"*. Phép đo dưới
+ * đây **không gom nhóm**; nó đo **góc lớn nhất giữa hai vectơ bất kỳ** rồi so
+ * với 90°. Hai cách cho **cùng** kết luận, và đây là lý do:
+ *
+ * - Có hai vectơ lệch **> 90°** ⟹ mỗi vectơ ấy tự nó là một nhóm hợp lệ (một
+ *   tập một phần tử có độ rộng 0 < 45°), và hai nhóm ấy cách nhau > 90°. ⟸ đủ.
+ * - Có hai nhóm cách nhau > 90° ⟹ lấy một đại diện mỗi nhóm thì hai vectơ ấy
+ *   cách nhau > 90°, nên góc lớn nhất cũng > 90°. ⟸ cần.
+ *
+ * 📌 **Và cách này TẤT ĐỊNH, còn phép gom nhóm thì không.** Gom tham lam phụ
+ * thuộc **thứ tự** quét: cùng 22 vectơ, quét từ ô 0 hay từ ô 21 cho hai cách
+ * chia nhóm khác nhau. Một phép đo mà kết quả đổi theo thứ tự ô là một phép đo
+ * không ghim được. Góc lớn nhất là một đại lượng của **tập**, không của thứ tự.
+ *
+ * 📌 Số nhóm **đọc được** vẫn được báo, qua `soDo['AC-41.4:soCungChiem']` —
+ * đếm số cung 45° có vectơ. Đó là một **xấp xỉ** (một nhóm thật có thể nằm vắt
+ * qua hai cung), nên nó là con số để **xem**, không phải con số để **gác**.
+ */
+export const GOC_TRONG_NHOM_TOI_DA = 45
+
+/** AC-41.4: vectơ **không dài hơn** ngưỡng này thì không vào mẫu, m. */
+export const QUANG_VECTO_TOI_THIEU = 0.2
+
+/** AC-41.4: tỉ lệ **cặp mốc** tối thiểu phải có hai nhóm hướng. */
+export const TI_LE_CAP_MOC_TOI_THIEU = 0.7
+
+/** AC-41.7: trần tỉ lệ mốc người tấn công **vượt qua** hàng thủ đối phương. */
+export const TI_LE_VUOT_TOI_DA = 0.2
+
+/**
+ * Lề **góc** của phép so 90°, độ — dẫn xuất, không chọn.
+ *
+ * Một vectơ dài đúng `QUANG_VECTO_TOI_THIEU` là vectơ **ngắn nhất còn vào
+ * mẫu**, nên nó mang sai số hướng **lớn nhất**: hai đầu mỗi đầu lệch tới
+ * `LE_TRON_MET` mỗi trục ⇒ thành phần vuông góc lệch tới `LE_DAI · √2`, tức
+ * `atan(LE_DAI · √2 / 0,2)` ≈ **4,05°**. Góc giữa **hai** vectơ cộng hai lần
+ * sai số ấy ⇒ **8,09°**.
+ *
+ * 📌 **Lề này được BÁO, không được CỘNG** — cùng quy ước với `LE_TOC` ở AC-41.6
+ * ngay dưới: nới ngưỡng 90° thêm 8° là tự cho mình một tỉ lệ cao hơn thực tế.
+ * Số cặp mốc nằm trong dải ấy ở `soDo['AC-41.4:capMoHoGoc']`, và nó là **thước
+ * đo độ tin** của con số chính.
+ */
+export const LE_GOC_CAP =
+  (2 * 180 * Math.atan((LE_DAI * Math.SQRT2) / QUANG_VECTO_TOI_THIEU)) / Math.PI
 
 /** Mã vai trò thủ môn. Kiểu `PositionId` nên đổi danh mục là lỗi biên dịch. */
 const VAI_TRO_THU_MON: PositionId = 'GK'
@@ -216,6 +278,24 @@ interface BoCucO {
   readonly khach: readonly number[]
   /** **Mọi** ô người có mặt, **kể cả thủ môn** — mẫu số của AC-41.6 (D168). */
   readonly moiONguoi: readonly number[]
+  /**
+   * Ô người của từng đội **kể cả thủ môn** — chỉ AC-41.7 dùng, và nó dùng vì
+   * spec viết thế.
+   *
+   * ⚠️ **AC-41.7 đọc HAI vai bằng HAI tập khác nhau, và chỗ ấy không phải lỗi
+   * đánh máy của spec.** Vế ấy viết *"người của đội **đang tấn công** có toạ độ
+   * dọc gần khung thành đối phương nhất"* — **không** loại thủ môn — rồi
+   * *"người của đội phòng ngự … gần khung thành nhà họ nhất **ngoài thủ môn**"*
+   * — loại tường minh. Nên người tấn công tra trên tập **cả thủ môn** và người
+   * phòng ngự tra trên `nha`/`khach`.
+   *
+   * 📌 Hôm nay hai cách đọc trùng kết quả, vì thủ môn không bao giờ là người
+   * tiến xa nhất. Nhưng *"hôm nay trùng"* là một phép đo, không phải một bất
+   * biến — một thủ môn dâng lên đá phạt góc phá nó — nên tập đúng được dùng
+   * ngay từ đầu thay vì chờ ngày nó lệch.
+   */
+  readonly nhaCaThuMon: readonly number[]
+  readonly khachCaThuMon: readonly number[]
 }
 
 /**
@@ -234,6 +314,8 @@ function boCucO(tep: TepXuat): BoCucO {
   const nha: number[] = []
   const khach: number[] = []
   const moiONguoi: number[] = []
+  const nhaCaThuMon: number[] = []
+  const khachCaThuMon: number[] = []
   for (let i = 0; i < CHI_SO_TRONG_TAI; i += 1) {
     const ma = tep.khoi_dau.o[i] ?? ''
     /*
@@ -244,10 +326,11 @@ function boCucO(tep: TepXuat): BoCucO {
     */
     if (ma === '') continue
     moiONguoi.push(i)
+    ;(i < SO_O_MOI_BEN ? nhaCaThuMon : khachCaThuMon).push(i)
     if ((vaiTro.get(ma) ?? '').split('/').includes(VAI_TRO_THU_MON)) continue
     ;(i < SO_O_MOI_BEN ? nha : khach).push(i)
   }
-  return { nha, khach, moiONguoi }
+  return { nha, khach, moiONguoi, nhaCaThuMon, khachCaThuMon }
 }
 
 /** Dải và tâm của một khối ô ở một hàng. */
@@ -291,6 +374,22 @@ function daiKhoi(
     tamNgang: tongY / khoi.length,
     trungDiemNgang: (yMin + yMax) / 2,
   }
+}
+
+/** Toạ độ dọc nhỏ nhất và lớn nhất của một khối ô ở một hàng, m. */
+function bienX(
+  hang: readonly number[],
+  cot: Cot,
+  khoi: readonly number[],
+): { readonly min: number; readonly max: number } {
+  let min = Infinity
+  let max = -Infinity
+  for (const i of khoi) {
+    const x = soTai(hang, oCua(cot, i, 'x'))
+    if (x < min) min = x
+    if (x > max) max = x
+  }
+  return { min, max }
 }
 
 /** Hệ số tương quan Pearson; `NaN` khi một trong hai dãy không có phương sai. */
@@ -416,6 +515,35 @@ export function doMucDich(tep: TepXuat): KetQuaDoMucDich {
     khach: gomMoi(),
   }
 
+  /*
+    ---- AC-41.7: người tiến xa nhất của đội tấn công có **vượt qua** người
+    cuối cùng ngoài thủ môn của đội phòng ngự ----
+
+    ⚠️ **Mẫu số là *"mốc có một đội đang tấn công"*, và *"đang tấn công"* đọc
+    theo PHA** — cùng `doiCoBong` đã lấp tiến ở trên, không theo cái chạm. Lý lẽ
+    giống AC-40.1 từng chữ: đọc theo cái chạm cho mẫu **hai chữ số** trên cả 10
+    mã, vì sau `T816` quả bóng mang `nguoi_giu = -1` suốt quãng đang bay.
+
+    📌 **Chiều sân đọc từ `bongOSanCua`, không gõ lại:** *"Đội nhà giữ khung ở
+    `x = 0`"*, nên đội nhà **tấn công về `x` lớn** và người tiến xa nhất của họ
+    là `max x`; đội khách thì ngược lại. Hai dấu trừ đặt sai ở đây cho một con
+    số **gần đúng mà sai dấu**, nên nó được viết **một** lần thành `vuotCua`.
+  */
+  let mocCoTanCong = 0
+  let mocVuot = 0
+  let tongVuot = 0
+  let vuotLonNhat = 0
+  let mocMoHoVuot = 0
+  /*
+    Trung vị của *"vượt bao nhiêu mét"* — spec ghi nền bằng **trung vị** (10,3 m)
+    chứ bằng trung bình, nên con số so sánh phải là cùng một đại lượng. Lược sử
+    `0,5` m một ô là đủ: nền cần so là một con số **mét**, và `soDo` chỉ chở
+    được `number` nên một mảng 6.000 phần tử không đi qua được kiểu công khai.
+  */
+  const O_LUOC = 0.5
+  const SO_O_LUOC = 213
+  const luocVuot = new Int32Array(SO_O_LUOC)
+
   // ---- AC-40.5: dải ngang khi CÓ bóng so với khi KHÔNG có bóng ----
   const ngangCo: Record<Doi, { tong: number; n: number }> = {
     nha: { tong: 0, n: 0 },
@@ -438,6 +566,38 @@ export function doMucDich(tep: TepXuat): KetQuaDoMucDich {
           mauTheoCaiCham += 1
         }
       }
+    }
+
+    /*
+      AC-41.7 — đo **trước** vòng `doi` vì nó là một mệnh đề về **cặp** hai
+      khối, không về một khối: nó cần cả người tấn công và người phòng ngự của
+      cùng một mốc.
+    */
+    if (giu !== null && bc.nha.length > 0 && bc.khach.length > 0) {
+      mocCoTanCong += 1
+      const xTanCong = bienX(
+        r,
+        cot,
+        giu === 'nha' ? bc.nhaCaThuMon : bc.khachCaThuMon,
+      )
+      const xPhongNgu = bienX(r, cot, giu === 'nha' ? bc.khach : bc.nha)
+      const vuot =
+        giu === 'nha'
+          ? xTanCong.max - xPhongNgu.max
+          : xPhongNgu.min - xTanCong.min
+      /*
+        **Phép so là `> 0` chẵn, không nới lề** — cùng quy ước với AC-41.6: nới
+        `LE_DAI` vào đây là tự hạ tỉ lệ việt vị xuống dưới con số thật. Số mốc
+        nằm trong dải mờ `|vuot| ≤ LE_DAI` được đếm riêng ở `mocMoHoVuot`.
+      */
+      if (vuot > 0) {
+        mocVuot += 1
+        tongVuot += vuot
+        if (vuot > vuotLonNhat) vuotLonNhat = vuot
+        const o = Math.min(SO_O_LUOC - 1, Math.floor(vuot / O_LUOC))
+        luocVuot[o] = (luocVuot[o] ?? 0) + 1
+      }
+      if (Math.abs(vuot) <= LE_DAI) mocMoHoVuot += 1
     }
 
     for (const doi of CAC_DOI) {
@@ -511,6 +671,40 @@ export function doMucDich(tep: TepXuat): KetQuaDoMucDich {
     `LE_TOC` là tự cho mình một tỉ lệ đứng im **thấp hơn** thực tế, tức tự nới
     cái AC đang đo. Lề được **báo ra** chứ không được **cộng vào**.
   */
+  /*
+    ---- AC-41.4: ở ≥ 70% cặp mốc phải có **hai nhóm hướng cách nhau > 90°** ----
+
+    ❗ **Vế này dùng CHUNG vòng lặp với AC-41.6, và đó là một lựa chọn phải nói
+    ra.** Hai vế đọc **đúng cùng một** đại lượng — vectơ dịch chuyển của một ô
+    người giữa hai mốc liền nhau — nên một vòng lặp thứ hai là đọc lại 1,5 triệu
+    toạ độ để tính lại cùng con số. ⚠️ Cái giá: thân vòng nay phục vụ hai vế,
+    nên `luot` và `huongs` phải **tách điều kiện** rất rõ:
+
+      - **AC-41.6** bỏ ô đang giữ bóng (`i === giuNay`) — **D168**.
+      - **AC-41.4** lấy **cả 22 ô người**, kể cả ô đang giữ bóng: spec viết
+        *"hướng dịch chuyển của **22 cầu thủ**"*, không trừ ai.
+
+    Nên `continue` của AC-41.6 đã được **hạ xuống** thành một `if` quanh đúng
+    bốn bộ đếm của nó; vectơ thì tính cho mọi ô. Con số `luot` được ghim bằng
+    một phép kiểm (**129.786** cho mã[0]), nên nếu phép tách điều kiện này sai
+    thì nó đỏ ngay chứ không trôi.
+  */
+  let capMoc = 0
+  let capCoHaiNhom = 0
+  let capMoHoGoc = 0
+  let tongGocMax = 0
+  let tongVectoDai = 0
+  let capCoCungChiem = 0
+  let tongCungChiem = 0
+  const huongs: number[] = []
+  /*
+    Tám cung 45° — **xấp xỉ** số nhóm hướng, để người đọc thấy *"bao nhiêu
+    hướng"* chứ không chỉ *"có hai nhóm hay không"*. Nó **không** gác vế nào;
+    lý do đầy đủ ở chú thích của `GOC_TRONG_NHOM_TOI_DA`.
+  */
+  const SO_CUNG = Math.round(360 / GOC_TRONG_NHOM_TOI_DA)
+  const coCung = new Uint8Array(SO_CUNG)
+
   let luot = 0
   let luotDungIm = 0
   let luotMoHo = 0
@@ -535,15 +729,32 @@ export function doMucDich(tep: TepXuat): KetQuaDoMucDich {
     */
     const giuNay = nguoiGiu(nay)
     const giuTruoc = nguoiGiu(truoc)
+    huongs.length = 0
+    coCung.fill(0)
     for (const i of bc.moiONguoi) {
-      if (i === giuNay) {
-        continue
-      }
       const dx =
         soTai(nay, oCua(cot, i, 'x')) - soTai(truoc, oCua(cot, i, 'x'))
       const dy =
         soTai(nay, oCua(cot, i, 'y')) - soTai(truoc, oCua(cot, i, 'y'))
-      const toc = Math.hypot(dx, dy) / dt
+      const quang = Math.hypot(dx, dy)
+
+      /*
+        AC-41.4 — **mọi** ô người, kể cả ô đang giữ bóng. Lọc `> 0,2 m` là
+        **nguyên văn** spec: dưới quãng ấy hướng của một vectơ là hướng của
+        phép làm tròn, không của một ý định.
+      */
+      if (quang > QUANG_VECTO_TOI_THIEU) {
+        const h0 = Math.atan2(dy, dx)
+        huongs.push(h0)
+        const cung = Math.floor(
+          ((h0 + 2 * Math.PI) % (2 * Math.PI)) / ((2 * Math.PI) / SO_CUNG),
+        )
+        coCung[Math.min(SO_CUNG - 1, cung)] = 1
+      }
+
+      // AC-41.6 — **bỏ** ô đang giữ bóng của mốc này (D168).
+      if (i === giuNay) continue
+      const toc = quang / dt
       luot += 1
       const imLang = toc < NGUONG_DUNG_YEN
       if (imLang) luotDungIm += 1
@@ -557,7 +768,39 @@ export function doMucDich(tep: TepXuat): KetQuaDoMucDich {
         if (imLang) luotDungImHaiMoc += 1
       }
     }
+
+    /*
+      **Góc lớn nhất giữa hai vectơ bất kỳ** — tương đương *"có hai nhóm hướng
+      cách nhau > 90°"*, và tất định; chứng minh ở `GOC_TRONG_NHOM_TOI_DA`.
+
+      📌 Giá: `22 · 21 / 2 = 231` phép trừ một cặp mốc, tức ~1,38 triệu một
+      trận — đo được **+8,6 ms** một mã trên nền 15,4 ms của chính bộ đo này.
+      Một vòng gom nhóm `O(k log k)` rẻ hơn về lý thuyết và **không** tất định
+      (xem lý lẽ ở hằng ấy), nên 8,6 ms là giá của tính tất định, trả tường
+      minh.
+    */
+    capMoc += 1
+    tongVectoDai += huongs.length
+    let gocMax = 0
+    for (let a = 0; a < huongs.length; a += 1) {
+      for (let b = a + 1; b < huongs.length; b += 1) {
+        let d = Math.abs(huongs[a]! - huongs[b]!)
+        if (d > Math.PI) d = 2 * Math.PI - d
+        if (d > gocMax) gocMax = d
+      }
+    }
+    const gocMaxDo = (gocMax * 180) / Math.PI
+    tongGocMax += gocMaxDo
+    if (gocMaxDo > GOC_HAI_NHOM_TOI_THIEU) capCoHaiNhom += 1
+    if (Math.abs(gocMaxDo - GOC_HAI_NHOM_TOI_THIEU) <= LE_GOC_CAP) {
+      capMoHoGoc += 1
+    }
+    let soCung = 0
+    for (let c = 0; c < SO_CUNG; c += 1) soCung += coCung[c] ?? 0
+    tongCungChiem += soCung
+    if (soCung >= 2) capCoCungChiem += 1
   }
+  soMau['AC-41.4'] = capMoc
   soMau['AC-41.6'] = luot
 
   /*
@@ -661,6 +904,59 @@ export function doMucDich(tep: TepXuat): KetQuaDoMucDich {
         chenh,
         CHENH_NGANG_TOI_THIEU,
         `dải ngang ${doi}: có bóng ${tbCo.toFixed(2)} m (${co.n} mốc) − không bóng ${tbKhong.toFixed(2)} m (${khong.n} mốc)`,
+      )
+    }
+  }
+
+  if (capMoc > 0) {
+    const tiLe = capCoHaiNhom / capMoc
+    soDo['AC-41.4:tiLeCoHaiNhom'] = tiLe
+    soDo['AC-41.4:capCoHaiNhom'] = capCoHaiNhom
+    soDo['AC-41.4:capMoHoGoc'] = capMoHoGoc
+    soDo['AC-41.4:gocMaxTrungBinh'] = tongGocMax / capMoc
+    soDo['AC-41.4:soVectoDaiTrungBinh'] = tongVectoDai / capMoc
+    soDo['AC-41.4:soCungChiem'] = tongCungChiem / capMoc
+    soDo['AC-41.4:tiLeCoHaiCung'] = capCoCungChiem / capMoc
+    if (tiLe < TI_LE_CAP_MOC_TOI_THIEU) {
+      them(
+        'AC-41.4',
+        tiLe,
+        TI_LE_CAP_MOC_TOI_THIEU,
+        `hai nhóm hướng cách > ${GOC_HAI_NHOM_TOI_THIEU}° ở ${capCoHaiNhom}/${capMoc} cặp mốc (${(tiLe * 100).toFixed(1)}%); góc lớn nhất trung bình ${(tongGocMax / capMoc).toFixed(1)}°, ${capMoHoGoc} cặp trong dải mờ ±${LE_GOC_CAP.toFixed(2)}°`,
+      )
+    }
+  }
+
+  soMau['AC-41.7'] = mocCoTanCong
+  if (mocCoTanCong > 0) {
+    const tiLe = mocVuot / mocCoTanCong
+    soDo['AC-41.7:tiLeVuot'] = tiLe
+    soDo['AC-41.7:mocCoTanCong'] = mocCoTanCong
+    soDo['AC-41.7:mocVuot'] = mocVuot
+    soDo['AC-41.7:mocMoHoVuot'] = mocMoHoVuot
+    soDo['AC-41.7:vuotTrungBinh'] = mocVuot === 0 ? 0 : tongVuot / mocVuot
+    soDo['AC-41.7:vuotLonNhat'] = vuotLonNhat
+    /*
+      Trung vị xấp xỉ `0,5` m — cùng đại lượng với nền **10,3 m** mà `spec.md`
+      ghi cho vế này. Một trung bình **không** so được với một trung vị, nên
+      con số nền chỉ có nghĩa nếu phép đo trả về đúng loại thống kê ấy.
+    */
+    let doc = 0
+    let oGiua = 0
+    for (let o = 0; o < SO_O_LUOC; o += 1) {
+      doc += luocVuot[o] ?? 0
+      if (doc * 2 >= mocVuot) {
+        oGiua = o
+        break
+      }
+    }
+    soDo['AC-41.7:vuotTrungVi'] = mocVuot === 0 ? 0 : (oGiua + 0.5) * O_LUOC
+    if (tiLe >= TI_LE_VUOT_TOI_DA) {
+      them(
+        'AC-41.7',
+        tiLe,
+        TI_LE_VUOT_TOI_DA,
+        `người tiến xa nhất vượt hàng thủ ở ${mocVuot}/${mocCoTanCong} mốc (${(tiLe * 100).toFixed(1)}%); vượt trung vị ${((oGiua + 0.5) * O_LUOC).toFixed(2)} m, lớn nhất ${vuotLonNhat.toFixed(2)} m, ${mocMoHoVuot} mốc trong dải mờ ±${LE_DAI} m`,
       )
     }
   }

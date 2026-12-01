@@ -5,8 +5,13 @@ import {
   CAC_VE_MUC_DICH,
   CHENH_NGANG_TOI_THIEU,
   doMucDich,
+  GOC_HAI_NHOM_TOI_THIEU,
+  LE_GOC_CAP,
+  QUANG_VECTO_TOI_THIEU,
+  TI_LE_CAP_MOC_TOI_THIEU,
   TI_LE_DUNG_IM_TOI_DA,
   TI_LE_MOC_TOI_THIEU,
+  TI_LE_VUOT_TOI_DA,
   TUONG_QUAN_TOI_THIEU,
   VE_CHUA_CO_MAU_MUC_DICH,
   type VeMucDich,
@@ -57,11 +62,12 @@ describe('phép đo CÓ MẪU THẬT — chống rỗng (T822)', () => {
     0 mẫu trả về "không vi phạm" **y hệt** một vế đã đo xong và đạt. Số mẫu là
     thứ duy nhất phân biệt hai chuyện ấy.
   */
-  it('năm vế có mẫu, và danh sách vế rỗng được KHAI RA chứ không im', () => {
+  it('bảy vế có mẫu, và danh sách vế rỗng được KHAI RA chứ không im', () => {
     const rong = CAC_VE_MUC_DICH.filter((v) => (KQ.soMau[v] ?? 0) === 0)
     expect(rong.slice().sort()).toEqual(VE_CHUA_CO_MAU_MUC_DICH.slice().sort())
     expect(VE_CHUA_CO_MAU_MUC_DICH).toEqual([])
-    expect(CAC_VE_MUC_DICH).toHaveLength(5)
+    // Năm vế của T822/T823 cộng **hai** vế của T830 (AC-41.4, AC-41.7).
+    expect(CAC_VE_MUC_DICH).toHaveLength(7)
   })
 
   it('⚠️ CHỐNG RỖNG — AC-40.1: 1.748 mốc thoả điều kiện, không 2', () => {
@@ -158,6 +164,40 @@ describe('phép đo CÓ MẪU THẬT — chống rỗng (T822)', () => {
     expect(KQ.soDo['oNguoiCoMat']).toBe(22)
     expect(KQ.soDo['oNgoaiThuMonNha']).toBe(10)
     expect(KQ.soDo['oNgoaiThuMonKhach']).toBe(10)
+  })
+
+  it('⚠️ CHỐNG RỖNG — AC-41.4: 5.979 cặp mốc, và 9,13 vectơ dài một cặp', () => {
+    /*
+      Mẫu của vế này là **cặp mốc**, nên nó là `soHang − 1`: mọi cặp liền nhau
+      có `dt > 0` đều vào mẫu, **kể cả** cặp mà cả 22 người đứng im. Đó là đúng
+      nghĩa *"ở ít nhất 70% số cặp mốc"* — một cặp không ai di chuyển là một cặp
+      **không** có hai nhóm hướng, không phải một cặp bị loại khỏi phép đo.
+
+      ⚠️ **Và con số thứ hai mới là con số chống rỗng thật.** `capMoc` lớn chẳng
+      nói gì nếu phép lọc `> 0,2 m` gạt sạch vectơ: khi ấy mọi cặp có 0 hoặc 1
+      vectơ, `gocMax` luôn bằng 0, và vế đỏ **vì rỗng** chứ vì song song. Trung
+      bình **9,13 / 22** vectơ qua được phép lọc là bằng chứng rằng mẫu có thật.
+    */
+    expect(KQ.soMau['AC-41.4']).toBe(5979)
+    expect(KQ.soMau['AC-41.4']).toBe((KQ.soDo['soHang'] ?? 0) - 1)
+    expect(KQ.soDo['AC-41.4:soVectoDaiTrungBinh']).toBeCloseTo(9.1323, 3)
+    expect(KQ.soDo['AC-41.4:soVectoDaiTrungBinh']).toBeGreaterThan(2)
+  })
+
+  it('⚠️ CHỐNG RỖNG — AC-41.7: 5.978 mốc có đội tấn công, không 0', () => {
+    /*
+      Mẫu là mốc **có một đội đang tấn công**, đọc theo **pha** (`doiCoBong` đã
+      lấp tiến). Con số `5.978` là `soHang − 1`: đúng **một** mốc của trận nằm
+      **trước** cái chạm đầu tiên, nên không đội nào tấn công ở đó.
+
+      ⚠️ Đọc theo **cái chạm** thì mẫu rơi xuống ≈30% — cùng cái bẫy đã bác
+      AC-40.1 ở khối đầu file, và lý do nó được bác một lần cho cả hai vế.
+    */
+    expect(KQ.soMau['AC-41.7']).toBe(5978)
+    expect(KQ.soDo['AC-41.7:mocCoTanCong']).toBe(5978)
+    expect(KQ.soDo['AC-41.7:mocVuot']).toBe(938)
+    // Và dải mờ là **4** mốc trên 5.978: phép làm tròn tệp không quyết định gì.
+    expect(KQ.soDo['AC-41.7:mocMoHoVuot']).toBe(4)
   })
 
   it('mọi vi phạm mức trận mang đúng khuôn AC-38.9: o = TRAN, giay = 0', () => {
@@ -356,6 +396,141 @@ describe('bảng nền US-40 và AC-41.6 trên 10 mã (T823)', () => {
     expect(moHo / luot).toBeLessThan(0.03)
     expect(moHo).toBe(26061)
   })
+
+  /*
+    ====================================================================
+    HAI CON SỐ NỀN CỦA T830 — AC-41.4 VÀ AC-41.7, ĐO TRÊN 10 MÃ.
+    ====================================================================
+
+    ❗❗ **Một vế ĐẠT và một vế thiếu 6,5 điểm — và cả hai đi từ chỗ gần như
+    không thể tệ hơn.**
+
+    | AC | nền `spec.md` | sau lát 1 | ngưỡng | |
+    |---|---|---|---|---|
+    | AC-41.4 hai nhóm hướng | **0%** | **63,50%** | ≥ 70% | ❌ thiếu **6,5 điểm** |
+    | AC-41.7 vượt hàng thủ | **99,6%** | **16,37%** | < 20% | ✅ **ĐẠT** |
+
+    ⚠️ **Hai con số nền KHÔNG do bộ đo này đo, nên phép so là phép so giữa hai
+    thước.** `0%` và `99,6%` được `T815`/`T818` đo trước khi spec 009 tồn tại,
+    bằng mã đo dùng một lần. Thước ở đây là thước **đầu tiên** của hai vế này
+    được ghim lại, nên mọi con số về sau so với **dòng dưới**, không dòng trên.
+    Điều nền nói chắc chắn là **chiều** và **bậc độ lớn**: 22 vectơ **song song
+    tuyệt đối** cho đúng `0%` theo định nghĩa nào cũng vậy, và một tiền đạo
+    đứng việt vị **99,6%** thời lượng thì không phép đo nào kéo về 16%.
+
+    📌 **AC-41.7 là AC ĐẦU TIÊN của spec 009 được ĐẠT.** `kepSauHangThu` (T826)
+    là thứ trả nó: mục đích `chay-cho` kẹp người tấn công về sau đường việt vị
+    thay vì để anh ta đứng mắc ở đó. Vượt trung vị cũng xuống: **10,3 m → 4,25 m**
+    (từng mã: 3,75–5,25 m), và lề tới ngưỡng còn **3,6 điểm**.
+  */
+  it('AC-41.4 và AC-41.7 — một vế ĐẠT, một vế thiếu 6,5 điểm', () => {
+    let capMoc = 0
+    let capHaiNhom = 0
+    let capMoHoGoc = 0
+    let tongGocMax = 0
+    let tongVectoDai = 0
+    let tongCungChiem = 0
+    let capHaiCung = 0
+    let mocTanCong = 0
+    let mocVuot = 0
+    let mocMoHoVuot = 0
+    let tongVuot = 0
+    let vuotLonNhat = 0
+    const trungVis: number[] = []
+    for (const ma of MA_TRAN_CO_DINH) {
+      const kq = doMucDich(dungTepXuat(cauHinhMau(ma)))
+      const c = kq.soMau['AC-41.4'] ?? 0
+      capMoc += c
+      capHaiNhom += kq.soDo['AC-41.4:capCoHaiNhom'] ?? 0
+      capMoHoGoc += kq.soDo['AC-41.4:capMoHoGoc'] ?? 0
+      tongGocMax += (kq.soDo['AC-41.4:gocMaxTrungBinh'] ?? 0) * c
+      tongVectoDai += (kq.soDo['AC-41.4:soVectoDaiTrungBinh'] ?? 0) * c
+      tongCungChiem += (kq.soDo['AC-41.4:soCungChiem'] ?? 0) * c
+      capHaiCung += (kq.soDo['AC-41.4:tiLeCoHaiCung'] ?? 0) * c
+      const m = kq.soMau['AC-41.7'] ?? 0
+      mocTanCong += m
+      const v = kq.soDo['AC-41.7:mocVuot'] ?? 0
+      mocVuot += v
+      mocMoHoVuot += kq.soDo['AC-41.7:mocMoHoVuot'] ?? 0
+      tongVuot += (kq.soDo['AC-41.7:vuotTrungBinh'] ?? 0) * v
+      vuotLonNhat = Math.max(vuotLonNhat, kq.soDo['AC-41.7:vuotLonNhat'] ?? 0)
+      trungVis.push(kq.soDo['AC-41.7:vuotTrungVi'] ?? 0)
+    }
+
+    // ⚠️ CHỐNG RỖNG ở mức bảng: 60.330 cặp mốc và 60.057 mốc có đội tấn công.
+    expect(capMoc).toBe(60330)
+    expect(mocTanCong).toBe(60057)
+    expect(trungVis).toHaveLength(10)
+
+    // ---- AC-41.4 — ❌ nền 0%; đo được **63,50%**, ngưỡng 70% ----
+    /*
+      ❗ **Thiếu 6,5 điểm, và chỗ thiếu đọc được từ hai con số cạnh nhau.** Góc
+      lớn nhất **trung bình** là **108,6°** — tức một cặp mốc *"trung bình"*
+      **qua** ngưỡng 90° một quãng rộng. Nên 36,5% cặp không qua **không** phải
+      vì cả sân đi gần song song; nó là một **đuôi**: những cặp mà quá ít người
+      di chuyển đủ 0,2 m để có hai hướng mà so.
+
+      📌 Trung bình **9,11 / 22** vectơ qua phép lọc `> 0,2 m`. Tức ở một cặp
+      mốc trung bình, **13 người** đang đứng gần như im — chính con số mà
+      AC-41.6 đang đo ở **59,82%**. **Hai vế là một vế**: thứ nới AC-41.4 lên
+      70% là thứ hạ AC-41.6 xuống 10%, và cả hai đợi **thể lực** (lát 3) cùng
+      **hành động** (lát 4).
+    */
+    expect(capHaiNhom / capMoc).toBeLessThan(TI_LE_CAP_MOC_TOI_THIEU)
+    expect(capHaiNhom).toBe(38309)
+    expect(capHaiNhom / capMoc).toBeCloseTo(0.63499088, 7)
+    expect(tongGocMax / capMoc).toBeCloseTo(108.5866, 3)
+    expect(tongVectoDai / capMoc).toBeCloseTo(9.1101, 3)
+    /*
+      ⚠️ **Dải mờ góc: 1.039 / 60.330 = 1,72%.** Lề hướng của một vectơ dài
+      đúng 0,2 m là **±8,09°** (`LE_GOC_CAP`), nên 1,72% số cặp mốc là số cặp
+      mà **phép làm tròn tệp** quyết định chúng qua 90° hay không. Khoảng cách
+      từ 63,50% tới 70% là **6,5 điểm** — lớn hơn dải mờ **3,8 lần**, nên kết
+      luận *"chưa đạt"* không do làm tròn. ❗ Nhưng tỉ số ấy là **3,8**, không
+      phải 24 như ở AC-41.6: ngày vế này nhích tới ~68% thì dải mờ **ngang
+      bằng** phần còn thiếu, và khi ấy một con số đơn lẻ **không** còn kết luận
+      được. Ghi ở đây để lát 3 nhìn thấy trước.
+    */
+    expect(capMoHoGoc).toBe(1039)
+    expect(capMoHoGoc / capMoc).toBeLessThan(0.02)
+    /*
+      📌 **Cách đọc XẤP XỈ bằng cung 45° cho 71,67% — tức nó ĐẠT.** Hai cách
+      đọc **vắt qua** ngưỡng 70%, nên con số nào được ghim là chuyện có hệ quả,
+      và đây là lý do con số bị gác là **63,50%**: đếm cung là một **nới**, vì
+      hai vectơ ở hai cung liền nhau có thể chỉ lệch nhau 1°. Phép đo gác cái
+      **chặt**, và báo cái **lỏng** để người đọc thấy khoảng cách giữa hai cách
+      đọc chứ không phải tin một con số.
+    */
+    expect(capHaiCung / capMoc).toBeCloseTo(0.71670811, 7)
+    expect(capHaiCung / capMoc).toBeGreaterThan(TI_LE_CAP_MOC_TOI_THIEU)
+    expect(tongCungChiem / capMoc).toBeCloseTo(3.1247, 3)
+
+    // ---- AC-41.7 — ✅ **ĐẠT**: nền 99,6% → **16,37%**, ngưỡng < 20% ----
+    /*
+      ❗❗ **AC ĐẦU TIÊN của spec 009 ĐẠT, và lề là 3,6 điểm.** Phép khẳng định
+      giữ **cả** cổng ngưỡng **và** con số đo được: cổng để ngày nó vỡ thì đỏ ở
+      dòng đầu, con số để một thay đổi 1 điểm cũng không trôi im.
+
+      ⚠️ **Lề 3,6 điểm là lề MỎNG, và lát 2 chạm đúng vào nó.** `hinhKhoi`
+      (T832) dời tâm dọc của cả khối; đẩy khối phòng ngự lùi là đẩy đường việt
+      vị lùi, và mọi mét lùi là mét mà người tấn công *"vượt qua"*. Nên vế này
+      đi cùng AC-40.3 vào danh sách **hai vế mà lát 2 có thể làm vỡ**.
+    */
+    expect(mocVuot / mocTanCong).toBeLessThan(TI_LE_VUOT_TOI_DA)
+    expect(mocVuot).toBe(9834)
+    expect(mocVuot / mocTanCong).toBeCloseTo(0.16374444, 7)
+    /*
+      Vượt **trung vị** — cùng đại lượng với nền `10,3 m` của `spec.md`, không
+      phải trung bình. Trung bình được báo cạnh nó (**6,50 m**) chỉ để thấy đuôi
+      phải: lớn nhất trên cả 10 mã là **27,66 m**.
+    */
+    expect(Math.min(...trungVis)).toBeCloseTo(3.75, 9)
+    expect(Math.max(...trungVis)).toBeCloseTo(5.25, 9)
+    expect(tongVuot / mocVuot).toBeCloseTo(6.4961, 3)
+    expect(vuotLonNhat).toBeCloseTo(27.66, 2)
+    // Dải mờ: **41** mốc trên 60.057 — 0,068%, tức làm tròn không quyết định gì.
+    expect(mocMoHoVuot).toBe(41)
+  })
 })
 
 /*
@@ -404,6 +579,25 @@ interface ThamSoMoc {
   readonly ngangKhong: number
   /** Dải dọc của **cả hai** khối, m. */
   readonly doc: number
+  /**
+   * Đổi chỗ `y` của hai ô `j = 1` và `j = 2` trong **mỗi** khối (T830).
+   *
+   * ❗ **Vì sao tệp sạch cần nó:** AC-41.4 đòi *"hai nhóm hướng cách nhau trên
+   * 90°"*, mà một tệp sạch mọi ô dịch **cùng** `+dich` là một tệp 22 vectơ
+   * **song song** — tức tệp *"sạch"* ấy **vỡ** AC-41.4, và khi ấy cả bộ test
+   * ngược mất nền.
+   *
+   * 🧮 **Và phép đổi chỗ này đổi ĐÚNG MỘT đại lượng, chứng minh được:** nó
+   * **hoán vị** cột `y` giữa hai ô mà **không** đổi cột `x`, nên **tập** giá trị
+   * `y` của khối không đổi ⇒ `min`, `max` và **trung bình** `y` đều y nguyên.
+   * Cả bốn vế US-40 chỉ đọc đúng ba đại lượng ấy cộng `min`/`max` của `x`, nên
+   * **không** vế nào trong chúng nhận ra phép đổi chỗ. AC-41.7 cũng chỉ đọc
+   * `x`. Vế duy nhất thấy nó là AC-41.4 — đúng vế nó được thêm cho.
+   *
+   * 📌 Nó phải **bật tắt xen kẽ** giữa các mốc: bật ở **mọi** mốc thì hai ô ấy
+   * lại đứng yên tương đối với nhau và 22 vectơ song song trở lại.
+   */
+  readonly doiCho: boolean
 }
 
 /**
@@ -419,12 +613,14 @@ function hangSach(t: number, ts: ThamSoMoc): number[] {
     const doi = laNha ? 'nha' : 'khach'
     const rong = doi === ts.giu ? ts.ngangCo : ts.ngangKhong
     const j = (laNha ? i : i - 11) % 10
+    // Hoán vị `y` của `j = 1` và `j = 2` — xem chú thích của `doiCho`.
+    const jy = ts.doiCho ? (j === 1 ? 2 : j === 2 ? 1 : j) : j
     /*
       Tâm ngang của khối = `34 + dich` **bất kể dải rộng bao nhiêu**, vì các ô
       đặt đối xứng quanh tâm. Nhờ thế một ca ngược bóp dải **không** đồng thời
       làm lệch tâm, tức nó bơm **đúng một** đại lượng.
     */
-    const y = 34 + ts.dich + (j - 4.5) * (rong / 9)
+    const y = 34 + ts.dich + (jy - 4.5) * (rong / 9)
     const xGoc = laNha ? 10 : 60
     const x = xGoc + (j % 2 === 0 ? 0 : ts.doc) + ts.dich
     hang.push(x, y, 0)
@@ -435,10 +631,10 @@ function hangSach(t: number, ts: ThamSoMoc): number[] {
 }
 
 const MOC_SACH: readonly ThamSoMoc[] = [
-  { dich: 0, giu: 'nha', ngangCo: 41, ngangKhong: 35, doc: 35 },
-  { dich: 1, giu: 'nha', ngangCo: 41, ngangKhong: 35, doc: 35 },
-  { dich: 2, giu: 'khach', ngangCo: 41, ngangKhong: 35, doc: 35 },
-  { dich: 3, giu: 'khach', ngangCo: 41, ngangKhong: 35, doc: 35 },
+  { dich: 0, giu: 'nha', ngangCo: 41, ngangKhong: 35, doc: 35, doiCho: false },
+  { dich: 1, giu: 'nha', ngangCo: 41, ngangKhong: 35, doc: 35, doiCho: true },
+  { dich: 2, giu: 'khach', ngangCo: 41, ngangKhong: 35, doc: 35, doiCho: false },
+  { dich: 3, giu: 'khach', ngangCo: 41, ngangKhong: 35, doc: 35, doiCho: true },
 ]
 
 /** Một tệp tối thiểu **sạch**: bốn mốc cách nhau 1 giây, 0 vi phạm. */
@@ -491,12 +687,18 @@ describe('bộ test NGƯỢC: tệp tối thiểu sạch (T822)', () => {
   it('tệp tối thiểu KHÔNG có vi phạm nào — nếu không, mọi ca ngược vô nghĩa', () => {
     const kq = doMucDich(tepSach())
     expect(kq.viPham.map((v) => `${v.ve} ${v.ghiChu}`)).toEqual([])
-    // Và nó có mẫu cho **cả năm** vế: một tệp sạch mà rỗng cũng vô nghĩa.
+    // Và nó có mẫu cho **cả bảy** vế: một tệp sạch mà rỗng cũng vô nghĩa.
     expect(kq.soMau['AC-40.1']).toBe(4)
     expect(kq.soMau['AC-40.2']).toBe(4)
     expect(kq.soMau['AC-40.3']).toBe(2)
     expect(kq.soMau['AC-40.5']).toBe(2)
     expect(kq.soMau['AC-41.6']).toBe(63)
+    // Bốn mốc ⇒ **ba** cặp mốc cho AC-41.4, và cả ba có hai nhóm hướng.
+    expect(kq.soMau['AC-41.4']).toBe(3)
+    expect(kq.soDo['AC-41.4:capCoHaiNhom']).toBe(3)
+    // Bốn mốc đều có `nguoi_giu` thật, nên AC-41.7 có đủ bốn.
+    expect(kq.soMau['AC-41.7']).toBe(4)
+    expect(kq.soDo['AC-41.7:mocVuot']).toBe(0)
     expect(kq.soDo['AC-40.3:r-nha']).toBeCloseTo(1, 9)
     expect(kq.soDo['AC-40.5:chenh-nha']).toBeCloseTo(6, 9)
   })
@@ -594,6 +796,155 @@ describe('bộ test NGƯỢC: tệp tối thiểu sạch (T822)', () => {
     })
     const kq = doMucDich({ ...t, moc: { ...t.moc, hang } })
     expect(kq.viPham.filter((v) => v.ve === 'AC-41.6')).toHaveLength(0)
+  })
+})
+
+/**
+ * Một tệp **hai mốc** mà 22 ô người dịch theo **đúng** 22 vectơ cho trước (T830).
+ *
+ * ❗ **Vì sao AC-41.4 cần một tệp riêng chứ không bơm `ThamSoMoc`:** cả ba con
+ * số của vế ấy — **90°**, **45°**, **0,2 m** — là mệnh đề về **một vectơ**, còn
+ * `ThamSoMoc` chỉ nói được về **vị trí**. Dựng vectơ qua vị trí là để phép làm
+ * tròn và cái xen kẽ của `doiCho` chen vào giữa ý định và con số; dựng thẳng
+ * vectơ thì `90,000°` là đúng `90,000°`.
+ */
+function tepHuong(vecto: readonly (readonly [number, number])[]): TepXuat {
+  const t = tepSach([MOC_SACH[0]!, MOC_SACH[0]!])
+  const goc0 = 1 + t.moc.khoa_bong.length
+  const iX = t.moc.khoa_nguoi.indexOf('x')
+  const iY = t.moc.khoa_nguoi.indexOf('y')
+  const h0 = t.moc.hang[0]!
+  const h1 = t.moc.hang[1]!.slice()
+  for (let i = 0; i < SO_O_NGUOI; i += 1) {
+    const c = goc0 + i * t.moc.khoa_nguoi.length
+    const v = vecto[i] ?? vecto[vecto.length - 1]!
+    h1[c + iX] = h0[c + iX]! + v[0]
+    h1[c + iY] = h0[c + iY]! + v[1]
+  }
+  return { ...t, moc: { ...t.moc, hang: [h0, h1] } }
+}
+
+/** 21 vectơ `(1, 0)` cộng **một** vectơ do ca kiểm đặt — chỗ duy nhất đổi. */
+function motKhac(v: readonly [number, number]): TepXuat {
+  const ra: (readonly [number, number])[] = []
+  for (let i = 0; i < SO_O_NGUOI - 1; i += 1) ra.push([1, 0])
+  ra.push(v)
+  return tepHuong(ra)
+}
+
+describe('bộ test NGƯỢC cho AC-41.4 và AC-41.7 (T830)', () => {
+  it('AC-41.4: 22 vectơ SONG SONG — đúng cái hôm nay đo được là 0%', () => {
+    /*
+      Ca ngược **chính** của vế này, và nó dựng lại đúng phát hiện của `T815`:
+      22 vectơ dịch chuyển song song tuyệt đối. Góc lớn nhất là `0°`, nên không
+      một nhóm hướng thứ hai nào tồn tại.
+    */
+    const vp = dungMotCua(tepHuong([[1, 0]]), 'AC-41.4')
+    expect(vp.doDuoc).toBe(0)
+    expect(vp.nguong).toBe(TI_LE_CAP_MOC_TOI_THIEU)
+    expect(vp.ghiChu).toContain('0/1 cặp mốc')
+  })
+
+  it('AC-41.4: ĐÚNG 90,000° thì KHÔNG tính — spec viết *trên* 90°', () => {
+    /*
+      ❗ **Ca này là chỗ duy nhất ràng dấu `>` thay vì `>=`.** Vectơ `(0, 1)`
+      cho `atan2` đúng `π/2` **bất kể** `dy` có làm tròn thế nào, vì `dx` bằng
+      `0` **chính xác**; 21 vectơ kia cho đúng `0` vì `dy` bằng `0` chính xác.
+      Nên hiệu là `π/2` **đúng từng bit**, và `90 > 90` là `false`.
+    */
+    const kq = doMucDich(motKhac([0, 1]))
+    const cua = kq.viPham.filter((v) => v.ve === 'AC-41.4')
+    expect(cua).toHaveLength(1)
+    expect(kq.soDo['AC-41.4:gocMaxTrungBinh']).toBe(GOC_HAI_NHOM_TOI_THIEU)
+    expect(cua[0]!.doDuoc).toBe(0)
+    // Và nó nằm trong dải mờ, nên phép đo **khai** rằng nó là một ca sát ngưỡng.
+    expect(kq.soDo['AC-41.4:capMoHoGoc']).toBe(1)
+  })
+
+  it('AC-41.4: và 91° thì ĐẠT — ngưỡng đúng chỗ, không lệch một bậc', () => {
+    const r = (91 * Math.PI) / 180
+    const kq = doMucDich(motKhac([Math.cos(r), Math.sin(r)]))
+    expect(kq.viPham.filter((v) => v.ve === 'AC-41.4')).toHaveLength(0)
+    expect(kq.soDo['AC-41.4:gocMaxTrungBinh']).toBeCloseTo(91, 9)
+  })
+
+  it('AC-41.4: một vectơ 0,141 m bị LỌC, nên 174° cũng không cứu được', () => {
+    /*
+      Ca ngược cho con số **thứ ba** của vế: `0,2 m`. Vectơ `(−0,1; 0,1)` lệch
+      **174°** so với 21 vectơ kia — quá đủ hai nhóm — nhưng nó dài `0,1414` m
+      nên **không vào mẫu**. Nếu phép lọc bị gỡ thì `it` này **xanh sai**, và
+      đó là lý do nó tồn tại.
+    */
+    expect(Math.hypot(-0.1, 0.1)).toBeLessThan(QUANG_VECTO_TOI_THIEU)
+    const kq = doMucDich(motKhac([-0.1, 0.1]))
+    const cua = kq.viPham.filter((v) => v.ve === 'AC-41.4')
+    expect(cua).toHaveLength(1)
+    expect(cua[0]!.doDuoc).toBe(0)
+    // 21 vectơ qua lọc, không 22 — con số nói thẳng rằng đúng một cái bị gạt.
+    expect(kq.soDo['AC-41.4:soVectoDaiTrungBinh']).toBe(21)
+  })
+
+  it('AC-41.7: dời cả khối nhà lên 55 m — hai khối vắt qua nhau', () => {
+    /*
+      ❗ **Phép bơm này đổi ĐÚNG MỘT đại lượng:** cả 11 ô nhà dời **cùng** +55 m
+      ở **mọi** mốc, nên dải dọc, dải ngang, tâm ngang và mọi vectơ dịch chuyển
+      **y nguyên** — chỉ **thứ tự dọc giữa hai khối** đổi. Nhà thành 65…100 m,
+      khách vẫn 60…95 m, nên cả **hai** chiều đều việt vị: người tiến xa nhất
+      của nhà ở `100` vượt hàng thủ khách ở `95`, và người tiến xa nhất của
+      khách ở `60` vượt hàng thủ nhà ở `65`. ⇒ `4/4` mốc.
+    */
+    const t = tepSach()
+    const goc0 = 1 + t.moc.khoa_bong.length
+    const iX = t.moc.khoa_nguoi.indexOf('x')
+    const hang = t.moc.hang.map((r) => {
+      const ra = r.slice()
+      for (let i = 0; i < 11; i += 1) {
+        const c = goc0 + i * t.moc.khoa_nguoi.length + iX
+        ra[c] = ra[c]! + 55
+      }
+      return ra
+    })
+    const vp = dungMotCua({ ...t, moc: { ...t.moc, hang } }, 'AC-41.7')
+    expect(vp.doDuoc).toBe(1)
+    expect(vp.nguong).toBe(TI_LE_VUOT_TOI_DA)
+  })
+
+  it('AC-41.7: và dời 50 m — đứng NGANG hàng — thì KHÔNG vượt', () => {
+    /*
+      Ca ngược của chữ *"vượt qua"*: ở `+50` m hai khối **trùng khít** theo trục
+      dọc (cả hai 60…95 m), nên hiệu bằng **0** và `0 > 0` là `false`. Phép đo
+      khai cả bốn mốc là **sát ngưỡng** qua `mocMoHoVuot`, nên nó không im lặng
+      coi một ca biên là một ca an toàn.
+    */
+    const t = tepSach()
+    const goc0 = 1 + t.moc.khoa_bong.length
+    const iX = t.moc.khoa_nguoi.indexOf('x')
+    const hang = t.moc.hang.map((r) => {
+      const ra = r.slice()
+      for (let i = 0; i < 11; i += 1) {
+        const c = goc0 + i * t.moc.khoa_nguoi.length + iX
+        ra[c] = ra[c]! + 50
+      }
+      return ra
+    })
+    const kq = doMucDich({ ...t, moc: { ...t.moc, hang } })
+    expect(kq.viPham.filter((v) => v.ve === 'AC-41.7')).toHaveLength(0)
+    expect(kq.soDo['AC-41.7:mocVuot']).toBe(0)
+    expect(kq.soDo['AC-41.7:mocMoHoVuot']).toBe(4)
+  })
+
+  it('lề góc ±8,09° là DẪN XUẤT từ 0,2 m, không phải một con số chọn', () => {
+    /*
+      `LE_GOC_CAP` là lề hướng của vectơ **ngắn nhất còn vào mẫu**, nhân hai vì
+      một góc có hai vectơ. Dựng lại nó ở đây từ chính hai hằng của AC, để ngày
+      ai đổi `QUANG_VECTO_TOI_THIEU` thì lề **tự** đổi theo chứ không lệch âm
+      thầm khỏi con số nó đang khai.
+    */
+    const laiTay =
+      (2 * 180 * Math.atan((2 * 0.005 * Math.SQRT2) / QUANG_VECTO_TOI_THIEU)) /
+      Math.PI
+    expect(LE_GOC_CAP).toBeCloseTo(laiTay, 12)
+    expect(LE_GOC_CAP).toBeCloseTo(8.0894, 3)
   })
 })
 

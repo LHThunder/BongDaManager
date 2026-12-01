@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Spec** | `./spec.md` (Status `Planned`, **36 AC**: 17 ở US-40, 19 ở US-41) |
-| **Plan** | `./plan.md` (Status `Draft`, D147–D185, R68–R82) |
+| **Plan** | `./plan.md` (Status `Draft`, D147–D186, R68–R82) |
 | **Tiến độ** | 20/47 |
 | **Nền đo** | commit `9c89a7d` · **87 file test / 1.859 phép kiểm xanh** · bộ kiểm chạy **178 giây** · một trận liên tục **110,84 ms** (ca xấu 129,44) · ca xấu tệp xuất **5.332.957 byte / 6.440 hàng mỏng** |
 
@@ -439,8 +439,14 @@
   - 🐞 **AC-41.6 đo được sau lát 1: báo số thật, không báo ước lượng.** Ước lượng của bản thiết kế là ≈46%; đo thật sau T829 là **68,4728%** (nền 72,3130%) — tức lát 1 chỉ bớt **3,84 điểm**, không 26 điểm. Người dùng đã chốt 2026-11-30 là **làm tiếp và đo thật ở đây**, nên task này là nơi con số ấy được nói ra, không phải nơi nó được đuổi.
   - ⚠️ **Và một con số của chính `doMucDich.test.ts` phải ghim lại kèm lý do:** `expect(moHo / luot).toBeLessThan(0.01)` nay thấy **1,3042%** (nền 0,8731%) ⇒ đỏ. Lý do có nghĩa chứ không phải hồi quy: khối mỏng **không có cột tốc độ** nên tốc độ suy từ hai mốc với `LE_TOC = 0,04` m/s, và nay **có chuyển động thật ở dải thấp** nên nhiều lượt rơi vào dải mờ hơn. Khoảng cách từ 68,47% tới 10% vẫn xa dải mờ **52 lần**, nên kết luận của AC-41.6 **không** bị phép làm tròn quyết định.
   - 🐞 **Vì sao phụ thuộc T823 chứ không chỉ T829:** `doMucDich.ts` do **T822** tạo và **T823** điền nền, mà bản trước không có **đường phụ thuộc nào** từ T830 về hai task ấy — nên đồ thị cho phép T830 chạy **trước khi file tồn tại**. T830 là task đo **đầu tiên** sau lát 0, nên một cạnh ở đây đưa cả bảy task đo về sau (`T835`, `T839`, `T843`, `T849`, `T851`, `T854`) vào đúng thứ tự. Lỗi này do phép kiểm `[P]` mới tìm ra, không phải `/analyze`.
-  - AC: AC-41.1, AC-41.3, AC-41.4, AC-41.6, AC-41.7, AC-41.14, AC-41.15
-  - Phụ thuộc: T823, T829
+  - 🐞 **DỰNG ĐƯỢC BA VẾ, KHÔNG BẢY — và chỗ chặn là một lỗ ở đồ thị phụ thuộc** (2026-12-01, **D186**). `AC-41.1`, `AC-41.3`, `AC-41.14` và `AC-41.15` đều là mệnh đề về **mục đích một người đang mang**, mà `tepXuat.ts:108` khai `KHOA_NGUOI = ['x','y','huong_nguoi']` — **không có cột mục đích**. Cột ấy là `khoa_muc_dich` của **D151**, và task làm nó là **T848** → **T847** → **T845**, cả ba ở **Phase 71 (lát 4)**. Task này khai phụ thuộc `T823, T829` và **không** khai T848, nên đồ thị cho phép nó chạy **trước khi dữ liệu nó đọc tồn tại**. ❗ Đây là lỗ **thứ hai cùng loại ở đúng task này** — lần trước là thiếu cạnh về T822/T823.
+  - ✅ **Đã dựng và xanh:** `AC-41.4` và `AC-41.7` (hai vế đọc được từ `x`/`y`/`nguoi_giu`), cộng báo số thật của `AC-41.6`. `doMucDich.test.ts` **28/28 xanh**; `CAC_VE_MUC_DICH` 5 → **7**; mỗi vế mới có `it` **⚠️ CHỐNG RỖNG** với mẫu ghim bằng con số và **ba/hai ca ngược** ràng đúng ba con số của AC (90°, 0,2 m, và chữ *"vượt qua"*).
+  - 📊 **AC-41.7 ĐẠT — AC đầu tiên của spec 009:** nền `99,6% →` **16,37%** (9.834 / 60.057 mốc, 10 mã), ngưỡng `< 20%`, lề **3,6 điểm**; vượt trung vị `10,3 →` **4,25 m**. `kepSauHangThu` (T826) là thứ trả nó. ⚠️ Lề mỏng, và `hinhKhoi` của lát 2 dời đúng cái đường việt vị ấy.
+  - 📊 **AC-41.4 chưa đạt:** nền `0% →` **63,50%** (38.309 / 60.330 cặp mốc), ngưỡng `≥ 70%`, thiếu **6,5 điểm**. Cách đọc xấp xỉ bằng cung 45° cho **71,67%** — hai cách đọc **vắt qua** ngưỡng, nên con số bị gác là cái **chặt**. 🧮 Và nó cùng một vế với AC-41.6: trung bình chỉ **9,11 / 22** vectơ dài hơn 0,2 m.
+  - 📊 **AC-41.6 báo số thật, không ước lượng:** **59,82%** trên 10 mã (ngưỡng ≤ 10%). Ước lượng của bản thiết kế là ≈46% và con số sau T829 một mình là 68,47%; **59,82%** là con số sau cả bốn task của lát 1.
+  - ⚠️ **Task này KHÔNG được tick** cho tới khi bốn vế kia có phép kiểm. Việc kéo `T847 + T848` lên lát 1 là **người dùng quyết**, không phải tôi — xem bốn phương án ở **D186**.
+  - AC: AC-41.4, AC-41.6, AC-41.7 *(xong)* · AC-41.1, AC-41.3, AC-41.14, AC-41.15 *(chặn: đợi `khoa_muc_dich` của T848)*
+  - Phụ thuộc: T823, T829 · **và T848 cho bốn vế mục đích** (D186)
 
 - [ ] **T831** — Chạy cả năm điều kiện RA, **báo số**, rồi **cho người dùng xem một trận**.
   - File: — (chạy và báo; không sửa file sản phẩm)
