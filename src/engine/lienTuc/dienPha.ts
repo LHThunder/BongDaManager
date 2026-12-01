@@ -1,8 +1,15 @@
 import type { KetCucChuoi } from '../chuoiBong'
 import type { KetCucPhaV6 } from '../tran'
-import { ghiMoc, KHONG_AI_GIU, type LoMoc, type ThucTheTaiMoc } from './loMoc'
+import {
+  ghiMoc,
+  KHONG_AI_GIU,
+  type LoMoc,
+  SO_O_MUC_DICH,
+  type ThucTheTaiMoc,
+} from './loMoc'
 import { laMocDuocPhat } from './mocChuoi'
 import { SO_THUC_THE } from './moc'
+import { maMucDich } from './mucDich'
 
 /*
   Lấp 20 giây của một pha bóng (T706 của spec 007, quyết định D126).
@@ -163,6 +170,16 @@ export interface MocDaDien {
    * là gộp lại đúng hai việc mà chú thích trên vừa tách ra.
    */
   readonly nguoiGiuTaiMoc: number
+  /**
+   * Mã mục đích của **22 ô người** ở mốc này (T847, AC-41.2).
+   *
+   * ⚠️ **Cùng lý lẽ như `nguoiGiuTaiMoc` ngay trên, từng chữ: file này không
+   * biết — và không được biết.** Mục đích sống ở `nguoi[o].mucDich` của
+   * `tranLienTuc.ts`, nơi `phanMucDich` chia vai ở **biên pha** (D161).
+   * `dienPha.ts` sở hữu **bố cục thời gian** của một pha; tự suy mục đích ở đây
+   * là gộp lại đúng hai việc mà chú thích đầu `MocDaDien` vừa tách ra.
+   */
+  readonly cacMucDich: readonly number[]
 }
 
 export type ThucTheCuaMoc = (
@@ -188,6 +205,20 @@ export function dienChuoiRaMoc(
 
   const boCuc = boCucPha(pha.kq.ketCuc, pha.kq.cacHanhDong.length)
   const cacThucThe = coMatCuaO.map((c) => thucTheRong(c))
+  /*
+    22 mục đích của **nhánh không có `thucTheCuaMoc`** — nhánh T706, nơi lô mang
+    thực thể rỗng.
+
+    ❗ **Mã `maMucDich['giu-vi-tri']` chứ không hằng `0` trần, và `mucDich.ts`
+    là nơi lý lẽ ấy sống:** chú thích của `maMucDich` khai thẳng rằng mã 0 phải
+    là *"mục đích có nghĩa khi chưa ai quyết định gì"* **đúng vì** hai đường
+    cùng ghi 0 mà không ai quyết định gì — ô `Int8Array` chưa ghi, và **dòng
+    này**. Viết `0` ở đây là cắt dòng này ra khỏi lý lẽ đó, nên ngày ai đổi mã
+    của `giu-vi-tri` thì `tsc` không đỏ và chú thích kia thành một lời hứa rỗng.
+  */
+  const mucDichRong = new Array<number>(SO_O_MUC_DICH).fill(
+    maMucDich['giu-vi-tri'],
+  )
 
   for (let b = 0; b < BUOC_MOI_CHUOI; b += 1) {
     const chiSoMoc = chiSoMocDau + b
@@ -218,7 +249,13 @@ export function dienChuoiRaMoc(
       ? thucTheCuaMoc(chiSoMoc, phaCon, soHuuChuoi)
       : null
     const nguoiGiu = daDien ? daDien.nguoiGiuTaiMoc : soHuuChuoi
-    ghiMoc(lo, chiSoMoc, nguoiGiu, daDien ? daDien.cacThucThe : cacThucThe)
+    ghiMoc(
+      lo,
+      chiSoMoc,
+      nguoiGiu,
+      daDien ? daDien.cacThucThe : cacThucThe,
+      daDien ? daDien.cacMucDich : mucDichRong,
+    )
   }
 
   return boCuc

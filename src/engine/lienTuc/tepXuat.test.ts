@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { cauHinhMau, MA_TRAN_CO_DINH, MAU_RONG } from '../__fixtures__/doiMau'
 import { dongSuKien } from '../tran'
 import {
+  BANG_MA_MUC_DICH,
   CAC_TRANG_THAI,
   chuoiTep,
   dungTepXuat,
@@ -14,6 +15,8 @@ import {
   trangThaiCuaNguoi,
   type TepXuat,
 } from './tepXuat'
+import { CAC_MUC_DICH, maMucDich } from './mucDich'
+import { CHI_SO_TRONG_TAI } from './moc'
 import {
   buocPhutLienTuc,
   chayHetTranLienTuc,
@@ -43,6 +46,32 @@ import { LE_TRON_MET } from './doCoHoc'
 
   **Ca xấu dư 51,5% so với ngưỡng 11.000.000 byte của AC-45.11.**
 
+  ---
+
+  ❗❗ **AC-41.21 ĐÒI SỐ *"TRƯỚC VÀ SAU KHI THÊM MỤC ĐÍCH CÙNG HÀNH ĐỘNG"*, VÀ
+  NỬA ĐẦU ĐƯỢC CHỐT Ở ĐÂY (T848, 2026-12-01).** Đo trên **đúng mẫu của bảng
+  trên** — 20 mã đầu của `MAU_RONG`, cùng phép đo, cùng ca xấu `Z0019XQ4B`:
+
+  | | byte | % của trần 11.000.000 | hàng mỏng | dài một hàng |
+  |---|---|---|---|---|
+  | **trước** 22 cột mục đích | **5.358.685** | **48,72%** | 6.440 | **80** số |
+  | **sau** 22 cột mục đích | **5.642.305** | **51,30%** | 6.440 | **102** số |
+  | chênh | **+283.620** | +2,58 điểm | — | +22 |
+
+  📌 **`D151` dự báo `+283.387` byte; đo được `+283.620` — lệch 233 byte, tức
+  0,08%.** Dự báo ấy tính `22 cột × 2,00 byte/cột × 6.440 hàng`; phần lệch là
+  khoá tiêu đề `khoa_muc_dich` (22 mã ngắn) cộng bảng `ma_muc_dich`, hai thứ
+  **một lần cho cả tệp** mà dự báo làm tròn xuống 27 byte.
+
+  ⚠️ **Con số "trước" phải được chốt TRƯỚC T848, và đó là lý do nó ở đây.** Kéo
+  T848 lên lát 1 (người dùng chốt 2026-12-01) làm mọi phép đo sau đó là phép đo
+  *"sau"*; nếu không đo trước thì `T850` ở lát 4 chỉ còn một nửa của AC-41.21.
+
+  ⏳ **Nửa thứ hai — `hành động` — vẫn thuộc `T849`/`T850` ở lát 4.** Khối
+  **dày** mới là chỗ co giãn (xem ghi chú ngay dưới), nên `hanh_dong` và
+  `muc_dich` dạng chuỗi của khung dày sẽ đổi con số theo **số tình huống**, không
+  theo số hàng mỏng. AC-41.21 vì thế **chưa đóng được** ở lát 1.
+
   📌 **Ca xấu nhích 5.332.429 → 5.332.957 byte (+528) ngày 2026-11-27 vì `T816`:**
   `nguoi_giu` nay là `-1` suốt quãng bóng bay, và `-1` dài hơn một chữ số. Ba
   hàng còn lại của bảng đo **trước** T816 nên chúng nhỏ hơn thực tế cùng một
@@ -54,6 +83,12 @@ import { LE_TRON_MET } from './doCoHoc'
   dưới nhãn MB**. AC-45.11 chốt **thập phân**. Ở ngưỡng 11 MB hai cơ số lệch
   **534.336 byte = 4,9%**, đủ để một tệp 11,3 MB xanh ở phép kiểm MiB mà **vi
   phạm** AC. Nên bảng trên báo cả hai, và `T745` canh **byte**, không canh MB.
+
+  🐞 **Và bảng trên nay LẠC HẬU một bậc nhỏ, nói ra chứ không sửa lặng lẽ:** nó
+  đo ngày 2026-11-27, trước lát 1. Đo lại cùng mẫu ngày 2026-12-01 cho ca xấu
+  **5.358.685** byte (`+25.728`, **+0,48%**) — lát 1 làm người chạy nhiều hơn
+  nên toạ độ có nhiều chữ số khác 0 hơn. Ba hàng kia không đo lại vì chênh lệch
+  là **nửa phần trăm** và không đổi kết luận nào.
 
   📌 **Con số này hoà giải hai con số mà D125 ghi là CHƯA hoà giải:** ~11,3 MB
   của hội đồng thiết kế và 7,2 / 8,0 / 9,0 MB của plan mục 10. Thực tế **thấp
@@ -89,22 +124,115 @@ describe('năm khoá gốc, và chỉ năm (T740, AC-45.5)', () => {
   })
 
   it('khối đầu nói rõ đơn vị, để người đọc tệp không phải đoán', () => {
+    /*
+      ⚠️ **Dòng dưới KHÔNG gác `PHIEN_BAN_TEP`** — nó so tệp với chính hằng số,
+      nên bump bao nhiêu nó cũng xanh. Con số bị gác ở `it` ngay dưới.
+    */
     expect(TEP.dinh_dang.phien_ban).toBe(PHIEN_BAN_TEP)
     expect(TEP.dinh_dang.don_vi_do_dai).toBe('met')
     expect(TEP.dinh_dang.don_vi_thoi_gian).toBe('giay')
   })
+
+  it('`PHIEN_BAN_TEP` là **2** từ T848 — và con số ấy được GHIM, không tự đi theo', () => {
+    /*
+      ❗❗ **Bump là ĐÚNG HỢP ĐỒNG, không phải một lựa chọn** (D162). `tepXuat.ts`
+      khai bằng chữ: *"Tăng khi **hình dạng** đổi, không khi nội dung đổi"*, và
+      `T848` đổi hình dạng hai lần — một khoá tiêu đề mới (`khoa_muc_dich`) và
+      độ dài mỗi hàng `80 → 102`.
+
+      ⚠️ **Không lẫn với `PHIEN_BAN_ENGINE_LIEN_TUC`** (`tranLienTuc.ts:113`),
+      thứ **KHÔNG** bump (D148): bản ghi trận có nút đấu lại và `matchRepo` so
+      bằng `!==`, nên bump nó là **tước** mọi bản ghi đã lưu. Tệp xuất là
+      **đường một chiều** — hôm nay chưa một ai đọc nó ngoài engine, đã kiểm
+      bằng `grep` — nên bump nó không tước gì.
+    */
+    expect(PHIEN_BAN_TEP).toBe(2)
+  })
+
+  it('`ma_muc_dich` là bảng NGƯỢC của `maMucDich`, suy ra chứ không viết tay', () => {
+    /*
+      Người đọc tệp thấy số `2` ở một cột mục đích và phải tra ra `kem-nguoi`.
+      Bảng này là đường duy nhất làm được việc ấy, nên nó phải **khớp hai chiều**
+      với `maMucDich` — thiếu một mục là một cột tệp không tra được.
+    */
+    expect(Object.keys(TEP.dinh_dang.ma_muc_dich)).toHaveLength(
+      CAC_MUC_DICH.length,
+    )
+    for (const ten of CAC_MUC_DICH) {
+      expect(TEP.dinh_dang.ma_muc_dich[String(maMucDich[ten])]).toBe(ten)
+    }
+    expect(TEP.dinh_dang.ma_muc_dich).toEqual(BANG_MA_MUC_DICH)
+    // Và `giu-vi-tri` phải là mã **0** — ràng buộc hai đường của D175.
+    expect(TEP.dinh_dang.ma_muc_dich['0']).toBe('giu-vi-tri')
+  })
 })
 
 describe('khối MỎNG: tuple cộng hàng tiêu đề (T740)', () => {
-  it('mỗi hàng dài đúng bằng tiêu đề nói', () => {
-    const dai = 1 + KHOA_BONG.length + TEP.khoi_dau.o.length * KHOA_NGUOI.length
+  it('mỗi hàng dài đúng bằng tiêu đề nói — 102 số từ T848', () => {
+    const dai =
+      1 +
+      KHOA_BONG.length +
+      TEP.khoi_dau.o.length * KHOA_NGUOI.length +
+      TEP.moc.khoa_muc_dich.length
     expect(TEP.moc.khoa_bong).toEqual([...KHOA_BONG])
     expect(TEP.moc.khoa_nguoi).toEqual([...KHOA_NGUOI])
     for (const hang of TEP.moc.hang) {
       expect(hang).toHaveLength(dai)
     }
+    /*
+      ❗ **`80 → 102` (T848), và con số được khẳng định THẲNG cạnh phép tính.**
+      Dòng trên dẫn xuất độ dài từ chính ba khoá tiêu đề, nên nó xanh với mọi
+      hình dạng tự nhất quán — kể cả một hình dạng sai. Dòng dưới ghim con số
+      mà **D151** tính trước, nên hai dòng gác hai thứ khác nhau: một cái gác
+      *"tệp nhất quán với chính nó"*, một cái gác *"tệp đúng hình dạng đã chốt"*.
+    */
+    expect(dai).toBe(102)
+    expect(1 + 4 + 25 * 3 + 22).toBe(102)
     // ⚠️ CHỐNG RỖNG: khối mỏng phải phủ cả trận, không phải một phút.
     expect(TEP.moc.hang.length, 'số hàng').toBeGreaterThan(5_000)
+  })
+
+  it('22 cột mục đích — BA ô trọng tài KHÔNG có mã mục đích (T848)', () => {
+    /*
+      ❗❗ **Đây là phép kiểm mà `D151` dựng cả phương án quanh nó.** Phương án
+      *"một khoá thứ tư của `KHOA_NGUOI`"* bị bác vì nó cấp mã mục đích cho
+      **25** ô — tức **19.320 ô trọng tài** mang một giá trị không tra được về
+      danh mục nào, trong chính tệp mà AC-45.6 dùng làm nguồn đo. Hai con số
+      dưới đây là chỗ lời bác ấy trở thành một mệnh đề kiểm được.
+    */
+    expect(TEP.khoi_dau.o).toHaveLength(25)
+    expect(TEP.moc.khoa_muc_dich).toHaveLength(22)
+    expect(TEP.moc.khoa_muc_dich).toHaveLength(CHI_SO_TRONG_TAI)
+    // Và ba mã trọng tài KHÔNG có mặt trong bảng khoá mục đích.
+    for (const ma of MA_TRONG_TAI) {
+      expect(TEP.moc.khoa_muc_dich).not.toContain(ma)
+    }
+    /*
+      📌 **Sự trùng lặp với `khoi_dau.o` là CHỦ Ý, và đây là chỗ nó trả tiền:**
+      một lệch một bậc ở chỗ nối 22 cột làm dòng này đỏ. Không có nó, 22 cột là
+      22 số không ai đối chiếu được với gì.
+    */
+    expect(TEP.moc.khoa_muc_dich).toEqual(TEP.khoi_dau.o.slice(0, 22))
+  })
+
+  it('⚠️ CHỐNG RỖNG — 22 cột mục đích KHÔNG phải 22 số 0', () => {
+    /*
+      Cột tồn tại mà toàn số 0 là cột **xanh vì rỗng**: `Int8Array` chưa ghi đọc
+      ra 0, và nhánh không có `thucTheCuaMoc` cũng ghi 0, nên *"có cột"* và
+      *"cột có nội dung"* là hai mệnh đề khác nhau. Phép kiểm này là mệnh đề thứ
+      hai, và nó là nửa quan trọng hơn.
+    */
+    const gocMd = 1 + KHOA_BONG.length + TEP.khoi_dau.o.length * KHOA_NGUOI.length
+    const thay = new Set<number>()
+    for (const hang of TEP.moc.hang) {
+      for (let k = 0; k < 22; k += 1) thay.add(hang[gocMd + k]!)
+    }
+    // Cả SÁU mã phải xuất hiện: bốn mục đích sân cộng hai của thủ môn.
+    expect([...thay].sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4, 5])
+    // Và mọi mã đều tra được về danh mục — không một số lạ nào lọt vào tệp.
+    for (const m of thay) {
+      expect(TEP.dinh_dang.ma_muc_dich[String(m)], `mã ${m}`).toBeDefined()
+    }
   })
 
   it('mọi số trong khối mỏng đều hữu hạn — không NaN lọt vào tệp', () => {

@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Spec** | `./spec.md` (Status `Planned`, **36 AC**: 17 ở US-40, 19 ở US-41) |
-| **Plan** | `./plan.md` (Status `Draft`, D147–D186, R68–R82) |
-| **Tiến độ** | 20/47 |
+| **Plan** | `./plan.md` (Status `Draft`, D147–D187, R68–R83) |
+| **Tiến độ** | 24/48 |
 | **Nền đo** | commit `9c89a7d` · **87 file test / 1.859 phép kiểm xanh** · bộ kiểm chạy **178 giây** · một trận liên tục **110,84 ms** (ca xấu 129,44) · ca xấu tệp xuất **5.332.957 byte / 6.440 hàng mỏng** |
 
 > Quy ước: `[P]` = có thể làm song song (khác file, không phụ thuộc nhau).
@@ -19,7 +19,15 @@
 > và 010 đã được dành **số spec** nhưng chưa dành số task; chúng lấy số còn trống lúc được
 > viết. Đừng đọc thứ tự số task như thứ tự số spec.
 
-> **47 task, 7 phase, ánh xạ 1-1 với bảy lát cắt của `plan.md` mục 9.**
+> **48 task, 7 phase, ánh xạ 1-1 với bảy lát cắt của `plan.md` mục 9.**
+>
+> ❗❗ **`T847` và `T848` ĐÃ ĐƯỢC KÉO TỪ PHASE 71 (lát 4) SANG PHASE 68 (lát 1) ngày 2026-12-01 —
+> người dùng chốt.** Lý do: bốn AC của `T830` (**AC-41.1, AC-41.3, AC-41.14, AC-41.15**) là mệnh
+> đề về **mục đích một người đang mang**, mà cột mục đích của tệp xuất là việc của `T848`. Cạnh
+> `T847 → T845` hoá ra là **thứ tự thừa**, không một phụ thuộc thật (**D187**), nên hai task đi
+> lên được mà không kéo theo `T845`. `T849` thì **không** đi cùng: AC của nó gồm **AC-41.8**
+> (hành động), và `hanh_dong` của khung dày cần từ vựng của `T844`/`T845` — một phụ thuộc **thật**.
+> Bốn vế mục đích tách ra thành **`T866`**, task thứ 48.
 >
 > ⚠️ **`T857`, `T858` và `T859` KHÔNG nằm ở phase cuối, và đó là cố ý.** `T857` và `T859` ở
 > **Phase 67** (lát 0) và `T858` ở **Phase 68** (ngay sau T829) — cả ba là task `/analyze` phải thêm —
@@ -27,10 +35,15 @@
 > chúng gác. Đánh số tiếp nối rẻ hơn đánh số lại 38 task, và spec 007 cùng spec 011 (`T812`) đã
 > có đúng tiền lệ này. **Đi theo tiêu đề phase, đừng đi theo số.**
 >
-> **Chuỗi phụ thuộc dài nhất: 32 task** —
-> `T821 → T825 → T826 → T827 → T860 → T861 → T862 → T829 → T830 → T831 → T832 → T833 → T835 → T836 →
-> T837 → T838 → T839 → T841 → T842 → T843 → T844 → T845 → T847 → T848 → T849 → T850 → T851 →
-> T852 → T853 → T854 → T855 → T856`. Nó dài vì **mỗi lát cắt phải xem được trước khi lát sau bắt đầu**
+> **Chuỗi phụ thuộc dài nhất: 31 task** —
+> `T821 → T825 → T826 → T827 → T860 → T861 → T862 → T829 → T847 → T848 → T866 → T831 → T832 → T833 →
+> T835 → T836 → T837 → T838 → T839 → T841 → T842 → T843 → T844 → T845 → T849 → T850 → T851 →
+> T852 → T854 → T855 → T856`.
+>
+> 📌 **32 → 31, và nó NGẮN đi dù thêm một task** (2026-12-01): kéo `T847`/`T848` lên lát 1 gỡ
+> cạnh `T845 → T847` khỏi chuỗi, và cạnh ấy nối **hai lát** với nhau. `T866` thay `T830` ở chuỗi
+> vì nó là task phụ thuộc `T848`, còn `T830` nay nhánh ngang. Một cạnh thừa giữa hai lát đắt hơn
+> một task. Nó dài vì **mỗi lát cắt phải xem được trước khi lát sau bắt đầu**
 > (P6), và vì năm điều kiện RA chạy ở cuối mỗi lát. Đó là một lựa chọn, không phải một tai nạn:
 > rút ngắn chuỗi là bỏ các chốt kiểm giữa đường.
 >
@@ -431,7 +444,34 @@
   - AC: — (hạ tầng: trả AC-49.6 của spec 011 về đúng **theo cấu trúc** khi lát 1 đã được cắm)
   - Phụ thuộc: T864
 
-- [ ] **T830** — Vế đo cho năm AC nặng nhất của lát này.
+- [x] **T847** — `oMucDich: Int8Array` vào `LoMoc`, **không nới `STRIDE`**; mục đích đi qua `MocDaDien`.
+  - File: `src/engine/lienTuc/loMoc.ts`, `src/engine/lienTuc/loMoc.test.ts`, `src/engine/lienTuc/dienPha.ts`, `src/engine/lienTuc/dienPha.test.ts`, `src/engine/lienTuc/tranLienTuc.ts`
+  - Cách làm: 22 ô mỗi mốc. `ghiMoc` nhận thêm mảng mục đích; `docMoc` trả nó ra. `MocDaDien` (`dienPha.ts:153`) nhận thêm `cacMucDich: readonly number[]` dài 22, và `dienPha.ts:221` **chỉ chuyển tiếp** nó vào `ghiMoc`; nhánh không có `thucTheCuaMoc` ghi 22 số **0** (`maMucDich['giu-vi-tri']`).
+  - Xong khi: `soByteCuaLo` tăng đúng **2.640 byte** một lô (`120 × 22 × 1`), tức **+2,6%**; `STRIDE` vẫn là **8**; ném khi mảng mục đích khác 22 phần tử; `npx tsc --noEmit` xanh; `grep -c 'cacMucDich' src/engine/lienTuc/dienPha.ts` ≥ **1**.
+  - 🐞 **Bản trước bỏ sót `dienPha.ts` — NƠI GỌI `ghiMoc` SẢN PHẨM DUY NHẤT** (`dienPha.ts:221`). `grep` cho 11 nơi gọi khác và **cả 11 đều trong `loMoc.test.ts`**. `MocDaDien` và `ThucTheCuaMoc` cũng sống ở file ấy, nên đổi chữ ký `ghiMoc` mà không liệt nó là làm `tsc` đỏ giữa task (**D175**).
+  - 📌 **Vì sao đi qua `MocDaDien` chứ không qua một tham số thứ năm mà `dienPha.ts` tự suy:** chú thích của `nguoiGiuTaiMoc` đã nói trước luật ấy — *"File này không biết — và không được biết — điều đó… nên nó **hỏi** nơi gọi thay vì tự suy"*. Mục đích là **cùng một loại** thông tin: nó sống ở `tranLienTuc.ts`, không ở bố cục thời gian của một pha.
+  - 📌 Nới `STRIDE` 8 → 9 tốn `120 × 26 × 4 =` **12.480 byte** (**+12,5%**) **và** bắt ba trọng tài cộng quả bóng mang một trường vô nghĩa (**D150**).
+  - ✅ **Xong 2026-12-01, ở LÁT 1.** `soByteCuaLo` **100.800 → 103.440** byte (đúng **+2.640**, **+2,62%**); `STRIDE` vẫn **8**; ném khi mảng mục đích khác 22; `npx tsc --noEmit` sạch; bảng vân tay **772 dòng khớp từng ký tự** và 11 tỉ lệ nợ cơ học **không đổi** — tức mảng thứ ba không dời một kết cục nào.
+  - 🐞 **Cạnh `T847 → T845` là THỨ TỰ THỪA, không một phụ thuộc thật** (**D187**). `T845` tạo `hanhDong.ts` và xuất `nhanhCuaHanhDong` + `doMaoHiem`; `T847` không chạm file ấy, không nêu một ký hiệu nào của nó, và mảng duy nhất nó đưa vào lô là **mục đích**, không hành động. Hai thứ nó thật sự cần đều đã xong từ lát 0–1: danh mục mã (`maMucDich`, T824) và mục đích từng người trong trạng thái trận (T828/T829). Nên nó kéo lên lát 1 được mà **không** kéo T845.
+  - 📌 **Và `dienPha.test.ts` không vỡ một chỗ nào** — nó chưa từng gọi `dienChuoiRaMoc`. Nên nhánh *"không có `thucTheCuaMoc`"* (nhánh T706) **chưa có một phép kiểm nào ở bất cứ đâu** trước task này; nay có ba, gồm một ca ngược đòi ném khi mảng sai độ dài.
+  - AC: AC-41.2 *(một phần — lô)*
+  - Phụ thuộc: T829 *(**không** T845 — xem 🐞 trên)*
+
+- [x] **T848** — `khoa_muc_dich` vào khối mỏng, `ma_muc_dich` vào `dinh_dang`, `PHIEN_BAN_TEP` **1 → 2**; sửa hai chú thích lạc hậu.
+  - File: `src/engine/lienTuc/tepXuat.ts`, `src/engine/lienTuc/tepXuat.test.ts`, `src/engine/lienTuc/doCoHoc.test.ts`
+  - Cách làm: một khoá tiêu đề **thứ ba** với **đúng 22 cột** nối **sau** khối 25 ô — **không** thêm khoá thứ tư vào `KHOA_NGUOI`. Hai chú thích ở `tepXuat.ts:157-160` và `:286-295` nói *"`muc_dich` là **US-40** của spec 009"* và *"tám loại trở lên"* — cả hai **sai**: spec chốt **US-41** và **bốn** mục đích.
+  - Xong khi: `hang.length === 1 + 4 + 25×3 + 22 === 102` thành một phép kiểm; một phép kiểm khẳng định **ba ô trọng tài KHÔNG có mã mục đích**; `PHIEN_BAN_TEP` = **2**; `grep -c 'US-40 của spec 009' src/engine/lienTuc/tepXuat.ts` = **0**; **`npx tsc --noEmit` xanh**.
+  - 🐞 **`khoa_muc_dich` là trường BẮT BUỘC, nên `doCoHoc.test.ts` KHÔNG BIÊN DỊCH ĐƯỢC nếu không sửa** (**D175**). `doCoHoc.test.ts:441` dựng `tepSach()` bằng một **object literal `TepXuat` đầy đủ**, nên một trường bắt buộc mới ở `KhoiMocMong` làm `tsc` đỏ. Sửa: `tepSach` khai `khoa_muc_dich` và `hangSach` nối **22 số 0**, để tệp giả **không nói sai về hình dạng của chính nó**.
+  - 📌 **Đã kiểm, nên không phải đoán:** `doCoHoc.ts` tra cột **bằng tên** qua `khoa_nguoi.length` và **không** đọc `phien_ban`, **không** kiểm độ dài hàng tuyệt đối. Nên `PHIEN_BAN_TEP` 1 → 2 và 22 cột nối **sau** khối 25 ô **không** làm bộ đo sai — vỡ duy nhất là vỡ **kiểu**. Và phương án *"để `khoa_muc_dich` tuỳ chọn (`?`)"* bị loại: khi ấy một tệp v2 thiếu mục đích **không phân biệt được** với tệp v1 ở tầng kiểu, nên `tsc` thôi gác AC-41.2.
+  - 📌 Khoá thứ tư của `KHOA_NGUOI` cấp mã mục đích cho **ba trọng tài**: **19.320 ô** không tra được về danh mục, nằm trong **chính tệp mà AC-45.6 dùng làm nguồn đo** — và đắt hơn **38.624 byte** (**D151**). `PHIEN_BAN_TEP` bump vì tệp xuất là **đường một chiều**, không có nút đấu lại để tước — khác `PHIEN_BAN_ENGINE_LIEN_TUC`, **không** bump (**D148**, **D162**).
+  - ✅ **Xong 2026-12-01, ở LÁT 1 — và AC-41.2 ĐẠT qua khối mỏng.** Hàng mỏng **80 → 102** số (`1 + 4 + 25×3 + 22`, đúng con số D151 tính); `khoa_muc_dich` dài **22** trong khi `khoi_dau.o` dài **25**, nên ba ô trọng tài **không** có cột mục đích; `PHIEN_BAN_TEP = 2` được ghim bằng một phép kiểm **con số** (phép kiểm cũ so tệp với chính hằng số nên nó không gác gì); `grep -c 'US-40 của spec 009'` = **0**.
+  - 📊 **AC-41.21 nửa MỤC ĐÍCH: đo trước và sau, cùng mẫu của bảng `tepXuat.test.ts`** (20 mã đầu `MAU_RONG`, ca xấu `Z0019XQ4B`): **5.358.685 → 5.642.305** byte, tức **+283.620** (**48,72% → 51,30%** của trần 11.000.000). D151 dự báo **+283.387** — lệch **233 byte**, 0,08%. ⚠️ Con số *"trước"* phải chốt **trước** T848, nên nó được đo ngay trong lượt này; không thế thì `T850` ở lát 4 chỉ còn một nửa phép đo. ⏳ Nửa **hành động** vẫn thuộc T849/T850.
+  - 🐞 **`doMucDich.test.ts` KHÔNG có trong danh sách file trên, và nó vỡ HAI chỗ kiểu cộng HAI chỗ im lặng.** Nó dựng hai object literal `TepXuat`/`moc` đầy đủ (`tepSach`, phép đảo cột) và hai chỗ dựng `hang` bằng tay. Đây là lỗ **thứ ba** cùng loại với hai lỗ D175 và D186 đã bắt, và cùng một nguyên nhân: **một task đổi KIỂU công khai phải liệt MỌI file dựng kiểu ấy bằng literal**, không chỉ file nó định sửa logic. Bốn chỗ `hang` dựng tay thì `tsc` **không** bắt được (`hang` là `number[]`), nên chúng chỉ lộ ra khi một bộ đo đọc cột mới.
+  - 🐞 **Và phép chia `soO` ở `doCoHoc.test.ts:954` vỡ bằng SỐ HỌC, không bằng kiểu:** `(80−1−4)/3 = 25` thành `(102−1−4)/3 = 32,33…`, không nguyên, nên vòng đảo cột đọc ngoài biên và dấu `!` che mất `undefined`. Sửa: trừ cả `khoa_muc_dich.length`.
+  - AC: AC-41.2 · AC-41.21 *(nửa mục đích)*
+  - Phụ thuộc: T847
+
+- [x] **T830** — Vế đo cho năm AC nặng nhất của lát này.
   - File: `src/engine/lienTuc/doMucDich.ts`, `src/engine/lienTuc/doMucDich.test.ts`
   - Cách làm: thêm vế cho AC-41.1 (mỗi người đúng một mục đích), AC-41.3 (≥ 3 mục đích ở ≥ 80% mốc), AC-41.4 (≥ 2 nhóm hướng cách > 90° ở ≥ 70% cặp mốc, lọc vectơ > 0,2 m), AC-41.6 (tỉ lệ lượt có **tốc độ** `< NGUONG_DUNG_YEN = 0,3` m/s dưới **10%** — mẫu số theo **D168**, ngưỡng theo **D173**, người dùng chốt 2026-11-29; nền `T823` đo được **72,3130%**), AC-41.7 (việt vị < 20%), AC-41.14 (≥ 1 người kèm ở ≥ 90% mốc), AC-41.15 (khoảng cách **đơn điệu giảm**).
   - Xong khi: sáu vế xanh trên 10 mã; mỗi vế có `it` **⚠️ CHỐNG RỖNG** và một ca ngược; con số đo được ghi vào chú thích cạnh con số nền của spec (**1 → ?** cho AC-41.3, **0% → ?** cho AC-41.4, **99,6% → ?** cho AC-41.7).
@@ -444,9 +484,36 @@
   - 📊 **AC-41.7 ĐẠT — AC đầu tiên của spec 009:** nền `99,6% →` **16,37%** (9.834 / 60.057 mốc, 10 mã), ngưỡng `< 20%`, lề **3,6 điểm**; vượt trung vị `10,3 →` **4,25 m**. `kepSauHangThu` (T826) là thứ trả nó. ⚠️ Lề mỏng, và `hinhKhoi` của lát 2 dời đúng cái đường việt vị ấy.
   - 📊 **AC-41.4 chưa đạt:** nền `0% →` **63,50%** (38.309 / 60.330 cặp mốc), ngưỡng `≥ 70%`, thiếu **6,5 điểm**. Cách đọc xấp xỉ bằng cung 45° cho **71,67%** — hai cách đọc **vắt qua** ngưỡng, nên con số bị gác là cái **chặt**. 🧮 Và nó cùng một vế với AC-41.6: trung bình chỉ **9,11 / 22** vectơ dài hơn 0,2 m.
   - 📊 **AC-41.6 báo số thật, không ước lượng:** **59,82%** trên 10 mã (ngưỡng ≤ 10%). Ước lượng của bản thiết kế là ≈46% và con số sau T829 một mình là 68,47%; **59,82%** là con số sau cả bốn task của lát 1.
-  - ⚠️ **Task này KHÔNG được tick** cho tới khi bốn vế kia có phép kiểm. Việc kéo `T847 + T848` lên lát 1 là **người dùng quyết**, không phải tôi — xem bốn phương án ở **D186**.
-  - AC: AC-41.4, AC-41.6, AC-41.7 *(xong)* · AC-41.1, AC-41.3, AC-41.14, AC-41.15 *(chặn: đợi `khoa_muc_dich` của T848)*
-  - Phụ thuộc: T823, T829 · **và T848 cho bốn vế mục đích** (D186)
+  - ✅ **Xong 2026-12-01.** Người dùng chốt *"kéo lên lát 1"*, nên `T847` + `T848` đi vào Phase 68 và **bốn vế mục đích tách ra thành `T866`** — phạm vi T830 thu về đúng ba vế nó đo được từ `x`/`y`/`nguoi_giu`. Việc tách là một phép **chia phạm vi**, không một phép bỏ: cả bảy AC đều có phép kiểm, chỉ ở hai task.
+  - AC: AC-41.4, AC-41.6, AC-41.7 · *(AC-41.1, AC-41.3, AC-41.14, AC-41.15 → **T866**)*
+  - Phụ thuộc: T823, T829
+
+- [x] **T866** — Bốn vế mục đích, đọc cột `khoa_muc_dich` mà `T848` vừa ghi.
+  - File: `src/engine/lienTuc/doMucDich.ts`, `src/engine/lienTuc/doMucDich.test.ts`
+  - ✅ **Xong 2026-12-01.** `doMucDich.test.ts` **41/41 xanh**; `CAC_VE_MUC_DICH` 7 → **11**; mỗi vế có `it` **⚠️ CHỐNG RỖNG** ghim mẫu bằng con số, cộng **tám** ca ngược.
+  - ❗ **Task này tồn tại vì một lỗ ở đồ thị phụ thuộc, không vì một việc mới** (**D186**, **D187**). Bốn AC ấy là mệnh đề về **mục đích một người đang mang**, mà khối mỏng chỉ có `x`, `y`, `huong_nguoi` cho tới khi `T848` nối 22 cột mã vào.
+  - 📌 **Mã được tra qua bảng của CHÍNH TỆP** (`tep.dinh_dang.ma_muc_dich`), không qua `maMucDich` của engine — nên phép đo kiểm luôn cả việc bảng ấy đầy đủ. Thứ **duy nhất** nhập từ engine là `MUC_DICH_THU_MON`, một **phân loại của spec** (*"thủ môn có danh mục riêng"*, mục 3.1), không một giá trị nằm trong tệp.
+  - 📊 **Kết quả, 10 mã: HAI vế đạt, HAI vế đỏ vì HAI lý do khác hẳn nhau.**
+
+    | AC | đo được | ngưỡng | |
+    |---|---|---|---|
+    | AC-41.1 lượt sai mục đích | **0 / 1.279.583** | 0 | ✅ **ĐẠT** |
+    | AC-41.3 mốc có ≥ 3 mục đích | **100,00%** (trung bình **6,00** loại) | ≥ 80% | ✅ **ĐẠT** |
+    | AC-41.14 mốc có người kèm | **70,63%** (42.418/60.057) | ≥ 90% | ❌ thiếu **19,4 điểm** |
+    | AC-41.15 đoạn kèm đơn điệu | **49,23%** (797/1.619) | 100% | ❌ |
+
+  - ⚠️ **AC-41.14 đỏ vì HAI ĐỊNH NGHĨA, không vì một hành vi thiếu — và chẩn đoán là một tỉ số BẰNG ĐÚNG 1.** Cả **17.639 / 17.639** mốc *"không ai kèm"* đều có người kèm ở **đội kia**. `chiaVaiChoHaiDoi` chia vai theo **`pha.doi`** (bên tổ chức pha của v6); bộ đo đọc *"đội có bóng"* theo **lần chạm gần nhất**, vì đó là thứ duy nhất tệp mang. Hai câu lệch ở **29,4%** số mốc. Sửa là đổi **hành vi**, nên nó **không** thuộc task này — xem **R83**.
+  - ⚠️ **AC-41.15 đỏ vì PHÉP LÀM TRÒN tới ba phần tư.** 2.038/15.733 cặp mốc tăng khoảng cách (**12,95%**), nhưng **1.572 — 77,1%** tăng không quá `LE_DAI` = **0,01 m**, tức đúng ở độ phân giải hai chữ số của tệp. Cách đọc có lề cho **78,88%** đoạn đơn điệu. Phép kiểm **gác cách đọc chẵn** (ngưỡng của AC không có ngoặc nào cho một lề) và **báo** cách đọc kia.
+  - 🧮 **AC-41.3 đạt vì AC-41.1 và AC-41.14 đạt — một định lý nhỏ, và nó được KIỂM chứ không khai.** Khi hai vế kia đúng, mỗi mốc **buộc** có ≥ 3 mã: hai thủ môn mang hai mục đích thủ môn **khác nhau**, cộng ít nhất một `kem-nguoi`. Nên `100%` là con số **ít sức phân biệt**, và không phép bơm nào làm đỏ **riêng** AC-41.3 — một `it` ngược chứng điều ấy.
+  - 📊 **`doanDuoi2m = 0` trên cả 10 mã, và người kèm gần nhất cả trận là `3,7902` m** — tức **đúng sàn `SAN_GIAN_NGUOI = 3,8` m** mà `tachChen` thi hành. Nhánh *"cho tới khi dưới 2 m"* của AC-41.15 vì thế **không đạt được**, và AC thoả qua nhánh thứ hai của chính nó — *"hoặc cho tới khi bóng đổi chủ"* (**D154**, nay phải đọc với sàn 3,8 chứ 2,0).
+  - 🐞 **Một lượt soát đối kháng (sáu chiều tìm, ba người bác mỗi phát hiện) tìm được SÁU lỗi sống, và bốn trong số đó đã sửa trong chính task này:**
+    1. ❗ **Một "định lý" tôi viết là SAI.** Chú thích khai *"AC-41.3 không thể đỏ một mình vì AC-41.1 đòi hai mã thủ môn khác nhau"* — AC-41.1 **không** đòi thế; nó đòi mỗi thủ môn mang **một** mục đích **thuộc bảng thủ môn**. Cả hai thủ môn mang `giu-khung` thoả nó. Nay có một **phản ví dụ chạy được**: hai thủ môn mã 4, mọi cầu thủ sân mã 2 ⇒ AC-41.1 **xanh**, AC-41.14 **xanh**, AC-41.3 **ĐỎ**. Mệnh đề đúng còn lại yếu hơn một bậc: hai vế kia cho **≥ 2** mã, và mã thứ ba đến từ **`phanMucDich`** của engine chứ không từ spec.
+    2. **AC-41.3 từng đếm một mã LẠC là "một mục đích khác nhau"**, nên một tệp hỏng **giúp** nó đạt trong khi làm AC-41.1 đỏ. Nay chỉ đếm mã tra được về bảng của chính tệp, và có một ca ngược bơm mã `99`.
+    3. **Cổng độ dài hàng của `bangCot` chỉ kiểm `hang[0]`.** Một hàng ngắn ở **giữa** tệp lọt qua rồi đi ra ở `soTai` dưới dạng *"hàng thiếu cột 97"* — đúng cái thông điệp chú thích hứa sẽ tránh. Nay kiểm **mọi** hàng, cộng một ca ngược cắt hàng thứ 2.
+    4. **Thông điệp vi phạm của AC-41.1 nay nêu CẢ HAI nguyên nhân** và in `oNguoiCoMat` — xem **R84**.
+  - ⚠️ **Hai phát hiện còn lại cùng MỘT gốc nằm NGOÀI phạm vi, ghi thành R84:** `khoi_dau.o` là **một** ảnh chụp lúc hết trận, nhưng `doiHinhTrenSan` **dồn** chỉ số ô khi có thẻ đỏ (`continue` + `push`), nên ô rỗng là **ô CUỐI** của đội chứ không ô người bị đuổi, và nhãn của những ô sau đó **lệch một bậc** cho cả quãng trận trước thẻ. Nó có từ spec 007; sửa gốc là đổi hợp đồng tệp xuất, cần task riêng và cần người dùng chốt.
+  - AC: AC-41.1, AC-41.3, AC-41.14, AC-41.15
+  - Phụ thuộc: T848
 
 - [ ] **T831** — Chạy cả năm điều kiện RA, **báo số**, rồi **cho người dùng xem một trận**.
   - File: — (chạy và báo; không sửa file sản phẩm)
@@ -565,6 +632,10 @@
 
 ## Phase 71 — Lát 4: hành động, bốn nhánh, và tệp xuất
 
+> ❗ **`T847` và `T848` ĐÃ CHUYỂN SANG PHASE 68** ngày 2026-12-01 (người dùng chốt) — xem ghi chú
+> ở đầu file và **D187**. Lát này vì thế **không còn** việc đưa mục đích vào lô và vào khối mỏng;
+> nó còn `hanh_dong`, bốn nhánh, và dạng **chuỗi** của `muc_dich` ở khung dày (`T849`).
+
 - [ ] **T844** — `hanhDong.ts`: danh mục hành động, cộng `hanhDongCuaPha`.
   - File: `src/engine/lienTuc/hanhDong.ts` (**mới**), `src/engine/lienTuc/hanhDong.test.ts` (**mới**)
   - Cách làm: `HanhDongNguoi` gồm năm hành động sân cộng thủ môn và phòng ngự. `hanhDongCuaPha` là một phép **gọi tên** quyết định v6 đã ra (`LoaiHanhDong`), nên nó **không thể** đổi kết cục.
@@ -587,26 +658,6 @@
   - AC: AC-41.11
   - Phụ thuộc: T845 — **không phải `[P]` với T845**: cả hai chạm `hanhDong.ts`
 
-- [ ] **T847** — `oMucDich: Int8Array` vào `LoMoc`, **không nới `STRIDE`**; mục đích đi qua `MocDaDien`.
-  - File: `src/engine/lienTuc/loMoc.ts`, `src/engine/lienTuc/loMoc.test.ts`, `src/engine/lienTuc/dienPha.ts`, `src/engine/lienTuc/dienPha.test.ts`, `src/engine/lienTuc/tranLienTuc.ts`
-  - Cách làm: 22 ô mỗi mốc. `ghiMoc` nhận thêm mảng mục đích; `docMoc` trả nó ra. `MocDaDien` (`dienPha.ts:153`) nhận thêm `cacMucDich: readonly number[]` dài 22, và `dienPha.ts:221` **chỉ chuyển tiếp** nó vào `ghiMoc`; nhánh không có `thucTheCuaMoc` ghi 22 số **0** (`maMucDich['giu-vi-tri']`).
-  - Xong khi: `soByteCuaLo` tăng đúng **2.640 byte** một lô (`120 × 22 × 1`), tức **+2,6%**; `STRIDE` vẫn là **8**; ném khi mảng mục đích khác 22 phần tử; `npx tsc --noEmit` xanh; `grep -c 'cacMucDich' src/engine/lienTuc/dienPha.ts` ≥ **1**.
-  - 🐞 **Bản trước bỏ sót `dienPha.ts` — NƠI GỌI `ghiMoc` SẢN PHẨM DUY NHẤT** (`dienPha.ts:221`). `grep` cho 11 nơi gọi khác và **cả 11 đều trong `loMoc.test.ts`**. `MocDaDien` và `ThucTheCuaMoc` cũng sống ở file ấy, nên đổi chữ ký `ghiMoc` mà không liệt nó là làm `tsc` đỏ giữa task (**D175**).
-  - 📌 **Vì sao đi qua `MocDaDien` chứ không qua một tham số thứ năm mà `dienPha.ts` tự suy:** chú thích của `nguoiGiuTaiMoc` đã nói trước luật ấy — *"File này không biết — và không được biết — điều đó… nên nó **hỏi** nơi gọi thay vì tự suy"*. Mục đích là **cùng một loại** thông tin: nó sống ở `tranLienTuc.ts`, không ở bố cục thời gian của một pha.
-  - 📌 Nới `STRIDE` 8 → 9 tốn `120 × 26 × 4 =` **12.480 byte** (**+12,5%**) **và** bắt ba trọng tài cộng quả bóng mang một trường vô nghĩa (**D150**).
-  - AC: AC-41.2 *(một phần — lô)*
-  - Phụ thuộc: T845
-
-- [ ] **T848** — `khoa_muc_dich` vào khối mỏng, `ma_muc_dich` vào `dinh_dang`, `PHIEN_BAN_TEP` **1 → 2**; sửa hai chú thích lạc hậu.
-  - File: `src/engine/lienTuc/tepXuat.ts`, `src/engine/lienTuc/tepXuat.test.ts`, `src/engine/lienTuc/doCoHoc.test.ts`
-  - Cách làm: một khoá tiêu đề **thứ ba** với **đúng 22 cột** nối **sau** khối 25 ô — **không** thêm khoá thứ tư vào `KHOA_NGUOI`. Hai chú thích ở `tepXuat.ts:157-160` và `:286-295` nói *"`muc_dich` là **US-40** của spec 009"* và *"tám loại trở lên"* — cả hai **sai**: spec chốt **US-41** và **bốn** mục đích.
-  - Xong khi: `hang.length === 1 + 4 + 25×3 + 22 === 102` thành một phép kiểm; một phép kiểm khẳng định **ba ô trọng tài KHÔNG có mã mục đích**; `PHIEN_BAN_TEP` = **2**; `grep -c 'US-40 của spec 009' src/engine/lienTuc/tepXuat.ts` = **0**; **`npx tsc --noEmit` xanh**.
-  - 🐞 **`khoa_muc_dich` là trường BẮT BUỘC, nên `doCoHoc.test.ts` KHÔNG BIÊN DỊCH ĐƯỢC nếu không sửa** (**D175**). `doCoHoc.test.ts:441` dựng `tepSach()` bằng một **object literal `TepXuat` đầy đủ**, nên một trường bắt buộc mới ở `KhoiMocMong` làm `tsc` đỏ. Sửa: `tepSach` khai `khoa_muc_dich` và `hangSach` nối **22 số 0**, để tệp giả **không nói sai về hình dạng của chính nó**.
-  - 📌 **Đã kiểm, nên không phải đoán:** `doCoHoc.ts` tra cột **bằng tên** qua `khoa_nguoi.length` và **không** đọc `phien_ban`, **không** kiểm độ dài hàng tuyệt đối. Nên `PHIEN_BAN_TEP` 1 → 2 và 22 cột nối **sau** khối 25 ô **không** làm bộ đo sai — vỡ duy nhất là vỡ **kiểu**. Và phương án *"để `khoa_muc_dich` tuỳ chọn (`?`)"* bị loại: khi ấy một tệp v2 thiếu mục đích **không phân biệt được** với tệp v1 ở tầng kiểu, nên `tsc` thôi gác AC-41.2.
-  - 📌 Khoá thứ tư của `KHOA_NGUOI` cấp mã mục đích cho **ba trọng tài**: **19.320 ô** không tra được về danh mục, nằm trong **chính tệp mà AC-45.6 dùng làm nguồn đo** — và đắt hơn **38.624 byte** (**D151**). `PHIEN_BAN_TEP` bump vì tệp xuất là **đường một chiều**, không có nút đấu lại để tước — khác `PHIEN_BAN_ENGINE_LIEN_TUC`, **không** bump (**D148**, **D162**).
-  - AC: AC-41.2
-  - Phụ thuộc: T847
-
 - [ ] **T849** — Điền `hanh_dong` và `muc_dich` của **khung dày**, cộng một vế canh hai dạng mã hoá **khớp nhau**.
   - File: `src/engine/lienTuc/tepXuat.ts`, `src/engine/lienTuc/doMucDich.ts`, `src/engine/lienTuc/tepXuat.test.ts`
   - Cách làm: hai khoá ấy **đã có** và đang `null`; điền chúng bằng **mã định danh chữ**. Thêm một vế: ở mọi mốc có cả hai dạng, **mã số tra qua `ma_muc_dich` phải ra đúng chuỗi của khung dày**.
@@ -617,7 +668,9 @@
 - [ ] **T850** — Đo kích thước tệp xuất, **báo số trước và sau**.
   - File: `src/engine/lienTuc/tepXuat.test.ts`
   - Cách làm: `soByteCuaChuoi(chuoiTep(tep))` đã có từ T744/T745.
-  - Xong khi: bảng ở `tepXuat.test.ts:42` có thêm cột **sau spec 009**; ca xấu dưới **11.000.000 byte**; con số dự kiến là **5.332.957 → 5.616.344** (48,48% → **51,06%** của trần) và chênh lệch thật so với dự kiến được ghi vào chú thích.
+  - Xong khi: bảng ở `tepXuat.test.ts:42` có thêm cột **sau spec 009**; ca xấu dưới **11.000.000 byte**; chênh lệch thật so với dự kiến được ghi vào chú thích.
+  - ✅ **NỬA MỤC ĐÍCH ĐÃ ĐO XONG Ở `T848`** (2026-12-01, lát 1 — người dùng chốt kéo lên): **5.358.685 → 5.642.305** byte, **48,72% → 51,30%** của trần, tức **+283.620**. Dự báo của D151 là **+283.387** — lệch **233 byte**, **0,08%**. Bảng đã có trong `tepXuat.test.ts`. ⚠️ Con số *"dự kiến 5.332.957 → 5.616.344"* mà bản trước của dòng này khai nay **lạc hậu**: nền đo ngày 2026-11-27, còn lát 1 tự nó đẩy ca xấu lên **5.358.685** trước khi một cột nào được thêm.
+  - ⏳ **Task này còn lại NỬA HÀNH ĐỘNG**: `hanh_dong` cùng `muc_dich` dạng chuỗi của khung dày (`T849`). Khối **dày** mới là chỗ co giãn — kích thước đi theo **số tình huống**, không theo số hàng mỏng — nên con số của nửa ấy không suy ra được từ nửa này.
   - 📌 **Kết luận một câu để khỏi tranh luận:** mục đích ở mọi mốc tốn **2,58 điểm phần trăm** của một ngưỡng còn dư **48,9 điểm**. Không có vấn đề kích thước nào để giải.
   - AC: AC-41.21
   - Phụ thuộc: T849
@@ -705,9 +758,9 @@ chưa xong dù hành vi đã có.
 | AC-40.16 | T834 | T835 |
 | AC-40.17 | T840 | T843 |
 | AC-40.18 | T842 | T843 |
-| AC-41.1 | T824, T827 | T830 |
-| AC-41.2 | T847, T848, T849 | T851 |
-| AC-41.3 | T827 | T830 |
+| AC-41.1 | T824, T827, T847, T848 | **T866** |
+| AC-41.2 | T847, T848 *(✅ **đạt** — khối mỏng mang mã ở **mọi** mốc)*, T849 *(dạng chuỗi, khung dày)* | **T848**, T851 |
+| AC-41.3 | T827, T848 | **T866** |
 | AC-41.4 | T826 | T830 |
 | AC-41.5 | T829 | T831 |
 | AC-41.6 | T826 | T823 *(nền)*, T830 |
@@ -718,11 +771,11 @@ chưa xong dù hành vi đã có.
 | AC-41.11 | T846 | T851 |
 | AC-41.12 | T845 | T851 |
 | AC-41.13 | T845 | T851 |
-| AC-41.14 | T827 | T830 |
-| AC-41.15 | T828, T829 *(T827 dựng cơ chế `oKem`, nhưng AC là tính chất của CHUỗI MốC nên nó không trả được ở lát 1)* | T830 |
+| AC-41.14 | T827, T848 | **T866** *(⚠️ 70,63% — lệch ĐỊNH NGHĨA `pha.doi` ↔ lần chạm gần nhất, xem **R83**)* |
+| AC-41.15 | T828, T829, T848 *(T827 dựng cơ chế `oKem`, nhưng AC là tính chất của CHUỗI MốC)* | **T866** *(⚠️ 49,23% chẵn / 78,88% có lề)* |
 | AC-41.19 | T828 | T828 |
 | AC-41.20 | T828 | T831 |
-| AC-41.21 | T850 | T850 |
+| AC-41.21 | T848 *(nửa **mục đích**: 5.358.685 → 5.642.305 byte)*, T850 *(nửa **hành động**)* | T848, T850 |
 | AC-41.22 | T845 | T851 |
 
 > **AC-40.12 không có trong bảng, và đó là đúng.** Nội dung của nó chuyển sang **spec đầu tiên

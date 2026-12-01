@@ -5,12 +5,16 @@ import {
   BUOC_BONG_CHET,
   BUOC_KET_CUC,
   BUOC_MOI_CHUOI,
+  dienChuoiRaMoc,
+  type MocDaDien,
   phaConCuaBuoc,
   type TenPhaCon,
   TOI_THIEU_HANH_DONG,
 } from './dienPha'
-import { BUOC_MOI_PHUT, MOC_MOI_CHUOI } from './moc'
-import { SO_CHUOI_MOI_PHUT } from '../tran'
+import { docMoc, SO_O_MUC_DICH, taoLoMoc, type ThucTheTaiMoc } from './loMoc'
+import { BUOC_MOI_PHUT, MOC_MOI_CHUOI, SO_THUC_THE } from './moc'
+import { maMucDich } from './mucDich'
+import { type KetCucPhaV6, SO_CHUOI_MOI_PHUT } from '../tran'
 
 /*
   Lấp 20 giây một pha bóng (T706, D126, AC-37.4 + AC-37.7).
@@ -189,5 +193,101 @@ describe('phaConCuaBuoc phủ kín cửa sổ, không lỗ, đúng thứ tự', 
     for (let i = 0; i < BUOC_MOI_CHUOI; i += 1) {
       expect(phaConCuaBuoc(b, i)).not.toBe('bongChet')
     }
+  })
+})
+
+/*
+  ====================================================================
+  22 MÃ MỤC ĐÍCH ĐI QUA `dienChuoiRaMoc` (T847).
+  ====================================================================
+
+  🐞 **Hai nhánh của hàm này, và TRƯỚC T847 nhánh thứ hai không có một phép
+  kiểm nào ở bất cứ đâu.** File test này chưa từng gọi `dienChuoiRaMoc` — nó chỉ
+  kiểm `boCucPha` và `phaConCuaBuoc` — còn mã sản phẩm **luôn** truyền
+  `thucTheCuaMoc`, nên nhánh *"không có nguồn thực thể"* (nhánh T706) chỉ sống
+  trong một lời gọi trực tiếp. Nó vẫn là nhánh **duy nhất** quyết định 22 ô mục
+  đích khi lô mang thực thể rỗng, nên nó phải có người canh.
+
+  ⚠️ **Và mã nó ghi là một LỜI KHAI, không một giá trị trống.** `Int8Array` đọc
+  ô chưa ghi ra `0`, mà `0` là `giu-vi-tri` — một mục đích **hợp lệ**. Nên nếu
+  nhánh này ghi sai thì tệp xuất khai *"cả 22 người đang giữ vị trí"* và **không
+  gì đỏ**. Đó là lý do `mucDich.ts` ghim mã 0 là một **ràng buộc** (D175), và
+  đây là nửa còn lại của phép ghim ấy.
+*/
+
+/** Một kết cục pha đủ dùng — chỉ hai trường mà `boCucPha` đọc. */
+function phaThu(soHanhDong = 2): KetCucPhaV6 {
+  return {
+    kq: {
+      ketCuc: 'mat-bong' as KetCucChuoi,
+      cacHanhDong: Array.from({ length: soHanhDong }, () => 0),
+    },
+  } as unknown as KetCucPhaV6
+}
+
+function thucTheThu(i: number): ThucTheTaiMoc {
+  return {
+    x: i,
+    y: i * 2,
+    z: 0,
+    vx: 0,
+    vy: 0,
+    vz: 0,
+    huong: 0,
+    coMat: 1,
+  }
+}
+
+describe('22 mã mục đích đi qua `dienChuoiRaMoc` (T847)', () => {
+  const coMatDu = Array.from({ length: SO_THUC_THE }, () => 1)
+
+  it('nhánh KHÔNG có `thucTheCuaMoc` ghi 22 mã `giu-vi-tri`, không 22 số rác', () => {
+    const lo = taoLoMoc(BUOC_MOI_PHUT)
+    dienChuoiRaMoc(phaThu(), 0, lo, 3, coMatDu)
+    // ⚠️ CHỐNG RỖNG: nhánh ấy phải thật sự ghi mốc, không bỏ qua hết.
+    expect(lo.soMocDaGhi).toBe(MOC_MOI_CHUOI)
+    for (let i = 0; i < lo.soMocDaGhi; i += 1) {
+      const m = docMoc(lo, i)
+      expect(m.cacMucDich, `mốc ${i}`).toHaveLength(SO_O_MUC_DICH)
+      for (const ma of m.cacMucDich) {
+        expect(ma).toBe(maMucDich['giu-vi-tri'])
+      }
+    }
+  })
+
+  it('và nhánh CÓ `thucTheCuaMoc` chuyển tiếp NGUYÊN VĂN 22 mã nơi gọi đưa', () => {
+    /*
+      `dienPha.ts` **không suy** mục đích — đúng lý lẽ của chú thích
+      `nguoiGiuTaiMoc`. Phép kiểm ràng điều ấy bằng 22 mã **đôi một khác nhau
+      nhiều nhất có thể** (`i % 6` quét hết danh mục), nên một phép hoán vị hay
+      một cú lệch chỉ số sẽ đổi giá trị chứ không trùng vào chính nó.
+    */
+    const lo = taoLoMoc(BUOC_MOI_PHUT)
+    const mang = Array.from({ length: SO_O_MUC_DICH }, (_, i) => i % 6)
+    const nguon = (): MocDaDien => ({
+      cacThucThe: Array.from({ length: SO_THUC_THE }, (_, i) => thucTheThu(i)),
+      nguoiGiuTaiMoc: 7,
+      cacMucDich: mang,
+    })
+    dienChuoiRaMoc(phaThu(), 0, lo, 3, coMatDu, nguon)
+    expect(lo.soMocDaGhi).toBe(MOC_MOI_CHUOI)
+    for (let i = 0; i < lo.soMocDaGhi; i += 1) {
+      expect(docMoc(lo, i).cacMucDich, `mốc ${i}`).toEqual(mang)
+    }
+    // Và nó KHÔNG lẫn với nhánh kia: mảng này không phải 22 số 0.
+    expect(mang.some((m) => m !== maMucDich['giu-vi-tri'])).toBe(true)
+  })
+
+  it('mảng mục đích sai độ dài thì NÉM, không ghi một mốc nửa vời', () => {
+    const lo = taoLoMoc(BUOC_MOI_PHUT)
+    const nguon = (): MocDaDien => ({
+      cacThucThe: Array.from({ length: SO_THUC_THE }, (_, i) => thucTheThu(i)),
+      nguoiGiuTaiMoc: 7,
+      cacMucDich: [1, 2, 3],
+    })
+    expect(() => dienChuoiRaMoc(phaThu(), 0, lo, 3, coMatDu, nguon)).toThrow(
+      /3 mục đích, phải đúng 22/,
+    )
+    expect(lo.soMocDaGhi).toBe(0)
   })
 })

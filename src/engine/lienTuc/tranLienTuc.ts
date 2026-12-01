@@ -56,6 +56,7 @@ import {
   type BoiCanhDoi,
   type BoiCanhNguoi,
   dichTheoMucDich,
+  maMucDich,
   type MucDich,
   phanMucDich,
   SO_O_DOI_HINH,
@@ -1195,6 +1196,25 @@ export function buocPhutLienTuc(ttVao: TrangThaiLienTuc): MotPhutLienTuc {
         coMat: coMat[o] ?? 1,
       })),
       nguoiGiuTaiMoc: nguoiChamBong(sau),
+      /*
+        22 mã mục đích của mốc này (T847, AC-41.2).
+
+        ❗❗ **ĐỌC một giá trị đã có, KHÔNG rút và KHÔNG tính lại.**
+        `chiaVaiChoHaiDoi` chạy ở **biên pha** (D161), ngay trước
+        `dienChuoiRaMoc`, nên `nguoi[o].mucDich` đã là mục đích của **chính pha
+        này** khi dòng này chạy. Một lần `rngMoc.next()` ở đây sẽ (1) làm cổng
+        `daRut > RUT_MOI_MOC` đỏ, và (2) **dời bảng vân tay 772 dòng** — tức vỡ
+        đúng khoá *"vị trí không quyết định kết cục"* của `spec.md` mục 1.
+
+        📌 **Và nó KHÔNG phủ ô đang cầm bóng.** `thucTheTaiMoc` chỉ ghi đè
+        **đích** của người giữ bóng, không ghi đè `nguoi[o].mucDich`, nên ô ấy
+        báo **vai đã được phân** chứ không báo *"đang cầm bóng"*. AC-41.1 nói
+        *"mỗi cầu thủ KHÔNG cầm bóng"*, nên bộ đo phải **loại** `nguoi_giu` của
+        mốc ấy ra khỏi mẫu — nếu không nó đo một người mà AC không nói tới.
+      */
+      cacMucDich: Array.from({ length: SO_NGUOI_TREN_SAN }, (_, o) =>
+        maMucDich[nguoi[o]!.mucDich],
+      ),
     }
     /*
       Chốt bộ đếm ở **lối ra duy nhất** của hàm, không ở từng nhánh: một hàm

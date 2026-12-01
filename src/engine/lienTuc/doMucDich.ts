@@ -2,6 +2,7 @@ import type { PositionId } from '../../domain/types'
 import { TAM_X } from '../hinhHocSan'
 import { LE_TOC, LE_TRON_MET } from './doCoHoc'
 import { CHI_SO_TRONG_TAI } from './moc'
+import { MUC_DICH_THU_MON } from './mucDich'
 import { NGUONG_DUNG_YEN, type TepXuat } from './tepXuat'
 
 /*
@@ -94,9 +95,13 @@ export const CAC_VE_MUC_DICH = [
   'AC-40.2',
   'AC-40.3',
   'AC-40.5',
+  'AC-41.1',
+  'AC-41.3',
   'AC-41.4',
   'AC-41.6',
   'AC-41.7',
+  'AC-41.14',
+  'AC-41.15',
 ] as const
 
 export type VeMucDich = (typeof CAC_VE_MUC_DICH)[number]
@@ -190,6 +195,45 @@ export const TI_LE_CAP_MOC_TOI_THIEU = 0.7
 /** AC-41.7: trần tỉ lệ mốc người tấn công **vượt qua** hàng thủ đối phương. */
 export const TI_LE_VUOT_TOI_DA = 0.2
 
+/** AC-41.3: số mục đích khác nhau tối thiểu cùng diễn ra trên sân. */
+export const SO_MUC_DICH_TOI_THIEU = 3
+
+/** AC-41.3: tỉ lệ mốc tối thiểu thoả `SO_MUC_DICH_TOI_THIEU`. */
+export const TI_LE_MOC_DU_MUC_DICH = 0.8
+
+/** AC-41.14: tỉ lệ mốc tối thiểu có ít nhất một người kèm. */
+export const TI_LE_MOC_CO_KEM = 0.9
+
+/**
+ * AC-41.15: khoảng cách mà *"giảm cho tới khi dưới ... m"* nhắm tới, m.
+ *
+ * ⚠️⚠️ **NHÁNH NÀY KHÔNG ĐẠT ĐƯỢC, và điều ấy là CHỦ Ý — không một lỗi**
+ * (`plan.md` **D154**, nay phải đọc lại với con số mới). `tachChen` thi hành
+ * sàn `SAN_GIAN_NGUOI`, mà sàn ấy nay là **3,8 m** (T865) — **lớn hơn** con số
+ * 2 m ở đây. Nên một người kèm **không thể** lại gần hơn 2 m dù anh ta làm gì.
+ *
+ * 📌 **AC vẫn thoả, qua nhánh THỨ HAI của chính nó:** *"hoặc cho tới khi bóng
+ * đổi chủ"*. Bóng đổi chủ mỗi ~20 giây (một pha v6), nên nhánh ấy là nhánh
+ * **thật**, không một lối thoát chữ nghĩa. Phép đo vì thế đo **tính đơn điệu**,
+ * và hằng này chỉ dùng để **thôi đòi** đơn điệu sau khi đã dưới 2 m — tức nó
+ * làm phép đo **lỏng hơn**, nên nó không thể làm vế xanh oan.
+ *
+ * 🐞 **D154 ghi "sàn 2,0 m" và con số ấy nay LẠC HẬU:** nó viết trước `T860`
+ * (2,0 → 3,1) và `T865` (3,1 → 3,8). Lý lẽ của D154 **mạnh lên** chứ không vỡ:
+ * nhánh "dưới 2 m" đi từ *"không được nhắm tới"* sang *"không thể xảy ra"*.
+ */
+export const KHOANG_KEM_DAT = 2
+
+/**
+ * AC-41.15: tỉ lệ **đoạn kèm** phải đơn điệu — và nó là **1**, không một con số
+ * tôi chọn.
+ *
+ * AC viết *"khoảng cách ... PHẢI giảm qua các mốc cho tới khi ..."* — không
+ * ngoặc nào cho một tỉ lệ. Nên ngưỡng là **mọi đoạn**, và nếu phép đo ra thấp
+ * hơn thì vế **đỏ với con số thật**, chứ không được hạ ngưỡng xuống cho khớp.
+ */
+export const TI_LE_DOAN_DON_DIEU = 1
+
 /**
  * Lề **góc** của phép so 90°, độ — dẫn xuất, không chọn.
  *
@@ -219,6 +263,10 @@ interface Cot {
   readonly nguoi: Readonly<Record<string, number>>
   readonly soCotNguoi: number
   readonly goc: number
+  /** Cột đầu của khối **22 mã mục đích**, nối sau cả khối ô người (T848). */
+  readonly gocMucDich: number
+  /** Số cột mục đích — phải đúng `CHI_SO_TRONG_TAI`. */
+  readonly soMucDich: number
 }
 
 /**
@@ -251,12 +299,57 @@ function bangCot(tep: TepXuat): Cot {
   for (const k of ['x', 'y']) {
     if (nguoi[k] === undefined) throw new Error(`tệp không có cột người '${k}'`)
   }
+  /*
+    ---- Khối 22 cột mục đích (T866, đọc thứ `T848` ghi) ----
+
+    ⚠️ **Vị trí suy từ BA khoá tiêu đề, không đếm tay.** `khoi_dau.o` nói có
+    bao nhiêu ô người, `khoa_nguoi` nói mỗi ô mấy cột, `khoa_bong` nói quả bóng
+    mấy cột — nên chỗ bắt đầu của mục đích là một **hàm của tệp**, và một tệp
+    thêm cột ở bất cứ đâu vẫn được đọc đúng.
+
+    ❗ **Và độ dài hàng được kiểm NGAY, không để `soTai` phát hiện sau.** Một
+    tệp khai 22 cột mà hàng chỉ có 80 số là một tệp **nói sai về chính nó**;
+    `tsc` không bắt được nó (`hang` là `number[]`), nên chỗ duy nhất bắt được là
+    đây. Để nó lọt thì lỗi đi ra ở giữa một phép đo, dưới dạng *"hàng thiếu cột
+    97"* — một thông điệp không nói gì về nguyên nhân.
+  */
+  const soMucDich = tep.moc.khoa_muc_dich.length
+  if (soMucDich !== CHI_SO_TRONG_TAI) {
+    throw new Error(
+      `tệp khai ${soMucDich} cột mục đích, phải đúng ${CHI_SO_TRONG_TAI}`,
+    )
+  }
+  const gocMucDich =
+    1 +
+    tep.moc.khoa_bong.length +
+    tep.khoi_dau.o.length * tep.moc.khoa_nguoi.length
+  const daiHang = gocMucDich + soMucDich
+  /*
+    🐞 **Kiểm MỌI hàng, không chỉ hàng đầu** (soát đối kháng 2026-12-01). Bản
+    trước chỉ kiểm `hang[0]`, nên một hàng ngắn ở **giữa** tệp vẫn lọt qua đây
+    rồi đi ra ở `soTai` dưới dạng *"hàng thiếu cột 97"* — đúng cái thông điệp mà
+    chú thích trên hứa sẽ tránh. Một cổng chỉ gác phần tử đầu là một cổng hứa
+    nhiều hơn nó giữ.
+
+    📌 Giá: `6.000` phép so độ dài một tệp, tức một lượt quét `O(số hàng)` không
+    đọc một ô nào — rẻ hơn hẳn ba lượt quét mà chính hàm này đã làm.
+  */
+  for (let h = 0; h < tep.moc.hang.length; h += 1) {
+    const dai = tep.moc.hang[h]!.length
+    if (dai !== daiHang) {
+      throw new Error(
+        `hàng ${h} dài ${dai} số, tiêu đề nói phải ${daiHang}`,
+      )
+    }
+  }
   return {
     t: 0,
     bong,
     nguoi,
     soCotNguoi: tep.moc.khoa_nguoi.length,
     goc: 1 + tep.moc.khoa_bong.length,
+    gocMucDich,
+    soMucDich,
   }
 }
 
@@ -319,10 +412,18 @@ function boCucO(tep: TepXuat): BoCucO {
   for (let i = 0; i < CHI_SO_TRONG_TAI; i += 1) {
     const ma = tep.khoi_dau.o[i] ?? ''
     /*
-      Ô rỗng là ô của một người **không còn trên sân lúc hết trận** (thẻ đỏ,
-      hoặc đội dưới 11 người). `khoi_dau.o` là **một** ảnh chụp cho cả tệp, nên
-      ô ấy rỗng ở **mọi** mốc kể cả những mốc anh ta còn đá — đó là một giới hạn
-      của tệp, không của phép đo, và nó được khai ở `soDo['oNguoiCoMat']`.
+      🐞 **CÂU NÀY TỪNG SAI, SỬA 2026-12-01 (soát đối kháng, R84).** Bản trước
+      viết *"ô rỗng là ô của một người không còn trên sân lúc hết trận"*. Không
+      đúng: `doiHinhTrenSan` (`tran.ts:505`) dựng danh sách bằng `continue` +
+      `push`, nên mảng **DỒN LẠI**, và `maCuaO` để trống **ô CUỐI** của đội ấy —
+      ô 10 hoặc ô 21 — chứ không ô của người bị đuổi.
+
+      ❗ Hệ quả thật, và nó **lớn hơn** câu cũ khai: với mọi mốc **trước** thẻ
+      đỏ, nhãn của những ô **sau** ô viên ấy **lệch một bậc**. Nên `moiONguoi`
+      không chỉ *"thiếu một ô"* — nó còn **gán sai người** cho một quãng trận.
+      Đó là một lỗ của hợp đồng tệp xuất (spec 007), không của phép đo này, và
+      `soDo['oNguoiCoMat'] < 22` là dấu hiệu duy nhất đọc được rằng tệp đang ở
+      trong ca ấy.
     */
     if (ma === '') continue
     moiONguoi.push(i)
@@ -805,6 +906,272 @@ export function doMucDich(tep: TepXuat): KetQuaDoMucDich {
 
   /*
     ====================================================================
+    BỐN VẾ MỤC ĐÍCH — ĐỌC CỘT `khoa_muc_dich` CỦA T848 (T866).
+    ====================================================================
+
+    ❗❗ **Bốn vế này KHÔNG đo được trước T848, và đó là cả lý do chúng ở một
+    task riêng** (`plan.md` **D186**). Chúng là mệnh đề về **mục đích một người
+    đang mang**, mà khối mỏng chỉ có `x`, `y`, `huong_nguoi` cho tới khi T848
+    nối 22 cột mã vào. Đồ thị phụ thuộc của `tasks.md` cho phép `T830` chạy
+    trước T848, nên bốn vế ấy được tách ra chứ không bị đuổi bằng một phép xấp
+    xỉ hình học.
+
+    ⚠️⚠️ **MÃ ĐƯỢC TRA QUA BẢNG CỦA CHÍNH TỆP, không qua `maMucDich` của
+    engine.** `tep.dinh_dang.ma_muc_dich` là bảng mà T848 ghi vào tệp, nên tra
+    qua nó làm phép đo kiểm **luôn cả** việc bảng ấy đầy đủ: một tệp khai mã
+    `2` ở một cột mà không khai `2` trong bảng là một tệp không tra được, và
+    dòng dưới đây ném chứ không lặng lẽ đo tiếp. Thứ **duy nhất** nhập từ
+    engine là `MUC_DICH_THU_MON` — một **phân loại của spec** (*"thủ môn có
+    danh mục riêng"*, `spec.md` mục 3.1), không phải một giá trị nằm trong tệp.
+
+    📌 **Giá: một lượt quét thứ ba qua `hang`.** Hai lượt trước đo dải khối và
+    tốc độ; lượt này đọc 22 cột mã. Không gộp vào lượt tốc độ vì lượt ấy chạy
+    từ `h = 1` (nó cần **cặp** mốc) còn bốn vế này đo **từng** mốc kể cả mốc 0
+    — gộp lại là đánh mất mốc đầu của bốn vế để tiết kiệm một vòng `for`.
+  */
+  const tenCuaMa = tep.dinh_dang.ma_muc_dich
+  const maCuaTen = new Map<string, number>()
+  for (const [ma, ten] of Object.entries(tenCuaMa)) maCuaTen.set(ten, Number(ma))
+  const maCua = (ten: string): number => {
+    const m = maCuaTen.get(ten)
+    if (m === undefined) {
+      throw new Error(`tệp không khai mã cho mục đích '${ten}'`)
+    }
+    return m
+  }
+  const MA_KEM = maCua('kem-nguoi')
+  const maThuMon = new Set<number>(MUC_DICH_THU_MON.map((t) => maCua(t)))
+  const mdTai = (r: readonly number[], i: number): number =>
+    soTai(r, cot.gocMucDich + i)
+
+  let luotMd = 0
+  let maLac = 0
+  let saiNhomThuMon = 0
+  let mocDuLoai = 0
+  let tongSoLoai = 0
+  let mocCoSoHuu = 0
+  let mocCoKem = 0
+  let tongKemGan = 0
+  let mocDoKhoang = 0
+  let kemXaNhat = 0
+  let dNhoNhat = Infinity
+  let soDoan = 0
+  let doanDonDieu = 0
+  let soCapDoan = 0
+  let capTang = 0
+  let capTangMoHo = 0
+  let doanDuoi2 = 0
+  let doanDonDieuCoLe = 0
+  let mocBenKiaCoKem = 0
+
+  /*
+    ---- AC-41.15: một "ĐOẠN KÈM" và vì sao nó được định nghĩa như thế ----
+
+    Một đoạn là dãy mốc **liền nhau** có **cùng** người cầm bóng **và cùng** tập
+    người kèm. Hai điều kiện, và cả hai là bắt buộc:
+
+      - **Cùng người cầm bóng**, vì AC đo khoảng cách *"tới người cầm bóng"* —
+        đổi người cầm là đổi đại lượng đang đo.
+      - **Cùng tập người kèm**, vì `phanMucDich` chia vai ở **biên pha** (D161),
+        nên trong một pha tập ấy **đứng yên**. Một đổi tập là một lần chia lại
+        vai, tức đúng chỗ AC cho phép khoảng cách nhảy.
+
+    📌 **Tập người kèm đứng yên trong một pha là điều làm vế này ĐO ĐƯỢC.** Bản
+    thiết kế đầu chia vai **mỗi mốc**, và đo được **10,30%** số lần kèm đổi hẳn
+    mục tiêu giữa hai mốc liền nhau — khi ấy không có đoạn nào dài hơn một mốc
+    và tính đơn điệu không có chỗ tồn tại. D161 **không** là một phép tối ưu.
+  */
+  let khoaDoan = ''
+  let dTruoc = Number.NaN
+  let capTrongDoan = 0
+  let tangTrongDoan = 0
+  let tangThatTrongDoan = 0
+  let duoi2TrongDoan = false
+
+  const chotDoan = (): void => {
+    if (capTrongDoan > 0) {
+      soDoan += 1
+      soCapDoan += capTrongDoan
+      if (tangTrongDoan === 0) doanDonDieu += 1
+      if (tangThatTrongDoan === 0) doanDonDieuCoLe += 1
+      if (duoi2TrongDoan) doanDuoi2 += 1
+    }
+    khoaDoan = ''
+    dTruoc = Number.NaN
+    capTrongDoan = 0
+    tangTrongDoan = 0
+    tangThatTrongDoan = 0
+    duoi2TrongDoan = false
+  }
+
+  for (let h = 0; h < hang.length; h += 1) {
+    const r = hang[h]!
+    const giu = doiCoBong[h] ?? null
+    const giuSo = nguoiGiu(r)
+
+    /*
+      ---- AC-41.1: mỗi người KHÔNG cầm bóng mang đúng một mục đích của danh
+      mục mục 3.1 ----
+
+      ⚠️ **Mẫu LOẠI ô đang giữ bóng của mốc ấy, vì AC nói thế.** `tranLienTuc`
+      ghi đè **đích** của người cầm bóng nhưng **không** ghi đè mục đích của
+      anh ta, nên ô ấy báo **vai đã được phân** — một giá trị hợp lệ mà AC
+      không nói tới. Để nó trong mẫu là đo một người AC không đo.
+
+      ❗ **Hai phép kiểm, không một.** `spec.md` mục 3.1 là **hai** bảng: bốn
+      mục đích sân, rồi *"**Thủ môn** có danh mục riêng"*. Nên *"thuộc danh mục
+      ở mục 3.1"* đòi cả (i) mã tra được, và (ii) **đúng bảng của vai ấy** —
+      một thủ môn mang `kem-nguoi` thoả (i) mà vỡ (ii), và nó vỡ đúng điều spec
+      viết. Gộp hai thứ thành một phép kiểm là bỏ nửa sau.
+    */
+    for (const i of bc.moiONguoi) {
+      if (i === giuSo) continue
+      luotMd += 1
+      const m = mdTai(r, i)
+      if (tenCuaMa[String(m)] === undefined) {
+        maLac += 1
+        continue
+      }
+      if (maThuMon.has(m) !== laThuMon.has(i)) saiNhomThuMon += 1
+    }
+
+    /*
+      ---- AC-41.3: từ 3 mục đích khác nhau trở lên cùng diễn ra ----
+
+      Đếm trên **mọi** ô người có mặt, kể cả thủ môn và kể cả ô đang cầm bóng:
+      AC nói *"đang cùng diễn ra **trên sân**"*, không loại ai.
+    */
+    const tap = new Set<number>()
+    for (const i of bc.moiONguoi) {
+      const m = mdTai(r, i)
+      /*
+        🐞 **Chỉ đếm mã TRA ĐƯỢC về danh mục** (soát đối kháng 2026-12-01). Bản
+        trước đếm mọi số, nên một mã **lạc** như `99` được tính là *"một mục đích
+        khác nhau"* — tức một tệp hỏng **giúp** AC-41.3 đạt, trong khi nó làm
+        AC-41.1 đỏ. AC viết *"3 **mục đích** khác nhau"*, và một số không tra
+        được về mục 3.1 **không phải** một mục đích.
+      */
+      if (tenCuaMa[String(m)] !== undefined) tap.add(m)
+    }
+    tongSoLoai += tap.size
+    if (tap.size >= SO_MUC_DICH_TOI_THIEU) mocDuLoai += 1
+
+    /*
+      ---- AC-41.14 và AC-41.15 ----
+
+      ⚠️⚠️ **AC-41.14 chỉ đọc được MỘT NỬA từ tệp, và nửa kia được ghim ở chỗ
+      khác — nói ra chứ không gộp lặng lẽ.** Vế viết: *"PHẢI có ít nhất một cầu
+      thủ mang mục đích `kem-nguoi` **nhắm vào người cầm bóng**"*. Tệp mang
+      **mã mục đích**, không mang *ai kèm ai* (`oDangKem` là trạng thái engine,
+      và `D151` không đưa nó vào tệp). Nên:
+
+        - **nửa "nhắm vào người cầm bóng"** đúng **theo cấu trúc**, và nó được
+          ghim ở `mucDich.test.ts` — `phanMucDich` chia vai kèm cho người **gần
+          người cầm bóng nhất TRƯỚC mọi ai khác**, và phép kiểm ở đó đòi
+          `oKem` **chứa đúng ô cầm bóng** trên mọi ô cầm bóng.
+        - **nửa "ở ít nhất 90% số mốc"** thì **chỉ tệp** đo được, và nó là nửa
+          có rủi ro thật: cấu trúc nói *"khi `phanMucDich` chạy"*, còn vế đòi
+          *"ở mọi mốc"*. Hai câu ấy khác nhau ở mọi mốc mà hàm **không** chạy.
+
+      📌 Khoảng cách tới người cầm bóng vẫn được **đo và báo** ở `soDo`, như
+      **bằng chứng** cho nửa cấu trúc — không phải một cổng. Một cổng hình học
+      ở đây sẽ làm vế xanh khi một hậu vệ **tình cờ** đứng gần vì đang
+      `giu-vi-tri`, và đó là cách đổi nghĩa một AC.
+    */
+    if (giu === null) {
+      chotDoan()
+      continue
+    }
+    mocCoSoHuu += 1
+    const oPhong = giu === 'nha' ? bc.khachCaThuMon : bc.nhaCaThuMon
+    const kem: number[] = []
+    for (const i of oPhong) if (mdTai(r, i) === MA_KEM) kem.push(i)
+    if (kem.length > 0) mocCoKem += 1
+    else {
+      /*
+        ---- CHẨN ĐOÁN: khi đội phòng ngự KHÔNG có ai kèm, thì ai có? ----
+
+        ❗ **Nếu người kèm nằm ở đội ĐANG GIỮ bóng thì đó không phải một lỗ của
+        `phanMucDich` — đó là HAI định nghĩa "đội có bóng" không khớp nhau.**
+        `chiaVaiChoHaiDoi` phát `kem-nguoi` cho đội **không phải `pha.doi`** —
+        tức bên **không tổ chức pha** theo v6. Bộ đo thì đọc *"đội có bóng"* từ
+        **lần chạm gần nhất**, vì đó là thứ duy nhất tệp mang. Hai câu ấy lệch
+        nhau đúng ở quãng mà một pha do bên A tổ chức nhưng bên B vừa chạm bóng
+        — chuyện thường xảy ra ở một pha kết thúc bằng `mat-bong`.
+
+        📌 Con số này là thứ phân biệt *"engine không phát người kèm"* với
+        *"engine phát cho bên mà bộ đo gọi là bên tấn công"*. Không có nó,
+        AC-41.14 đỏ ở `70,6%` mà không ai biết đỏ vì đâu.
+      */
+      const oGiu = giu === 'nha' ? bc.nhaCaThuMon : bc.khachCaThuMon
+      for (const i of oGiu) {
+        if (mdTai(r, i) === MA_KEM) {
+          mocBenKiaCoKem += 1
+          break
+        }
+      }
+    }
+
+    if (giuSo < 0 || kem.length === 0) {
+      chotDoan()
+      continue
+    }
+    /*
+      🐞 **Hai biến này từng tên `xGiu`/`yGiu`, và dây bẫy AC-37.8 của spec 007
+      bắt được (`tinhHuong.test.ts:126`).** Phép kiểm ấy quét **chuỗi** `'xG'`
+      trong mọi file mã của `lienTuc/` — chỉ số kỳ vọng không được nhắc tới ở
+      tầng này — và `xGiu` chứa đúng hai ký tự ấy. Nó **không** là một chỉ số kỳ
+      vọng, nhưng phép kiểm quét chuỗi thì không phân biệt được, và nó **đúng**
+      khi làm vậy: một dây bẫy chỉ bắt được điều nó định bắt nếu nó không có
+      ngoại lệ nào. Nên đổi tên là việc của mã, không của phép kiểm.
+    */
+    const xCam = soTai(r, oCua(cot, giuSo, 'x'))
+    const yCam = soTai(r, oCua(cot, giuSo, 'y'))
+    let d = Infinity
+    for (const i of kem) {
+      const dd = Math.hypot(
+        soTai(r, oCua(cot, i, 'x')) - xCam,
+        soTai(r, oCua(cot, i, 'y')) - yCam,
+      )
+      if (dd < d) d = dd
+    }
+    tongKemGan += d
+    mocDoKhoang += 1
+    if (d > kemXaNhat) kemXaNhat = d
+    if (d < dNhoNhat) dNhoNhat = d
+
+    const khoa = `${giuSo}|${kem.join(',')}`
+    if (khoa !== khoaDoan) {
+      chotDoan()
+      khoaDoan = khoa
+    } else {
+      capTrongDoan += 1
+      /*
+        **Phép so là `> 0` chẵn, và lề chỉ được BÁO** — cùng quy ước với
+        AC-41.6 và AC-41.7 ở trên. Một `> LE_DAI` ở đây là tự tha cho mình mọi
+        cú tăng cỡ phép làm tròn; số cặp nằm trong dải ấy đếm riêng ở
+        `capTangMoHo`, nên người đọc thấy được bao nhiêu phần của thất bại là
+        do tệp làm tròn hai chữ số.
+      */
+      if (!duoi2TrongDoan && d - dTruoc > 0) {
+        tangTrongDoan += 1
+        capTang += 1
+        if (d - dTruoc <= LE_DAI) capTangMoHo += 1
+        else tangThatTrongDoan += 1
+      }
+    }
+    if (d < KHOANG_KEM_DAT) duoi2TrongDoan = true
+    dTruoc = d
+  }
+  chotDoan()
+
+  soMau['AC-41.1'] = luotMd
+  soMau['AC-41.3'] = hang.length
+  soMau['AC-41.14'] = mocCoSoHuu
+  soMau['AC-41.15'] = soDoan
+
+  /*
+    ====================================================================
     NĂM MỆNH ĐỀ MỨC TRẬN — KHUÔN AC-38.9 (`o = 'TRAN'`, `giay = 0`).
     ====================================================================
   */
@@ -904,6 +1271,106 @@ export function doMucDich(tep: TepXuat): KetQuaDoMucDich {
         chenh,
         CHENH_NGANG_TOI_THIEU,
         `dải ngang ${doi}: có bóng ${tbCo.toFixed(2)} m (${co.n} mốc) − không bóng ${tbKhong.toFixed(2)} m (${khong.n} mốc)`,
+      )
+    }
+  }
+
+  if (luotMd > 0) {
+    const sai = maLac + saiNhomThuMon
+    soDo['AC-41.1:soLuot'] = luotMd
+    soDo['AC-41.1:maLacDanhMuc'] = maLac
+    soDo['AC-41.1:saiNhomThuMon'] = saiNhomThuMon
+    soDo['AC-41.1:tiLeSai'] = sai / luotMd
+    if (sai > 0) {
+      /*
+        ⚠️⚠️ **Thông điệp phải nêu CẢ HAI nguyên nhân của `saiNhomThuMon`, vì vế
+        này KHÔNG phân biệt được chúng** (soát đối kháng 2026-12-01, **R84**):
+
+          1. engine phát một mục đích sai vai — một lỗi **hành vi**;
+          2. **nhãn ô của tệp lệch** vì `khoi_dau.o` là một ảnh chụp **lúc hết
+             trận** trong khi `doiHinhTrenSan` **dồn** chỉ số khi có thẻ đỏ.
+
+        Ở ca (2) thì engine **đúng** và **tệp** tự nói ngược nhau — nên một vi
+        phạm vẫn là một vi phạm thật của *"tệp kiểm được từ bên ngoài"*, nhưng
+        đổ nó cho engine là một chẩn đoán **sai**. `oNguoiCoMat < 22` là dấu
+        hiệu đọc được ngay: nó nói tệp này có người rời sân.
+      */
+      them(
+        'AC-41.1',
+        sai,
+        0,
+        `${maLac} lượt mang mã không tra được về danh mục, ${saiNhomThuMon} lượt mang mục đích của VAI KHÁC (thủ môn ↔ cầu thủ sân), trên ${luotMd} lượt — ⚠️ với oNguoiCoMat=${bc.moiONguoi.length}/${CHI_SO_TRONG_TAI}; nếu < 22 thì NHÃN Ô của tệp có thể lệch do thẻ đỏ (R84), không phải engine sai`,
+      )
+    }
+  }
+
+  if (hang.length > 0) {
+    const tiLe = mocDuLoai / hang.length
+    soDo['AC-41.3:tiLeDuMucDich'] = tiLe
+    soDo['AC-41.3:mocDuMucDich'] = mocDuLoai
+    soDo['AC-41.3:soLoaiTrungBinh'] = tongSoLoai / hang.length
+    if (tiLe < TI_LE_MOC_DU_MUC_DICH) {
+      them(
+        'AC-41.3',
+        tiLe,
+        TI_LE_MOC_DU_MUC_DICH,
+        `có ≥ ${SO_MUC_DICH_TOI_THIEU} mục đích khác nhau ở ${mocDuLoai}/${hang.length} mốc (${(tiLe * 100).toFixed(1)}%); trung bình ${(tongSoLoai / hang.length).toFixed(2)} loại một mốc`,
+      )
+    }
+  }
+
+  if (mocCoSoHuu > 0) {
+    const tiLe = mocCoKem / mocCoSoHuu
+    soDo['AC-41.14:tiLeCoKem'] = tiLe
+    soDo['AC-41.14:mocCoKem'] = mocCoKem
+    soDo['AC-41.14:mocCoSoHuu'] = mocCoSoHuu
+    /*
+      Ba con số dưới đây là **bằng chứng** cho nửa *"nhắm vào người cầm bóng"*,
+      không phải một cổng — xem khối ⚠️⚠️ ở vòng đo. Chúng trả lời câu *"người
+      kèm có THẬT SỰ ở gần người cầm bóng không"* bằng mét.
+    */
+    soDo['AC-41.14:mocBenKiaCoKem'] = mocBenKiaCoKem
+    soDo['AC-41.14:soMocDoKhoang'] = mocDoKhoang
+    soDo['AC-41.14:kemGanNhatTrungBinh'] =
+      mocDoKhoang === 0 ? NaN : tongKemGan / mocDoKhoang
+    soDo['AC-41.14:kemXaNhat'] = kemXaNhat
+    soDo['AC-41.14:kemGanNhatToanTran'] =
+      dNhoNhat === Infinity ? NaN : dNhoNhat
+    if (tiLe < TI_LE_MOC_CO_KEM) {
+      them(
+        'AC-41.14',
+        tiLe,
+        TI_LE_MOC_CO_KEM,
+        `có người mang kem-nguoi ở ${mocCoKem}/${mocCoSoHuu} mốc đội kia giữ bóng (${(tiLe * 100).toFixed(1)}%)`,
+      )
+    }
+  }
+
+  if (soDoan > 0) {
+    const tiLe = doanDonDieu / soDoan
+    soDo['AC-41.15:tiLeDoanDonDieu'] = tiLe
+    soDo['AC-41.15:soDoan'] = soDoan
+    soDo['AC-41.15:soCap'] = soCapDoan
+    soDo['AC-41.15:capTang'] = capTang
+    soDo['AC-41.15:capTangMoHo'] = capTangMoHo
+    /*
+      ⚠️ **Cách đọc CÓ LỀ, báo chứ không gác.** Nó bỏ qua những cú tăng không
+      quá `LE_DAI` = 0,01 m — tức những cú tăng nằm **đúng ở độ phân giải của
+      tệp**, nơi không phân biệt được một người lùi lại 5 mm với một phép làm
+      tròn. Con số bị gác vẫn là cách đọc **chẵn** ở trên; cái này ở đây để
+      người đọc thấy **bao nhiêu phần** của thất bại là mô hình và bao nhiêu
+      phần là hai chữ số thập phân.
+    */
+    soDo['AC-41.15:tiLeDoanDonDieuCoLe'] = doanDonDieuCoLe / soDoan
+    soDo['AC-41.15:doanDonDieuCoLe'] = doanDonDieuCoLe
+    soDo['AC-41.15:doanDuoi2m'] = doanDuoi2
+    soDo['AC-41.15:capTrungBinhMotDoan'] = soCapDoan / soDoan
+    if (tiLe < TI_LE_DOAN_DON_DIEU) {
+      them(
+        'AC-41.15',
+        tiLe,
+        TI_LE_DOAN_DON_DIEU,
+        `${doanDonDieu}/${soDoan} đoạn kèm đơn điệu (${(tiLe * 100).toFixed(1)}%); ${capTang}/${soCapDoan} cặp mốc TĂNG khoảng cách, trong đó ${capTangMoHo} cặp tăng không quá ${LE_DAI} m`,
       )
     }
   }

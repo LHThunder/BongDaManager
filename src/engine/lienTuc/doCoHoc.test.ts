@@ -14,6 +14,7 @@ import {
   type Ve,
 } from './doCoHoc'
 import {
+  BANG_MA_MUC_DICH,
   dungTepXuat,
   KHOA_BONG,
   KHOA_NGUOI,
@@ -557,6 +558,19 @@ function oDungYen(): { x: number; y: number }[] {
 function hangSach(t: number): number[] {
   const hang: number[] = [t, 50, 34, 0, 0]
   for (const d of oDungYen()) hang.push(d.x, d.y, 0)
+
+/*
+  ⚠️⚠️ **22 CỘT MỤC ĐÍCH, VÀ `tsc` KHÔNG BAO GIỜ BẮT CHỖ NÀY** (T848).
+
+  `hang` khai kiểu `readonly (readonly number[])[]`, nên một hàng **thiếu 22
+  cột** vẫn biên dịch xanh trong khi `khoa_muc_dich` khai rằng chúng có. Tệp
+  giả khi ấy **nói sai về chính nó**, và bộ đo đọc cột mục đích sẽ ném
+  *"hàng thiếu cột N"* — một lỗi đi ra ở một file khác, một task sau.
+
+  📌 Mã `0` (`giu-vi-tri`) ở đây là đúng nghĩa: tệp này đứng yên, không ai được
+  phân vai, và `mucDich.ts` ghim rằng mã 0 nghĩa *"chưa ai quyết định gì"*.
+*/
+  for (let i = 0; i < 22; i += 1) hang.push(0)
   return hang
 }
 
@@ -568,10 +582,17 @@ function tepSach(soMoc = 4): TepXuat {
   o.push(...MA_TRONG_TAI)
   return {
     dinh_dang: {
-      phien_ban: 1,
+      /*
+        `2`, không `1` (T848): tệp giả này mang **hình dạng v2** — 22 cột mục
+        đích — nên khai `phien_ban: 1` là để nó nói sai về chính nó. Trường là
+        `number` nên `tsc` không bắt, và `doCoHoc` **không đọc** `phien_ban`,
+        nên chỗ này chỉ có con mắt người gác.
+      */
+      phien_ban: 2,
       don_vi_do_dai: 'met',
       don_vi_thoi_gian: 'giay',
       goc_toa_do: 'test',
+      ma_muc_dich: BANG_MA_MUC_DICH,
     },
     khoi_dau: {
       ma_tran: MA,
@@ -589,6 +610,7 @@ function tepSach(soMoc = 4): TepXuat {
     moc: {
       khoa_bong: [...KHOA_BONG],
       khoa_nguoi: [...KHOA_NGUOI],
+      khoa_muc_dich: o.slice(0, 22),
       hang: Array.from({ length: soMoc }, (_, i) => hangSach(i)),
     },
     tinh_huong: [],
@@ -951,7 +973,21 @@ describe('phép đo ĐỘC LẬP thứ tự cột (T742, AC-45.6)', () => {
     const bongMoi = [...bongCu].reverse()
     const iNguoi = nguoiMoi.map((k) => nguoiCu.indexOf(k))
     const iBong = bongMoi.map((k) => bongCu.indexOf(k))
-    const soO = (tep.moc.hang[0]!.length - 1 - bongCu.length) / nguoiCu.length
+    /*
+      ❗❗ **PHÉP CHIA NÀY VỠ BẰNG SỐ HỌC KHI 22 CỘT MỤC ĐÍCH VÀO** (T848), và
+      nó vỡ **không qua `tsc`**: trước T848 nó là `(80 − 1 − 4) / 3 = 25`; nếu
+      không trừ `khoa_muc_dich` thì nó thành `(102 − 1 − 4) / 3 = 32,33…` —
+      **không nguyên** — nên vòng dưới đọc `r[goc + i]` **ngoài biên** và dấu
+      `!` che mất `undefined`. Phép kiểm đảo cột sẽ đỏ với một thông điệp không
+      nói gì về nguyên nhân.
+
+      📌 Mục đích **không bị đảo**: mỗi ô người có đúng **một** cột mục đích,
+      nên không có thứ tự nào để đảo. Chúng được **chép lại nguyên khối** ở cuối
+      hàng, đúng chỗ `khoa_muc_dich` nói chúng ở.
+    */
+    const soMucDich = tep.moc.khoa_muc_dich.length
+    const soO =
+      (tep.moc.hang[0]!.length - 1 - bongCu.length - soMucDich) / nguoiCu.length
     const hang = tep.moc.hang.map((r) => {
       const ra: number[] = [r[0]!]
       for (const i of iBong) ra.push(r[1 + i]!)
@@ -959,9 +995,19 @@ describe('phép đo ĐỘC LẬP thứ tự cột (T742, AC-45.6)', () => {
         const goc = 1 + bongCu.length + o * nguoiCu.length
         for (const i of iNguoi) ra.push(r[goc + i]!)
       }
+      const gocMd = 1 + bongCu.length + soO * nguoiCu.length
+      for (let k = 0; k < soMucDich; k += 1) ra.push(r[gocMd + k]!)
       return ra
     })
-    return { ...tep, moc: { khoa_bong: bongMoi, khoa_nguoi: nguoiMoi, hang } }
+    return {
+      ...tep,
+      moc: {
+        khoa_bong: bongMoi,
+        khoa_nguoi: nguoiMoi,
+        khoa_muc_dich: tep.moc.khoa_muc_dich,
+        hang,
+      },
+    }
   }
 
   it('đảo thứ tự cột cho KẾT QUẢ Y NGUYÊN trên tệp thật', () => {

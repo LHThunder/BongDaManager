@@ -2,6 +2,7 @@ import type { CauHinhTran, TrangThaiTran } from '../tran'
 import { tongPhutTran } from '../tran'
 import { dieuKienTuMaTran, type DieuKienTran } from './dieuKien'
 import { docMoc, KHONG_AI_GIU, type LoMoc } from './loMoc'
+import { CAC_MUC_DICH, maMucDich, type MucDich } from './mucDich'
 import {
   CHI_SO_BONG,
   CHI_SO_TRO_LY_1,
@@ -51,7 +52,7 @@ import { laTamDanhDau } from './vatLyBong'
 */
 
 /** Phiên bản định dạng tệp xuất. Tăng khi hình dạng đổi, không khi nội dung đổi. */
-export const PHIEN_BAN_TEP = 1
+export const PHIEN_BAN_TEP = 2
 
 /** Số chữ số thập phân cho một con số **mét** trong tệp. */
 export const SO_LE_MET = 2
@@ -107,6 +108,26 @@ export const KHOA_BONG = ['x', 'y', 'z', 'nguoi_giu'] as const
 /** Tên các cột của **mỗi** ô người trong khối mỏng. */
 export const KHOA_NGUOI = ['x', 'y', 'huong_nguoi'] as const
 
+/**
+ * Bảng tra **mã số → tên mục đích** của `dinh_dang.ma_muc_dich` (T848, AC-41.2).
+ *
+ * ❗❗ **CHIỀU NGƯỢC với `maMucDich`, và vì thế nó phải được SUY RA.**
+ * `mucDich.ts` khai `maMucDich: Record<MucDich, number>` — **tên → mã**, vì đó
+ * là chiều mà engine dùng khi ghi. Tệp xuất cần chiều kia: người đọc tệp thấy
+ * số `2` và phải tra ra `kem-nguoi`. Viết tay bảng ngược là dựng **nguồn sự
+ * thật thứ hai** cho cùng một danh mục — đúng cái mà chú thích của
+ * `CAC_MUC_DICH` cấm bằng chữ: *"thêm một mục vào `maMucDich` mà quên mảng này
+ * thì `tsc` KHÔNG đỏ"*. `Object.entries` thì không quên được.
+ *
+ * 📌 Khoá là **chuỗi** vì JSON không có khoá số: `JSON.stringify` biến mọi khoá
+ * thành chuỗi, nên khai nó là `Record<string, …>` ngay ở đây là khai đúng thứ
+ * sẽ nằm trong tệp, chứ không khai một thứ rồi ghi ra một thứ khác.
+ */
+export const BANG_MA_MUC_DICH: Readonly<Record<string, MucDich>> =
+  Object.fromEntries(
+    CAC_MUC_DICH.map((ten) => [String(maMucDich[ten]), ten]),
+  )
+
 export interface NguoiTrongTep {
   readonly ma: string
   readonly uuid: string
@@ -132,7 +153,45 @@ export interface KhoiDau {
 export interface KhoiMocMong {
   readonly khoa_bong: readonly string[]
   readonly khoa_nguoi: readonly string[]
-  /** Mỗi hàng: `[t, ...bóng, ...từng ô người]`. */
+  /**
+   * Tên **22 cột mục đích**, nối **sau** khối 25 ô người (T848, D151).
+   *
+   * ❗❗ **Nó mang ĐÚNG 22 mã ngắn đầu của `khoi_dau.o`, và sự trùng lặp ấy là
+   * CHỦ Ý.** `khoi_dau.o` có **25** ô — 22 cầu thủ rồi ba trọng tài — còn mục
+   * đích chỉ có nghĩa cho 22 ô đầu. Chép lại đúng 22 tên ấy ở đây tốn ~150
+   * byte một tệp và mua hai thứ:
+   *
+   * - Cột thứ `k` **ánh xạ về cùng ô** với `khoi_dau.o[k]`, nên hai bảng không
+   *   thể lệch nhau — chúng dẫn từ **một** lời gọi `maCuaO`.
+   * - `tepXuat.test.ts` ràng `khoa_muc_dich === khoi_dau.o.slice(0, 22)`, nên
+   *   một **lệch một bậc** ở chỗ nối cột làm phép kiểm đỏ. Không có bảng này
+   *   thì 22 cột là 22 số **không ai đối chiếu được với gì**.
+   *
+   * ❗❗ **NHƯNG BẢNG NÀY KHÔNG NÓI ĐƯỢC *"CỘT THỨ `k` THUỘC AI"* Ở MỌI MỐC, VÀ
+   * CHỖ ẤY LÀ MỘT LỖ CÓ TỪ SPEC 007 — `T848` KHÔNG tạo ra nó và KHÔNG sửa được
+   * nó** (soát đối kháng 2026-12-01, **R84**).
+   *
+   * `doiHinhTrenSan` (`tran.ts:505`) dựng danh sách bằng `continue` + `push`,
+   * nên mảng **DỒN LẠI** khi một người rời sân: sau một thẻ đỏ cho ô viên thứ
+   * `k`, ô `k` nhận người của ô viên `k+1`, và `maCuaO` để trống **ô CUỐI** của
+   * đội ấy (`new Array(25).fill('')` rồi điền theo `oCuaNguoiTrenSan`) — **không
+   * phải** ô của người bị đuổi. Mà `khoi_dau.o` là **một ảnh chụp LÚC HẾT TRẬN**
+   * cho cả tệp. Hệ quả: với mọi mốc **trước** thẻ đỏ, nhãn của những ô sau ô
+   * viên ấy **lệch một bậc**.
+   *
+   * 📌 **Điều ấy đúng với `khoa_nguoi` y như với `khoa_muc_dich`** — nó là một
+   * tính chất của `khoi_dau.o`, không của 22 cột mới. 22 cột mục đích chỉ **thừa
+   * hưởng** nó, và chúng vẫn ánh xạ **đúng cùng ô** với ba cột `x`/`y`/`huong`
+   * của ô ấy, nên không có một lớp sai mới nào. Sửa gốc là đổi `khoi_dau.o`
+   * thành một bảng **theo thời gian** — một thay đổi hợp đồng của spec 007, cần
+   * task riêng.
+   */
+  readonly khoa_muc_dich: readonly string[]
+  /**
+   * Mỗi hàng: `[t, ...bóng, ...từng ô người, ...22 mã mục đích]`.
+   *
+   * Độ dài là một **mệnh đề kiểm được**: `1 + 4 + 25×3 + 22 =` **102**.
+   */
   readonly hang: readonly (readonly number[])[]
 }
 
@@ -155,7 +214,21 @@ export interface CauThuTrongKhung {
   readonly trang_thai: TrangThaiNguoi
   /** Hành động tức thời — **chưa có từ vựng nào trong engine**, xem ghi chú. */
   readonly hanh_dong: string | null
-  /** Mục đích — **US-40 của spec 009**, xem ghi chú. */
+  /**
+   * Mục đích, dạng **chuỗi**, của khung dày — còn `null`, và `T849` điền nó.
+   *
+   * 🐞 **Chú thích cũ ở đây nói SAI hai lần, sửa ở T848:** nó khai mục đích là
+   * *"**US-40** của spec 009"* và *"người dùng đã chốt **tám** loại trở lên"*.
+   * `spec.md` chốt **US-41** (mục đích là của người **không cầm bóng**; US-40
+   * là hình khối đội), và danh mục thật ở `mucDich.ts` có **SÁU** mã — bốn mục
+   * đích sân cộng hai của thủ môn.
+   *
+   * 📌 **Và danh mục ấy nay TỒN TẠI, nên trường này `null` vì một lý do khác
+   * hẳn:** khối **mỏng** đã mang mục đích ở **mọi mốc** từ T848 (`khoa_muc_dich`,
+   * 22 cột mã số) — tức **AC-41.2 đã đạt**. Trường này là dạng **chuỗi** của
+   * cùng thông tin cho khung dày, và nó đợi `T849`, vốn **buộc** phải đi cùng
+   * `hanh_dong` (AC-41.8) và từ vựng hành động của `T844`/`T845`.
+   */
   readonly muc_dich: string | null
 }
 
@@ -177,6 +250,14 @@ export interface TepXuat {
     readonly don_vi_do_dai: 'met'
     readonly don_vi_thoi_gian: 'giay'
     readonly goc_toa_do: string
+    /**
+     * Bảng tra **mã số → tên mục đích** cho 22 cột của khối mỏng (T848).
+     *
+     * 📌 Nó ở `dinh_dang` chứ ở `khoi_dau` vì nó là một thuộc tính của **định
+     * dạng tệp**, không của trận: hai trận khác nhau có cùng bảng này, và
+     * `PHIEN_BAN_TEP` là thứ đổi khi bảng đổi.
+     */
+    readonly ma_muc_dich: Readonly<Record<string, MucDich>>
   }
   readonly khoi_dau: KhoiDau
   readonly nhat_ky: readonly DongNhatKy[]
@@ -255,6 +336,19 @@ function hangCuaLo(lo: LoMoc, chiSoMocDau: number): readonly number[][] {
       const t = m.cacThucThe[o]!
       hang.push(tron(t.x, SO_LE_MET), tron(t.y, SO_LE_MET), tron(t.huong, SO_LE_GOC))
     }
+    /*
+      22 mã mục đích, nối **sau** cả khối 25 ô (T848, **D151**).
+
+      ❗ **Không làm tròn, không đổi đơn vị:** đây là **mã**, không phải một số
+      đo. `tron` ở đây sẽ là một phép vô nghĩa đi kèm một rủi ro — nó biến mã
+      thành `number` qua một đường có `-0`.
+
+      📌 **Nối SAU chứ không chen vào `khoa_nguoi`**, và lý lẽ ở `D151`: khoá
+      thứ tư của `KHOA_NGUOI` sẽ cấp mã mục đích cho **ba trọng tài** — 19.320 ô
+      mang một giá trị không tra được về danh mục nào, trong chính tệp mà
+      AC-45.6 dùng làm **nguồn đo** — và còn đắt hơn 38.624 byte.
+    */
+    for (const md of m.cacMucDich) hang.push(md)
     ra.push(hang)
   }
   return ra
@@ -282,12 +376,19 @@ function khungDayCuaMoc(
       trang_thai: trangThaiCuaNguoi(tocDo, o === m.nguoiGiu, b.z),
       /*
         ⚠️ Hai khoá này có mặt vì mục 15 đòi **tám** khoá, và chúng mang `null`
-        vì engine **chưa có** thứ để điền:
+        vì engine **chưa có** thứ để điền **ở dạng này**:
           - `hanh_dong` ("dao_chan", "tac_bong"…) cần một từ vựng hành động mà
             spec 007 không dựng — `LoaiHanhDong` chỉ có bốn giá trị, và chúng là
-            **đường bóng**, không phải động tác.
-          - `muc_dich` là **US-40 của spec 009**, nơi người dùng đã chốt "tám
-            loại trở lên" khi `/clarify`.
+            **đường bóng**, không phải động tác. `T844`/`T845` dựng từ vựng ấy.
+          - `muc_dich` là **US-41** của spec 009 — danh mục **SÁU** mã ở
+            `mucDich.ts`, không "tám loại trở lên". 🐞 Hai chữ ấy ("US-40" và
+            "tám") là **chú thích sai**, sửa ở `T848`.
+
+        📌 **Khối MỎNG đã mang mục đích ở mọi mốc từ `T848`** (`khoa_muc_dich`,
+        22 cột mã số) — nên AC-41.2 **không** đợi hai khoá này. `T849` điền dạng
+        chuỗi cho khung dày, và nó đợi `hanh_dong` vì `AC-41.8` buộc hai khoá
+        đi cùng một task.
+
         Điền bừa một chuỗi vào đây là nói dối trong một tệp mà AC-45.6 dùng làm
         **nguồn đo**.
       */
@@ -365,12 +466,19 @@ export function dungTepXuat(cauHinh: CauHinhTran): TepXuat {
   }
 
   const dieuKien = dieuKienTuMaTran(cauHinh.maTran)
+  /*
+    Một ảnh chụp **duy nhất** của bảng ô, dùng cho **cả** `khoi_dau.o` và
+    `moc.khoa_muc_dich` — nên hai bảng ấy không thể lệch nhau, dù `maCuaO` đọc
+    `trenSan` vốn đổi theo thay người và thẻ đỏ.
+  */
+  const oCuoiTran = maCuaO(lt.tran, maNgan)
   return {
     dinh_dang: {
       phien_ban: PHIEN_BAN_TEP,
       don_vi_do_dai: 'met',
       don_vi_thoi_gian: 'giay',
       goc_toa_do: 'goc san phia doi nha, x doc theo chieu dai, y theo chieu rong',
+      ma_muc_dich: BANG_MA_MUC_DICH,
     },
     khoi_dau: {
       ma_tran: cauHinh.maTran,
@@ -388,7 +496,7 @@ export function dungTepXuat(cauHinh: CauHinhTran): TepXuat {
       gio_toc_do: tron(dieuKien.tocDoGio, SO_LE_MET),
       gio_huong: tron(dieuKien.huongGio, SO_LE_GOC),
       nguoi: bangNguoi(lt.tran, maNgan),
-      o: maCuaO(lt.tran, maNgan),
+      o: oCuoiTran,
     },
     /*
       ⚠️ **Nhật ký dựng từ `ungVien`, KHÔNG từ `dongSuKien` — đó là cả nghĩa
@@ -404,7 +512,12 @@ export function dungTepXuat(cauHinh: CauHinhTran): TepXuat {
       lt.tran.ungVien.map((uv) => uv.suKien),
       maNgan,
     ),
-    moc: { khoa_bong: KHOA_BONG, khoa_nguoi: KHOA_NGUOI, hang },
+    moc: {
+      khoa_bong: KHOA_BONG,
+      khoa_nguoi: KHOA_NGUOI,
+      khoa_muc_dich: oCuoiTran.slice(0, CHI_SO_TRONG_TAI),
+      hang,
+    },
     tinh_huong: tinhHuong,
   }
 }

@@ -263,14 +263,41 @@ quả bóng**.
 
 - [ ] AC-41.1 — KHI hệ thống tính một mốc THÌ **mỗi** cầu thủ không cầm bóng PHẢI mang đúng
       **một** mục đích thuộc danh mục ở mục 3.1.
+      > ✅✅ **ĐẠT — đo ở `T866`, 2026-12-01: `0 / 1.279.583` lượt sai** trên 10 mã.
+      > Phép đo đòi **hai** điều, vì mục 3.1 là **hai** bảng: (i) mã tra được về bảng
+      > `ma_muc_dich` của chính dữ liệu trận, và (ii) **đúng bảng của vai ấy** — thủ môn mang
+      > mục đích thủ môn, cầu thủ sân mang mục đích sân. Một thủ môn mang `giu-vi-tri` thoả (i)
+      > mà vỡ (ii), nên một phép kiểm chỉ hỏi *"mã có trong bảng không"* sẽ **xanh mà sai**.
 - [ ] AC-41.2 — KHI cùng điều kiện ấy THÌ mục đích của từng người PHẢI có trong **dữ liệu trận
       xuất ra**, ở **mọi mốc**, dưới dạng một **mã ngắn** tra được về danh mục ở mục 3.1 — không
       phải tên đầy đủ. *(Người dùng chốt 2026-11-27: ghi ở mọi mốc, nhưng bằng mã ngắn.)*
+      > ✅ **ĐẠT — `T848`, 2026-12-01**, sau khi người dùng chốt kéo việc ấy từ lát 4 lên lát 1.
+      > 22 cột mã số nối sau khối 25 ô; một hàng đi **80 → 102** số; bảng tra mã → tên nằm ở
+      > khối định dạng và được **suy ra** từ bảng mã của engine chứ không viết tay chiều ngược.
+      > ⚠️ **Ba ô trọng tài KHÔNG có cột mục đích**, và đó là một phép kiểm: cấp mã cho chúng là
+      > đưa **19.320 ô** không tra được vào chính dữ liệu dùng làm nguồn đo.
+      > 📌 Khung **dày** còn mang mục đích dạng rỗng; nó đợi `T849`. Nhưng AC này **không** đợi
+      > nó: khung dày chỉ có ~1.013 khung so với 6.440 hàng mỏng, nên nó không thoả được
+      > *"ở mọi mốc"*.
 - [ ] AC-41.21 — KHI một trận 90 phút được xuất ra THÌ dữ liệu trận PHẢI vẫn dưới **11.000.000
       byte**, và phép đo PHẢI báo số **trước và sau** khi thêm mục đích cùng hành động.
+      > 📊 **Nửa MỤC ĐÍCH đã đo và báo (`T848`, 2026-12-01):** ca xấu trong 20 mã
+      > **5.358.685 → 5.642.305** byte, tức **48,72% → 51,30%** của trần — **+283.620 byte**.
+      > Dự báo bằng số học của bản thiết kế là **+283.387**; lệch **233 byte**, **0,08%**.
+      > ⚠️ Con số *"trước"* phải được chốt **trước** khi cột mục đích vào, nên nó được đo ngay
+      > trong lượt ấy; nếu không thì phép đo ở lát 4 chỉ còn một nửa.
+      > ⏳ **Nửa HÀNH ĐỘNG vẫn chưa đo** — nó thuộc lát 4, và khối **dày** mới là chỗ co giãn:
+      > kích thước dữ liệu trận đi theo **số tình huống**, không theo số hàng mỏng.
 - [ ] AC-41.3 — KHI đo trên một trận đầy đủ THÌ ở ít nhất **80%** số mốc PHẢI có **từ 3 mục
       đích khác nhau trở lên** đang cùng diễn ra trên sân.
       *(Hôm nay con số này là **1**, ở 100% số mốc.)*
+      > ✅ **ĐẠT — đo ở `T866`, 2026-12-01: `1 → 6,00` loại một mốc, ở `100,00%` số mốc**
+      > (60.340/60.340 trên 10 mã). Tức **cả** danh mục sáu mã cùng diễn ra ở mọi mốc.
+      > 🧮 **Nhưng con số ấy có ÍT SỨC PHÂN BIỆT, và nói ra điều đó quan trọng hơn con số:**
+      > khi AC-41.1 và AC-41.14 đúng thì mỗi mốc **buộc** có ≥ 3 mã — hai thủ môn mang hai mục
+      > đích thủ môn **khác nhau**, cộng ít nhất một `kem-nguoi`. Nên AC này **không thể đỏ một
+      > mình**, và một phép kiểm ngược chứng điều ấy chứ không chỉ khai. Thứ nó còn gác là ca
+      > **thủ môn bị thẻ đỏ**, lúc danh mục thủ môn rơi khỏi sân.
 - [ ] AC-41.4 — KHI đo hướng dịch chuyển của 22 cầu thủ giữa hai mốc liên tiếp THÌ ở ít nhất
       **70%** số cặp mốc PHẢI có **ít nhất hai nhóm hướng** cách nhau trên **90°**, trong đó
       *nhóm hướng* là một tập vectơ lệch nhau dưới **45°** và chỉ tính vectơ dài trên **0,2 m**.
@@ -342,8 +369,36 @@ quả bóng**.
 
 - [ ] AC-41.14 — KHI đội đối phương cầm bóng THÌ PHẢI có **ít nhất một** cầu thủ mang mục đích
       `kem-nguoi` nhắm vào người cầm bóng, ở ít nhất **90%** số mốc đội ấy giữ bóng.
+      > ❌❌ **CHƯA ĐẠT — đo ở `T866`, 2026-12-01: `70,63%`** (42.418/60.057 mốc trên 10 mã),
+      > thiếu **19,4 điểm**.
+      > 🐞 **Nhưng nó đỏ vì HAI ĐỊNH NGHĨA, không vì một hành vi thiếu — và chẩn đoán là một
+      > tỉ số BẰNG ĐÚNG 1:** cả **17.639 / 17.639** mốc *"không ai kèm"* đều có người kèm ở
+      > **đội kia**. Engine chia vai theo **bên tổ chức pha**; phép đo đọc *"đội có bóng"* theo
+      > **lần chạm gần nhất**, vì đó là thứ duy nhất dữ liệu trận mang. Hai câu lệch nhau ở
+      > **29,4%** số mốc.
+      > 📌 **Nửa *"nhắm vào người cầm bóng"* thì ĐÚNG theo cấu trúc** và đã được ghim riêng:
+      > người gần người cầm bóng nhất được chia vai kèm **trước mọi ai khác**. Phép đo báo kèm
+      > thêm khoảng cách thật — **4,42 m** trung bình, gần nhất **3,7902 m** — làm bằng chứng,
+      > không làm cổng.
+      > ⏳ **Đường xử là một quyết định của người dùng**, vì cả ba đường đều có giá: sửa engine
+      > đọc người chạm (đổi hành vi, dịch mọi con số nền), thêm một cột *"đội tổ chức pha"* vào
+      > dữ liệu trận (nới cách đọc AC), hay nhận `70,63%` và để lát 2 / spec 008 trả.
 - [ ] AC-41.15 — KHI một cầu thủ mang mục đích ấy THÌ khoảng cách của anh ta tới người cầm bóng
       PHẢI giảm qua các mốc cho tới khi dưới **2 m**, hoặc cho tới khi bóng đổi chủ.
+      > ❌ **CHƯA ĐẠT — đo ở `T866`, 2026-12-01: `49,23%` đoạn kèm đơn điệu** (797/1.619 trên
+      > 10 mã). Ngưỡng là **100%**, và đó là **nguyên văn AC** — nó không có ngoặc nào cho một
+      > tỉ lệ, nên phép đo không được tự chọn một ngưỡng thấp hơn.
+      > 🐞 **Ba phần tư thất bại là PHÉP LÀM TRÒN:** 2.038/15.733 cặp mốc tăng khoảng cách
+      > (**12,95%**), nhưng **1.572 — 77,1%** tăng không quá **0,01 m**, tức đúng ở độ phân giải
+      > hai chữ số của dữ liệu trận. Cách đọc có lề ấy cho **78,88%**. Cả hai con số được báo;
+      > con số bị **gác** là cách đọc chẵn.
+      > 📌 **Nhánh *"dưới 2 m"* KHÔNG đạt được, và đó là chủ ý:** phép tách người thi hành sàn
+      > **3,8 m**, nên một người kèm không vào được 2 m dù anh ta làm gì. Đo thật: **0** đoạn
+      > nào xuống dưới 2 m, và gần nhất cả trận là **3,7902 m** — đúng sàn. AC thoả qua nhánh
+      > thứ hai của chính nó, *"hoặc cho tới khi bóng đổi chủ"*.
+      > ⏳ Vế này cũng chịu cùng chỗ lệch định nghĩa của **AC-41.14**: một đoạn kèm bị **băm**
+      > mỗi lần hai cách đọc *"đội có bóng"* lệch nhau, nên 49,23% là một con số **bị nén
+      > xuống** bởi chuyện ấy, không chỉ bởi mô hình.
 
 
 ---

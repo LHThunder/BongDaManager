@@ -6,10 +6,15 @@ import {
   CHENH_NGANG_TOI_THIEU,
   doMucDich,
   GOC_HAI_NHOM_TOI_THIEU,
+  KHOANG_KEM_DAT,
   LE_GOC_CAP,
   QUANG_VECTO_TOI_THIEU,
+  SO_MUC_DICH_TOI_THIEU,
   TI_LE_CAP_MOC_TOI_THIEU,
+  TI_LE_DOAN_DON_DIEU,
   TI_LE_DUNG_IM_TOI_DA,
+  TI_LE_MOC_CO_KEM,
+  TI_LE_MOC_DU_MUC_DICH,
   TI_LE_MOC_TOI_THIEU,
   TI_LE_VUOT_TOI_DA,
   TUONG_QUAN_TOI_THIEU,
@@ -17,6 +22,7 @@ import {
   type VeMucDich,
 } from './doMucDich'
 import {
+  BANG_MA_MUC_DICH,
   dungTepXuat,
   KHOA_BONG,
   KHOA_NGUOI,
@@ -62,12 +68,16 @@ describe('phép đo CÓ MẪU THẬT — chống rỗng (T822)', () => {
     0 mẫu trả về "không vi phạm" **y hệt** một vế đã đo xong và đạt. Số mẫu là
     thứ duy nhất phân biệt hai chuyện ấy.
   */
-  it('bảy vế có mẫu, và danh sách vế rỗng được KHAI RA chứ không im', () => {
+  it('mười một vế có mẫu, và danh sách vế rỗng được KHAI RA chứ không im', () => {
     const rong = CAC_VE_MUC_DICH.filter((v) => (KQ.soMau[v] ?? 0) === 0)
     expect(rong.slice().sort()).toEqual(VE_CHUA_CO_MAU_MUC_DICH.slice().sort())
     expect(VE_CHUA_CO_MAU_MUC_DICH).toEqual([])
-    // Năm vế của T822/T823 cộng **hai** vế của T830 (AC-41.4, AC-41.7).
-    expect(CAC_VE_MUC_DICH).toHaveLength(7)
+    /*
+      Năm vế của T822/T823, **hai** của T830 (AC-41.4, AC-41.7), và **bốn** của
+      T866 (AC-41.1, AC-41.3, AC-41.14, AC-41.15) — bốn vế chỉ đo được sau khi
+      `T848` nối 22 cột mục đích vào khối mỏng.
+    */
+    expect(CAC_VE_MUC_DICH).toHaveLength(11)
   })
 
   it('⚠️ CHỐNG RỖNG — AC-40.1: 1.748 mốc thoả điều kiện, không 2', () => {
@@ -198,6 +208,109 @@ describe('phép đo CÓ MẪU THẬT — chống rỗng (T822)', () => {
     expect(KQ.soDo['AC-41.7:mocVuot']).toBe(938)
     // Và dải mờ là **4** mốc trên 5.978: phép làm tròn tệp không quyết định gì.
     expect(KQ.soDo['AC-41.7:mocMoHoVuot']).toBe(4)
+  })
+
+  it('⚠️ CHỐNG RỖNG — AC-41.1: 129.808 lượt, và ô đang cầm bóng BỊ LOẠI', () => {
+    /*
+      Mẫu là **lượt** (mốc × ô người), loại ô `nguoi_giu` của mốc ấy. So với
+      AC-41.6 — cùng cách loại, nhưng AC-41.6 đếm **cặp** mốc nên nó thiếu đúng
+      một mốc: `129.808 − 129.786 = 22`, tức mốc đầu trận cộng những mốc mà
+      `nguoi_giu < 0` (lúc ấy AC-41.1 có đủ 22 ô, AC-41.6 cũng vậy, nhưng
+      AC-41.6 bỏ mốc 0 vì nó không có mốc trước).
+    */
+    expect(KQ.soMau['AC-41.1']).toBe(129808)
+    expect(KQ.soDo['AC-41.1:soLuot']).toBe(129808)
+    // ✅ **ĐẠT, và đạt bằng 0 — không một lượt nào sai.**
+    expect(KQ.soDo['AC-41.1:maLacDanhMuc']).toBe(0)
+    expect(KQ.soDo['AC-41.1:saiNhomThuMon']).toBe(0)
+  })
+
+  it('⚠️ CHỐNG RỖNG — AC-41.3: 5.980 mốc, và SÁU loại ở mỗi mốc', () => {
+    /*
+      ❗❗ **Con số `6,00` không phải một kết quả tốt đẹp tình cờ — nó là HỆ QUẢ
+      CẤU TRÚC, và nói ra điều ấy quan trọng hơn con số.** Nhưng hệ quả của
+      **cái gì** thì bản trước của chú thích này **nói SAI**, và soát đối kháng
+      ngày 2026-12-01 bắt được:
+
+      🐞 **Bản trước khai *"AC-41.1 + AC-41.14 ⇒ AC-41.3"*, và điều đó KHÔNG
+      ĐÚNG.** AC-41.1 chỉ đòi mỗi thủ môn mang **một** mục đích **thuộc bảng thủ
+      môn** — nó **không** đòi hai thủ môn mang **hai mã khác nhau**. Nên một tệp
+      cho **cả hai** thủ môn mã `giu-khung` và **mọi** cầu thủ sân mã
+      `kem-nguoi` thoả AC-41.1 **và** AC-41.14 mà chỉ có **hai** mã ⇒ AC-41.3
+      **đỏ một mình**. Một `it` ngược dưới đây dựng đúng tệp ấy.
+
+      🧮 **Mệnh đề ĐÚNG, và nó yếu hơn một bậc:** AC-41.1 + AC-41.14 cho **≥ 2**
+      mã (một mã thủ môn cộng `kem-nguoi`). Mã **thứ ba** đến từ một tính chất
+      của **ENGINE**, không của AC: `phanMucDich` cho thủ môn `giu-khung` khi đối
+      phương cầm bóng và `bo-tro-hang-thu` khi không — nên hai thủ môn của hai
+      đội **luôn** mang hai mã khác nhau. Đó là một mệnh đề được ghim ở
+      `mucDich.test.ts`, không ở spec.
+
+      ⚠️ Hệ quả về **sức phân biệt** thì không đổi: `100%` xanh ngay khi hai vế
+      kia xanh **và** engine giữ tính chất ấy. Thứ nó còn gác là (a) ca thủ môn
+      bị thẻ đỏ, và (b) ngày ai đổi `phanMucDich` cho cả hai thủ môn cùng một mã.
+    */
+    expect(KQ.soMau['AC-41.3']).toBe(5980)
+    expect(KQ.soDo['AC-41.3:mocDuMucDich']).toBe(5980)
+    expect(KQ.soDo['AC-41.3:tiLeDuMucDich']).toBe(1)
+    // Sáu — tức **cả** danh mục cùng diễn ra ở mọi mốc, không chỉ ba.
+    expect(KQ.soDo['AC-41.3:soLoaiTrungBinh']).toBe(6)
+    expect(KQ.soDo['AC-41.3:soLoaiTrungBinh']).toBeGreaterThan(
+      SO_MUC_DICH_TOI_THIEU,
+    )
+  })
+
+  it('⚠️ CHỐNG RỖNG — AC-41.14: 5.978 mốc, và 1.647 mốc KHÔNG ai kèm', () => {
+    /*
+      ❗❗ **CẢ 1.647 mốc ấy có người kèm ở ĐỘI KIA — tỉ lệ 1,000, không 0,9 hay
+      0,5.** Đó là một chẩn đoán, không một con số phụ: nó nói rằng
+      `phanMucDich` **luôn** phát người kèm, chỉ phát cho bên mà **bộ đo** gọi
+      là bên tấn công. Hai định nghĩa *"đội có bóng"* lệch nhau:
+
+        - engine chia vai theo **`pha.doi`** — bên **tổ chức pha** của v6;
+        - bộ đo đọc theo **lần chạm gần nhất**, vì đó là thứ duy nhất tệp mang.
+
+      Hai câu ấy lệch ở mọi mốc mà một pha do bên A tổ chức nhưng bên B vừa
+      chạm bóng — chuyện thường ở một pha kết thúc bằng `mat-bong`.
+
+      📌 **Nên 72,4% KHÔNG phải một lỗ hành vi**, và phép kiểm này ghim đúng
+      điều đó bằng một tỉ số **bằng 1**: ngày con số ấy tụt xuống dưới 1 thì mới
+      có một mốc engine thật sự không phát người kèm, và khi ấy chẩn đoán đổi.
+    */
+    expect(KQ.soMau['AC-41.14']).toBe(5978)
+    expect(KQ.soDo['AC-41.14:mocCoKem']).toBe(4331)
+    const thieu = 5978 - 4331
+    expect(thieu).toBe(1647)
+    expect(KQ.soDo['AC-41.14:mocBenKiaCoKem']).toBe(thieu)
+    /*
+      Bằng chứng cho nửa *"nhắm vào người cầm bóng"*: người kèm gần nhất cách
+      người cầm bóng **4,12 m** trung bình, và **gần nhất cả trận 3,7908 m** —
+      tức **đúng sàn `SAN_GIAN_NGUOI = 3,8` m** mà `tachChen` thi hành. Không
+      một mốc nào dưới sàn, nên phép kèm đang chạm đúng cái trần vật lý của nó.
+    */
+    expect(KQ.soDo['AC-41.14:soMocDoKhoang']).toBe(1752)
+    expect(KQ.soDo['AC-41.14:kemGanNhatTrungBinh']).toBeCloseTo(4.1242, 3)
+    expect(KQ.soDo['AC-41.14:kemGanNhatToanTran']).toBeCloseTo(3.7908, 3)
+  })
+
+  it('⚠️ CHỐNG RỖNG — AC-41.15: 160 đoạn kèm, 1.577 cặp mốc', () => {
+    /*
+      Mẫu là **đoạn kèm**, không mốc: một đoạn là dãy mốc liền nhau cùng người
+      cầm bóng **và** cùng tập người kèm. 160 đoạn trên 5.980 mốc, trung bình
+      **9,86 cặp một đoạn** — tức đoạn dài ~10 giây, khớp với việc `phanMucDich`
+      chia vai ở **biên pha** (D161) và một pha là 20 giây.
+
+      ❗ **`doanDuoi2m` bằng 0, và đó là một mệnh đề về CẤU TRÚC.** Nhánh
+      *"cho tới khi dưới 2 m"* của AC **không đạt được**: `tachChen` thi hành sàn
+      `3,8` m, nên không người kèm nào vào được 2 m. Phép đo đi qua nhánh thứ
+      hai của chính AC — *"hoặc cho tới khi bóng đổi chủ"* — đúng như `D154`
+      chốt, và `0` ở đây là bằng chứng rằng nó đi đường ấy chứ không đường kia.
+    */
+    expect(KQ.soMau['AC-41.15']).toBe(160)
+    expect(KQ.soDo['AC-41.15:soCap']).toBe(1577)
+    expect(KQ.soDo['AC-41.15:capTrungBinhMotDoan']).toBeCloseTo(9.856, 2)
+    expect(KQ.soDo['AC-41.15:doanDuoi2m']).toBe(0)
+    expect(KHOANG_KEM_DAT).toBeLessThan(3.8)
   })
 
   it('mọi vi phạm mức trận mang đúng khuôn AC-38.9: o = TRAN, giay = 0', () => {
@@ -423,6 +536,159 @@ describe('bảng nền US-40 và AC-41.6 trên 10 mã (T823)', () => {
     thay vì để anh ta đứng mắc ở đó. Vượt trung vị cũng xuống: **10,3 m → 4,25 m**
     (từng mã: 3,75–5,25 m), và lề tới ngưỡng còn **3,6 điểm**.
   */
+  /*
+    ====================================================================
+    BỐN CON SỐ NỀN CỦA T866 — AC-41.1, AC-41.3, AC-41.14, AC-41.15.
+    ====================================================================
+
+    ❗❗ **HAI vế ĐẠT theo cấu trúc, và HAI vế đỏ vì HAI lý do khác hẳn nhau —
+    chỗ đáng đọc của bảng này là cái khác nhau ấy, không phải hai con số.**
+
+    | AC | đo được | ngưỡng | |
+    |---|---|---|---|
+    | AC-41.1 lượt sai mục đích | **0 / 1.279.583** | 0 | ✅ **ĐẠT** |
+    | AC-41.3 mốc có ≥ 3 mục đích | **100,00%** | ≥ 80% | ✅ **ĐẠT** |
+    | AC-41.14 mốc có người kèm | **70,63%** | ≥ 90% | ❌ thiếu **19,4 điểm** |
+    | AC-41.15 đoạn kèm đơn điệu | **49,23%** | 100% | ❌ |
+
+    ⚠️ **AC-41.14 đỏ vì HAI ĐỊNH NGHĨA, không vì một hành vi thiếu.** Cả
+    **17.639 / 17.639** mốc *"không ai kèm"* đều có người kèm ở **đội kia** —
+    một tỉ số **bằng đúng 1**, trên 10 mã. `phanMucDich` chia vai theo
+    **`pha.doi`** (bên tổ chức pha của v6); bộ đo đọc *"đội có bóng"* theo **lần
+    chạm gần nhất**, vì đó là thứ duy nhất tệp mang. Hai câu lệch nhau ở **29,4%**
+    số mốc — tức ở 29,4% thời lượng, bên vừa chạm bóng **không** là bên tổ chức
+    pha. Sửa nó là đổi **hành vi** (`chiaVaiChoHaiDoi` đọc người chạm thay vì
+    `pha.doi`), nên nó **không** thuộc T866 và cần một task riêng.
+
+    ⚠️ **AC-41.15 đỏ vì PHÉP LÀM TRÒN tới ba phần tư.** 2.038 / 15.733 cặp mốc
+    tăng khoảng cách (**12,95%**), nhưng **1.572 trong số đó — 77% — tăng không
+    quá `LE_DAI` = 0,01 m**, tức đúng ở độ phân giải hai chữ số của tệp. Đọc có
+    lề ấy cho **78,88%** đoạn đơn điệu thay vì 49,23%. Phép kiểm **gác cách đọc
+    chẵn** (ngưỡng của AC không có ngoặc nào cho một lề) và **báo** cách đọc kia,
+    nên con số nào cũng đọc được mà không phải chạy lại gì.
+
+    📌 **AC-41.3 đạt vì AC-41.1 và AC-41.14 đạt**, không vì một cơ chế riêng —
+    xem `it` ⚠️ CHỐNG RỖNG của nó. Trung bình **đúng 6,00** loại một mốc, tức
+    **cả** danh mục cùng diễn ra ở mọi mốc.
+  */
+  it('bốn vế mục đích — hai ĐẠT, một lệch định nghĩa, một lệch làm tròn', () => {
+    let luotMd = 0
+    let maLac = 0
+    let saiNhom = 0
+    let moc = 0
+    let mocDuLoai = 0
+    let tongLoai = 0
+    let mocCoSoHuu = 0
+    let mocCoKem = 0
+    let mocBenKia = 0
+    let mocDoKhoang = 0
+    let tongKemGan = 0
+    let kemXaNhat = 0
+    let kemGanNhat = Infinity
+    let soDoan = 0
+    let doanDonDieu = 0
+    let doanCoLe = 0
+    let soCap = 0
+    let capTang = 0
+    let capMoHo = 0
+    let doanDuoi2 = 0
+    for (const ma of MA_TRAN_CO_DINH) {
+      const kq = doMucDich(dungTepXuat(cauHinhMau(ma)))
+      luotMd += kq.soMau['AC-41.1'] ?? 0
+      maLac += kq.soDo['AC-41.1:maLacDanhMuc'] ?? 0
+      saiNhom += kq.soDo['AC-41.1:saiNhomThuMon'] ?? 0
+      const m = kq.soMau['AC-41.3'] ?? 0
+      moc += m
+      mocDuLoai += kq.soDo['AC-41.3:mocDuMucDich'] ?? 0
+      tongLoai += (kq.soDo['AC-41.3:soLoaiTrungBinh'] ?? 0) * m
+      mocCoSoHuu += kq.soMau['AC-41.14'] ?? 0
+      mocCoKem += kq.soDo['AC-41.14:mocCoKem'] ?? 0
+      mocBenKia += kq.soDo['AC-41.14:mocBenKiaCoKem'] ?? 0
+      const dk = kq.soDo['AC-41.14:soMocDoKhoang'] ?? 0
+      mocDoKhoang += dk
+      tongKemGan += (kq.soDo['AC-41.14:kemGanNhatTrungBinh'] ?? 0) * dk
+      kemXaNhat = Math.max(kemXaNhat, kq.soDo['AC-41.14:kemXaNhat'] ?? 0)
+      kemGanNhat = Math.min(
+        kemGanNhat,
+        kq.soDo['AC-41.14:kemGanNhatToanTran'] ?? Infinity,
+      )
+      const sd = kq.soMau['AC-41.15'] ?? 0
+      soDoan += sd
+      doanDonDieu += Math.round((kq.soDo['AC-41.15:tiLeDoanDonDieu'] ?? 0) * sd)
+      doanCoLe += kq.soDo['AC-41.15:doanDonDieuCoLe'] ?? 0
+      soCap += kq.soDo['AC-41.15:soCap'] ?? 0
+      capTang += kq.soDo['AC-41.15:capTang'] ?? 0
+      capMoHo += kq.soDo['AC-41.15:capTangMoHo'] ?? 0
+      doanDuoi2 += kq.soDo['AC-41.15:doanDuoi2m'] ?? 0
+    }
+
+    // ⚠️ CHỐNG RỖNG ở mức bảng.
+    expect(luotMd).toBe(1_279_583)
+    expect(moc).toBe(60_340)
+    expect(mocCoSoHuu).toBe(60_057)
+    expect(soDoan).toBe(1_619)
+
+    // ---- AC-41.1 — ✅ ĐẠT: **0** lượt sai trên 1,28 triệu ----
+    expect(maLac).toBe(0)
+    expect(saiNhom).toBe(0)
+
+    // ---- AC-41.3 — ✅ ĐẠT: 100%, và trung bình đúng SÁU loại ----
+    expect(mocDuLoai).toBe(60_340)
+    expect(mocDuLoai / moc).toBe(1)
+    expect(mocDuLoai / moc).toBeGreaterThanOrEqual(TI_LE_MOC_DU_MUC_DICH)
+    expect(tongLoai / moc).toBe(6)
+
+    // ---- AC-41.14 — ❌ 70,63%, và cả 17.639 mốc thiếu đều có kèm Ở ĐỘI KIA ----
+    expect(mocCoKem).toBe(42_418)
+    expect(mocCoKem / mocCoSoHuu).toBeLessThan(TI_LE_MOC_CO_KEM)
+    expect(mocCoKem / mocCoSoHuu).toBeCloseTo(0.70629569, 7)
+    /*
+      ❗❗ **TỈ SỐ NÀY BẰNG ĐÚNG 1, VÀ ĐÓ LÀ CẢ CHẨN ĐOÁN.** Nếu nó nhỏ hơn 1
+      thì có những mốc engine **thật sự** không phát người kèm — một lỗ hành vi.
+      Bằng 1 nghĩa là engine **luôn** phát, chỉ phát cho bên mà bộ đo gọi là bên
+      tấn công. Nên ngày dòng này đỏ, chẩn đoán đổi hẳn, và đó là thứ đáng gác.
+    */
+    expect(mocBenKia).toBe(17_639)
+    expect(mocCoSoHuu - mocCoKem).toBe(17_639)
+    expect(mocBenKia / (mocCoSoHuu - mocCoKem)).toBe(1)
+    /*
+      Bằng chứng hình học cho nửa *"nhắm vào người cầm bóng"*: **4,42 m** trung
+      bình, gần nhất **3,7902 m** trên cả 10 mã — tức **đúng sàn 3,8 m** mà
+      `tachChen` thi hành, không một mốc nào dưới. Xa nhất **67,60 m** là người
+      kèm của một pha mà bóng vừa bay sang nửa sân kia.
+    */
+    expect(mocDoKhoang).toBe(17_535)
+    expect(tongKemGan / mocDoKhoang).toBeCloseTo(4.42486, 4)
+    expect(kemGanNhat).toBeCloseTo(3.7902, 3)
+    expect(kemXaNhat).toBeCloseTo(67.5952, 3)
+
+    // ---- AC-41.15 — ❌ 49,23% chẵn / **78,88%** có lề; 77% thất bại là làm tròn ----
+    expect(doanDonDieu).toBe(797)
+    expect(doanDonDieu / soDoan).toBeLessThan(TI_LE_DOAN_DON_DIEU)
+    expect(doanDonDieu / soDoan).toBeCloseTo(0.49227918, 7)
+    expect(soCap).toBe(15_733)
+    expect(capTang).toBe(2_038)
+    /*
+      ❗ **1.572 / 2.038 = 77,1% cú tăng nằm trong `LE_DAI` = 0,01 m**, tức đúng
+      ở độ phân giải của tệp: ở đó không phân biệt được một người lùi 5 mm với
+      một phép làm tròn hai chữ số. Đọc có lề cho **1.277 / 1.619 = 78,88%**
+      đoạn đơn điệu. Cả hai con số được ghim, nên không ai phải chọn hộ người
+      đọc con số nào là *"thật"*.
+    */
+    expect(capMoHo).toBe(1_572)
+    expect(capMoHo / capTang).toBeCloseTo(0.7714, 3)
+    expect(doanCoLe).toBe(1_277)
+    expect(doanCoLe / soDoan).toBeCloseTo(0.78875849, 7)
+    /*
+      ❗ **`0` trên cả 10 mã: nhánh *"cho tới khi dưới 2 m"* KHÔNG đạt được.**
+      Sàn `tachChen` là 3,8 m, nên AC thoả qua nhánh thứ hai của chính nó —
+      *"hoặc cho tới khi bóng đổi chủ"* (`D154`). Con số này là bằng chứng, và
+      ngày nó khác 0 thì `tachChen` đã **không hội tụ** — một lỗi, không một
+      hành vi.
+    */
+    expect(doanDuoi2).toBe(0)
+  })
+
   it('AC-41.4 và AC-41.7 — một vế ĐẠT, một vế thiếu 6,5 điểm', () => {
     let capMoc = 0
     let capHaiNhom = 0
@@ -601,6 +867,38 @@ interface ThamSoMoc {
 }
 
 /**
+ * Mã mục đích **sạch** của ô `i` — thoả **cả bốn** vế của T866 cùng lúc.
+ *
+ * ❗❗ **Tệp sạch phải mang mục đích THẬT, không 22 số 0** (T866). Một tệp toàn
+ * mã 0 vỡ **ba** vế cùng lúc: AC-41.1 (thủ môn mang mục đích của cầu thủ sân),
+ * AC-41.3 (một loại, cần ba), AC-41.14 (không ai kèm). Khi ấy cả bộ test ngược
+ * mất nền, vì *"đúng một vi phạm"* không nói gì trên một tệp đã đỏ bốn chỗ.
+ *
+ * 🧮 **Phép phân này là bằng chứng KIẾN THIẾT rằng mười một AC không mâu thuẫn
+ * nhau** — nó dựng một cấu hình thoả tất cả:
+ *
+ * - **thủ môn** (`i = 0` và `i = 11`) mang mục đích thủ môn, và mang **hai mã
+ *   khác nhau** tuỳ bên mình có bóng hay không — đúng cách `phanMucDich` chọn;
+ * - **đúng một** người của đội **phòng ngự** mang `kem-nguoi` (ô `j = 3`), nên
+ *   AC-41.14 đạt **và** AC-41.15 có một tập người kèm **đứng yên** suốt đoạn;
+ * - những ô còn lại rải trên `giu-vi-tri` / `chay-cho-sau-lung` /
+ *   `lui-ve-giu-khoi`, nên mỗi mốc có đủ **sáu** mã.
+ *
+ * 📌 Mã viết bằng **số** chứ không qua `maMucDich`, và đó là chủ ý: tệp giả
+ * phải nói được cả những điều **sai** (bộ test ngược bơm mã `99`), nên nó không
+ * được bị kiểu của engine chặn trước.
+ */
+function maMucDichSach(i: number, ts: ThamSoMoc): number {
+  const laNha = i < 11
+  const phong = (laNha ? 'nha' : 'khach') !== ts.giu
+  if (i === 0 || i === 11) return phong ? 4 : 5
+  const j = (laNha ? i : i - 11) % 10
+  if (phong && j === 3) return 2
+  if (phong) return 3
+  return j % 2 === 0 ? 0 : 1
+}
+
+/**
  * Một hàng khối mỏng **sạch**: dải đúng dải AC, cả 22 ô đều đang di chuyển, và
  * tâm ngang khối dịch **tuyến tính** theo `bong.y` nên tương quan đúng bằng 1.
  */
@@ -627,8 +925,24 @@ function hangSach(t: number, ts: ThamSoMoc): number[] {
   }
   // Ba trọng tài: ngoài mọi mẫu của bộ đo này, nhưng cột vẫn phải có.
   for (let i = SO_O_NGUOI; i < SO_O; i += 1) hang.push(52.5, 34, 0)
+
+/*
+  ⚠️⚠️ **22 CỘT MỤC ĐÍCH, VÀ `tsc` KHÔNG BAO GIỜ BẮT CHỖ NÀY** (T848).
+
+  `hang` khai kiểu `readonly (readonly number[])[]`, nên một hàng **thiếu 22
+  cột** vẫn biên dịch xanh trong khi `khoa_muc_dich` khai rằng chúng có. Tệp
+  giả khi ấy **nói sai về chính nó**, và bộ đo đọc cột mục đích sẽ ném
+  *"hàng thiếu cột N"* — một lỗi đi ra ở một file khác, một task sau.
+
+  📌 Mã `0` (`giu-vi-tri`) ở đây là đúng nghĩa: tệp này đứng yên, không ai được
+  phân vai, và `mucDich.ts` ghim rằng mã 0 nghĩa *"chưa ai quyết định gì"*.
+*/
+  for (let i = 0; i < SO_O_NGUOI; i += 1) hang.push(maMucDichSach(i, ts))
   return hang
 }
+
+/** Cột đầu của khối 22 mã mục đích trong một hàng của tệp giả. */
+const GOC_MUC_DICH = 1 + KHOA_BONG.length + SO_O * KHOA_NGUOI.length
 
 const MOC_SACH: readonly ThamSoMoc[] = [
   { dich: 0, giu: 'nha', ngangCo: 41, ngangKhong: 35, doc: 35, doiCho: false },
@@ -645,10 +959,12 @@ function tepSach(moc: readonly ThamSoMoc[] = MOC_SACH): TepXuat {
   o.push(...MA_TRONG_TAI)
   return {
     dinh_dang: {
-      phien_ban: 1,
+      // `2` vì tệp giả này mang hình dạng v2 — xem khối ⚠️⚠️ ở `hangSach`.
+      phien_ban: 2,
       don_vi_do_dai: 'met',
       don_vi_thoi_gian: 'giay',
       goc_toa_do: 'test',
+      ma_muc_dich: BANG_MA_MUC_DICH,
     },
     khoi_dau: {
       ma_tran: MA,
@@ -666,6 +982,7 @@ function tepSach(moc: readonly ThamSoMoc[] = MOC_SACH): TepXuat {
     moc: {
       khoa_bong: [...KHOA_BONG],
       khoa_nguoi: [...KHOA_NGUOI],
+      khoa_muc_dich: o.slice(0, SO_O_NGUOI),
       hang: moc.map((ts, i) => hangSach(i, ts)),
     },
     tinh_huong: [],
@@ -699,6 +1016,30 @@ describe('bộ test NGƯỢC: tệp tối thiểu sạch (T822)', () => {
     // Bốn mốc đều có `nguoi_giu` thật, nên AC-41.7 có đủ bốn.
     expect(kq.soMau['AC-41.7']).toBe(4)
     expect(kq.soDo['AC-41.7:mocVuot']).toBe(0)
+    /*
+      Bốn vế của T866 trên tệp sạch — và chúng là chỗ phép phân mục đích ở
+      `maMucDichSach` được **chứng** là thoả cả bốn, không chỉ được khai.
+    */
+    // 4 mốc × 22 ô − 4 ô đang cầm bóng = **84** lượt.
+    expect(kq.soMau['AC-41.1']).toBe(84)
+    expect(kq.soDo['AC-41.1:maLacDanhMuc']).toBe(0)
+    expect(kq.soDo['AC-41.1:saiNhomThuMon']).toBe(0)
+    // Sáu mã ở mọi mốc, y như tệp thật.
+    expect(kq.soMau['AC-41.3']).toBe(4)
+    expect(kq.soDo['AC-41.3:soLoaiTrungBinh']).toBe(6)
+    // Người kèm có ở **cả bốn** mốc, nên AC-41.14 đạt 100%.
+    expect(kq.soMau['AC-41.14']).toBe(4)
+    expect(kq.soDo['AC-41.14:mocCoKem']).toBe(4)
+    expect(kq.soDo['AC-41.14:mocBenKiaCoKem']).toBe(0)
+    /*
+      **Hai** đoạn kèm, một mỗi nửa: người cầm bóng đổi ở mốc 2 (ô 1 → ô 12),
+      nên khoá đoạn đổi và đoạn thứ nhất chốt lại. Mỗi đoạn một cặp mốc, và cả
+      hai **đơn điệu giảm** (51,01 m → 50,31 m).
+    */
+    expect(kq.soMau['AC-41.15']).toBe(2)
+    expect(kq.soDo['AC-41.15:soCap']).toBe(2)
+    expect(kq.soDo['AC-41.15:capTang']).toBe(0)
+    expect(kq.soDo['AC-41.15:tiLeDoanDonDieu']).toBe(1)
     expect(kq.soDo['AC-40.3:r-nha']).toBeCloseTo(1, 9)
     expect(kq.soDo['AC-40.5:chenh-nha']).toBeCloseTo(6, 9)
   })
@@ -948,6 +1289,254 @@ describe('bộ test NGƯỢC cho AC-41.4 và AC-41.7 (T830)', () => {
   })
 })
 
+/** Đặt mã mục đích của ô `i` ở **mọi** mốc — bơm đúng một đại lượng. */
+function bomMucDich(tep: TepXuat, i: number, ma: number): TepXuat {
+  const hang = tep.moc.hang.map((r) => {
+    const ra = r.slice()
+    ra[GOC_MUC_DICH + i] = ma
+    return ra
+  })
+  return { ...tep, moc: { ...tep.moc, hang } }
+}
+
+/** Đặt cột `x` của ô `i` ở **một** mốc. */
+function bomX(tep: TepXuat, moc: number, i: number, x: number): TepXuat {
+  const c = 1 + KHOA_BONG.length + i * KHOA_NGUOI.length + KHOA_NGUOI.indexOf('x')
+  const hang = tep.moc.hang.map((r, h) => {
+    if (h !== moc) return r
+    const ra = r.slice()
+    ra[c] = x
+    return ra
+  })
+  return { ...tep, moc: { ...tep.moc, hang } }
+}
+
+describe('bộ test NGƯỢC cho bốn vế MỤC ĐÍCH (T866)', () => {
+  it('AC-41.1: thủ môn mang mục đích của CẦU THỦ SÂN — tra được mà sai VAI', () => {
+    /*
+      ❗ **Đây là nửa thứ hai của AC-41.1, và nó là nửa dễ mất.** Mã `0`
+      (`giu-vi-tri`) **tra được** về danh mục, nên một phép kiểm chỉ hỏi *"mã có
+      trong bảng không"* sẽ **xanh** ở đây. `spec.md` mục 3.1 là **hai** bảng —
+      bốn mục đích sân, rồi *"Thủ môn có danh mục riêng"* — nên một thủ môn mang
+      `giu-vi-tri` vỡ đúng điều spec viết.
+    */
+    const vp = dungMotCua(bomMucDich(tepSach(), 0, 0), 'AC-41.1')
+    expect(vp.nguong).toBe(0)
+    // Bốn mốc, một ô, và ô 0 không bao giờ là ô cầm bóng ⇒ đúng bốn lượt sai.
+    expect(vp.doDuoc).toBe(4)
+    expect(vp.ghiChu).toContain('VAI KHÁC')
+  })
+
+  it('AC-41.1: và một mã KHÔNG tra được về danh mục cũng đỏ, vì lý do kia', () => {
+    const kq = doMucDich(bomMucDich(tepSach(), 5, 99))
+    const cua = kq.viPham.filter((v) => v.ve === 'AC-41.1')
+    expect(cua).toHaveLength(1)
+    expect(kq.soDo['AC-41.1:maLacDanhMuc']).toBe(4)
+    // Và nó KHÔNG bị đếm thành lỗi vai: hai con số tách nhau.
+    expect(kq.soDo['AC-41.1:saiNhomThuMon']).toBe(0)
+  })
+
+  it('AC-41.3: bơm "mọi ô mã 0" làm đỏ BA vế cùng lúc, không một', () => {
+    /*
+      Ca ngược **thô nhất**, và nó đỏ ba chỗ: AC-41.3 (một mã), AC-41.1 (thủ môn
+      mang mục đích của cầu thủ sân) và AC-41.14 (không ai kèm). Nó ở đây để nói
+      rằng ba vế **đan vào nhau**, không để chứng rằng AC-41.3 phụ thuộc hai vế
+      kia — `it` ngay dưới bác đúng điều ấy.
+    */
+    let t = tepSach()
+    for (let i = 0; i < SO_O_NGUOI; i += 1) t = bomMucDich(t, i, 0)
+    const kq = doMucDich(t)
+    const ve = kq.viPham.map((v) => v.ve)
+    expect(ve).toContain('AC-41.3')
+    expect(ve).toContain('AC-41.1')
+    expect(ve).toContain('AC-41.14')
+    const vp = kq.viPham.find((v) => v.ve === 'AC-41.3')!
+    expect(vp.doDuoc).toBe(0)
+    expect(vp.nguong).toBe(TI_LE_MOC_DU_MUC_DICH)
+    expect(kq.soDo['AC-41.3:soLoaiTrungBinh']).toBe(1)
+  })
+
+  it('AC-41.3: ĐỎ MỘT MÌNH được — và nó bác định lý mà chú thích từng khai', () => {
+    /*
+      🐞 **Phản ví dụ cho một mệnh đề bản trước của file này khai là định lý**
+      (soát đối kháng 2026-12-01): *"AC-41.3 không thể đỏ một mình vì AC-41.1
+      đòi hai mã thủ môn khác nhau"*. AC-41.1 **không** đòi thế — nó đòi mỗi thủ
+      môn mang **một** mục đích **thuộc bảng thủ môn**, và `giu-khung` cho **cả
+      hai** thoả điều đó.
+
+      Tệp dưới đây: cả hai thủ môn mã `4` (`giu-khung`), **mọi** cầu thủ sân mã
+      `2` (`kem-nguoi`). ⇒ AC-41.1 **xanh** (đúng bảng của vai), AC-41.14
+      **xanh** (đội phòng ngự có người kèm ở cả bốn mốc), AC-41.3 **ĐỎ** (hai
+      mã, cần ba).
+
+      📌 Mệnh đề đúng còn lại: AC-41.1 + AC-41.14 cho **≥ 2** mã, và mã thứ ba
+      đến từ **`phanMucDich`** của engine chứ không từ spec.
+    */
+    let t = tepSach()
+    for (let i = 0; i < SO_O_NGUOI; i += 1) {
+      t = bomMucDich(t, i, i === 0 || i === 11 ? 4 : 2)
+    }
+    const kq = doMucDich(t)
+    expect(kq.soDo['AC-41.3:soLoaiTrungBinh']).toBe(2)
+    expect(kq.viPham.filter((v) => v.ve === 'AC-41.3')).toHaveLength(1)
+    // ❗ Hai vế kia XANH — đó là cả nội dung của phản ví dụ.
+    expect(kq.viPham.filter((v) => v.ve === 'AC-41.1')).toHaveLength(0)
+    expect(kq.viPham.filter((v) => v.ve === 'AC-41.14')).toHaveLength(0)
+    expect(kq.soDo['AC-41.14:tiLeCoKem']).toBe(1)
+  })
+
+  it('AC-41.3: một mã LẠC không được tính là "một mục đích khác nhau"', () => {
+    /*
+      🐞 **Bản trước đếm mọi số, nên một mã `99` làm AC-41.3 DỄ hơn** trong khi
+      nó làm AC-41.1 đỏ — một tệp hỏng **giúp** một vế đạt. AC viết *"3 **mục
+      đích** khác nhau"*, và một số không tra được về mục 3.1 không phải một mục
+      đích.
+
+      Tệp dưới đây: hai thủ môn mã `4`, **một** cầu thủ sân mã `99`, còn lại mã
+      `2`. Đếm thô cho **ba** loại ⇒ AC-41.3 xanh sai. Đếm đúng cho **hai**.
+    */
+    let t = tepSach()
+    for (let i = 0; i < SO_O_NGUOI; i += 1) {
+      t = bomMucDich(t, i, i === 0 || i === 11 ? 4 : 2)
+    }
+    t = bomMucDich(t, 5, 99)
+    const kq = doMucDich(t)
+    expect(kq.soDo['AC-41.3:soLoaiTrungBinh']).toBe(2)
+    expect(kq.viPham.filter((v) => v.ve === 'AC-41.3')).toHaveLength(1)
+    // Và mã lạc ấy vẫn được AC-41.1 đếm — hai vế đọc cùng cột, khác câu hỏi.
+    expect(kq.soDo['AC-41.1:maLacDanhMuc']).toBe(4)
+  })
+
+  it('AC-41.3: và ĐÚNG ba mã thì KHÔNG đỏ — ngưỡng đúng chỗ', () => {
+    /*
+      Giữ hai mã thủ môn cộng `kem-nguoi`, dồn **mọi** ô còn lại về `giu-vi-tri`
+      của chính người cầm bóng... không được: `giu-vi-tri` là mã **thứ tư**. Nên
+      ca này dồn mọi ô sân về mã `2` — tức ba mã `{4, 5, 2}` — và nó phải xanh
+      ở AC-41.3 vì `3 ≥ 3`, trong khi AC-41.1 đỏ (cầu thủ sân mang... vẫn mã
+      sân, nên AC-41.1 **cũng xanh**). Đó là ca duy nhất AC-41.3 ở **đúng** mép.
+    */
+    let t = tepSach()
+    for (let i = 0; i < SO_O_NGUOI; i += 1) {
+      if (i === 0 || i === 11) continue
+      t = bomMucDich(t, i, 2)
+    }
+    const kq = doMucDich(t)
+    expect(kq.soDo['AC-41.3:soLoaiTrungBinh']).toBe(SO_MUC_DICH_TOI_THIEU)
+    expect(kq.viPham.filter((v) => v.ve === 'AC-41.3')).toHaveLength(0)
+    expect(kq.viPham.filter((v) => v.ve === 'AC-41.1')).toHaveLength(0)
+  })
+
+  it('AC-41.14: gỡ `kem-nguoi` của đội phòng ngự — và AC-41.15 thành RỖNG', () => {
+    /*
+      Ô `j = 3` của mỗi đội là ô mang `kem-nguoi` khi đội ấy phòng ngự
+      (`maMucDichSach`), nên bơm **cả hai** ô `3` và `14` về `lui-ve-giu-khoi`
+      gỡ sạch người kèm ở cả hai nửa.
+
+      ⚠️ **Và nó làm AC-41.15 RỖNG, không đỏ** — một chuyện khác hẳn: không có
+      người kèm thì không có đoạn kèm nào để đo tính đơn điệu. `soMau = 0` là
+      cách duy nhất nói ra điều ấy, và đó đúng là lý do `VE_CHUA_CO_MAU_MUC_DICH`
+      tồn tại.
+    */
+    const t = bomMucDich(bomMucDich(tepSach(), 3, 3), 14, 3)
+    const vp = dungMotCua(t, 'AC-41.14')
+    expect(vp.doDuoc).toBe(0)
+    expect(vp.nguong).toBe(TI_LE_MOC_CO_KEM)
+    const kq = doMucDich(t)
+    expect(kq.soMau['AC-41.15']).toBe(0)
+    expect(kq.viPham.filter((v) => v.ve === 'AC-41.15')).toHaveLength(0)
+  })
+
+  it('AC-41.15: người CẦM BÓNG chạy xa ra — khoảng cách tăng 5,26 m', () => {
+    /*
+      ❗ **Bơm vào người CẦM BÓNG, không người kèm, và đó là chủ ý.** AC viết
+      *"khoảng cách của anh ta tới người cầm bóng PHẢI giảm"* — một mệnh đề về
+      **khoảng cách**, nên nó vỡ dù ai dời. Và đó đúng là nguyên nhân thật của
+      2.038 cặp tăng trên tệp thật: người cầm bóng cũng chạy.
+
+      📌 Phép bơm đổi **một** số: `x` của ô 1 ở mốc 1, từ `46` xuống `40`. Bốn ô
+      `j` lẻ khác (3, 5, 7, 9) vẫn ở `46`, nên `min`/`max` của khối **không
+      đổi** ⇒ AC-40.1, AC-40.2 và AC-41.7 không thấy gì; `y` không đổi ⇒ AC-40.3
+      và AC-40.5 không thấy gì; ô 1 là ô **đang cầm bóng** ở mốc ấy ⇒ AC-41.6
+      loại nó ra sẵn.
+    */
+    const vp = dungMotCua(bomX(tepSach(), 1, 1, 40), 'AC-41.15')
+    expect(vp.nguong).toBe(TI_LE_DOAN_DON_DIEU)
+    // Hai đoạn, một vỡ: 1/2.
+    expect(vp.doDuoc).toBe(0.5)
+    expect(vp.ghiChu).toContain('1/2')
+  })
+
+  it('AC-41.15: và một cú tăng 5 MM vẫn ĐỎ — lề được BÁO, không được CỘNG', () => {
+    /*
+      ❗❗ **Ca kiểm quan trọng nhất của vế này, vì nó ràng đúng chỗ dễ trôi.**
+      Phép so là `> 0` **chẵn**: AC không có ngoặc nào cho một lề, nên một cú
+      tăng `0,005` m vẫn là một cú tăng. Nhưng nó nằm **trong** `LE_DAI = 0,01`
+      m, tức ở độ phân giải của tệp — nên hai cách đọc **nói khác nhau trên
+      đúng ca này**, và cả hai đều được báo:
+
+        - `tiLeDoanDonDieu`      = **0,5** (gác)
+        - `tiLeDoanDonDieuCoLe`  = **1**   (báo)
+
+      📌 Trên tệp thật, **77%** cú tăng thuộc đúng loại này. Nếu một ngày ai
+      muốn gác cách đọc có lề thì đó là một quyết định của người dùng về một
+      ngưỡng, và ca kiểm này là chỗ nó được nhìn thấy trước.
+    */
+    /*
+      🐞 **Nền của ca này KHÔNG dùng được `tepSach()` bốn mốc, và chỗ ấy đã sai
+      một lượt.** Trên tệp sạch khoảng cách **giảm 0,70 m mỗi cặp** (51,01 →
+      50,31) vì cú hoán vị `y` của `doiCho`, nên một cú bơm 5 mm **không đủ lật
+      dấu** — phép kiểm xanh và nó xanh vì nền, không vì mã. Nền đúng là **hai
+      mốc TRÙNG KHÍT**: khoảng cách khi ấy **đứng yên**, nên 5 mm là toàn bộ
+      thay đổi và nó đo đúng thứ nó định đo.
+    */
+    const im = [MOC_SACH[0]!, MOC_SACH[0]!]
+    expect(doMucDich(tepSach(im)).soDo['AC-41.15:capTang']).toBe(0)
+    const kq = doMucDich(bomX(tepSach(im), 1, 1, 45 - 0.005))
+    const cua = kq.viPham.filter((v) => v.ve === 'AC-41.15')
+    expect(cua).toHaveLength(1)
+    expect(kq.soDo['AC-41.15:capTang']).toBe(1)
+    expect(kq.soDo['AC-41.15:capTangMoHo']).toBe(1)
+    // Một đoạn, một cặp: cách đọc chẵn cho 0, cách đọc có lề cho 1.
+    expect(kq.soMau['AC-41.15']).toBe(1)
+    expect(kq.soDo['AC-41.15:tiLeDoanDonDieu']).toBe(0)
+    expect(kq.soDo['AC-41.15:tiLeDoanDonDieuCoLe']).toBe(1)
+  })
+
+  it('bộ đo NÉM khi tệp khai 22 cột mà hàng không có — `tsc` không bắt được', () => {
+    /*
+      `hang` khai kiểu `number[]`, nên một tệp **thiếu 22 cột** vẫn biên dịch
+      xanh trong khi `khoa_muc_dich` nói chúng có. Đây là chỗ duy nhất bắt được,
+      và nó bắt **ngay** chứ không để lỗi đi ra giữa một phép đo dưới dạng
+      *"hàng thiếu cột 97"*.
+    */
+    const t = tepSach()
+    const cat: TepXuat = {
+      ...t,
+      moc: { ...t.moc, hang: t.moc.hang.map((r) => r.slice(0, GOC_MUC_DICH)) },
+    }
+    expect(() => doMucDich(cat)).toThrow(/hàng 0 dài 80 số, tiêu đề nói phải 102/)
+    /*
+      🐞 **Và một hàng ngắn ở GIỮA tệp cũng phải đỏ ở đây** (soát đối kháng
+      2026-12-01). Bản trước của `bangCot` chỉ kiểm `hang[0]`, nên ca này lọt
+      qua rồi đi ra ở `soTai` dưới dạng *"hàng thiếu cột 97"* — đúng cái thông
+      điệp mà chú thích của nó hứa sẽ tránh.
+    */
+    const catGiua: TepXuat = {
+      ...t,
+      moc: {
+        ...t.moc,
+        hang: t.moc.hang.map((r, h) => (h === 2 ? r.slice(0, GOC_MUC_DICH) : r)),
+      },
+    }
+    expect(() => doMucDich(catGiua)).toThrow(/hàng 2 dài 80 số/)
+    const thieuKhoa: TepXuat = {
+      ...t,
+      moc: { ...t.moc, khoa_muc_dich: t.moc.khoa_muc_dich.slice(0, 21) },
+    }
+    expect(() => doMucDich(thieuKhoa)).toThrow(/21 cột mục đích, phải đúng 22/)
+  })
+})
+
 describe('phép đo ĐỘC LẬP THỨ TỰ CỘT (T822, D151)', () => {
   /*
     ⚠️ Phép kiểm này là lý do khuôn `bangCot` được chép từ `doCoHoc.ts` thay vì
@@ -958,6 +1547,17 @@ describe('phép đo ĐỘC LẬP THỨ TỰ CỘT (T822, D151)', () => {
     const goc = tepSach()
     const kbMoi = ['nguoi_giu', 'y', 'x', 'z']
     const knMoi = ['huong_nguoi', 'y', 'x']
+    /*
+      ❗ **22 cột mục đích phải được CHÉP LẠI, không bỏ** (T848). Vòng dưới dựng
+      hàng mới **từ hàng tiêu đề**, nên nó chỉ chép những cột mà `khoa_bong` và
+      `khoa_nguoi` nêu — và cột mục đích không nằm trong hai khoá ấy. Bỏ chúng
+      cho một tệp **thiếu 22 cột mà vẫn khai có**, tức phép kiểm này sẽ xanh
+      trên một tệp **không còn đại diện** cho tệp thật.
+
+      📌 Không đảo chúng, vì một ô người có đúng một cột mục đích: không có thứ
+      tự nào để đảo.
+    */
+    const gocMd = 1 + goc.moc.khoa_bong.length + SO_O * goc.moc.khoa_nguoi.length
     const hang = goc.moc.hang.map((r) => {
       const ra: number[] = [r[0]!]
       for (const k of kbMoi) ra.push(r[1 + goc.moc.khoa_bong.indexOf(k)]!)
@@ -965,11 +1565,19 @@ describe('phép đo ĐỘC LẬP THỨ TỰ CỘT (T822, D151)', () => {
         const goc0 = 1 + goc.moc.khoa_bong.length + i * goc.moc.khoa_nguoi.length
         for (const k of knMoi) ra.push(r[goc0 + goc.moc.khoa_nguoi.indexOf(k)]!)
       }
+      for (let k = 0; k < goc.moc.khoa_muc_dich.length; k += 1) {
+        ra.push(r[gocMd + k]!)
+      }
       return ra
     })
     const dao: TepXuat = {
       ...goc,
-      moc: { khoa_bong: kbMoi, khoa_nguoi: knMoi, hang },
+      moc: {
+        khoa_bong: kbMoi,
+        khoa_nguoi: knMoi,
+        khoa_muc_dich: goc.moc.khoa_muc_dich,
+        hang,
+      },
     }
     expect(doMucDich(dao)).toEqual(doMucDich(goc))
   })
