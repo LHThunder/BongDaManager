@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Spec** | `./spec.md` (Status `Planned`, **36 AC**: 17 ở US-40, 19 ở US-41) |
-| **Plan** | `./plan.md` (Status `Draft`, D147–D187, R68–R83) |
-| **Tiến độ** | 26/48 |
+| **Plan** | `./plan.md` (Status `Draft`, D147–D192, R68–R87) |
+| **Tiến độ** | 27/48 |
 | **Nền đo** | commit `9c89a7d` · **87 file test / 1.859 phép kiểm xanh** · bộ kiểm chạy **178 giây** · một trận liên tục **110,84 ms** (ca xấu 129,44) · ca xấu tệp xuất **5.332.957 byte / 6.440 hàng mỏng** |
 
 > Quy ước: `[P]` = có thể làm song song (khác file, không phụ thuộc nhau).
@@ -590,11 +590,25 @@
   - AC: AC-40.2, AC-40.3 *(đạt)* · AC-40.1 *(❌ 51,86% — **R86**)*
   - Phụ thuộc: T831
 
-- [ ] **T833** — `phanUngMatBong`: cửa sổ 3–5 giây sau khi mất bóng, **rút từ dòng 2**.
+- [x] **T833** — `phanUngMatBong`: cửa sổ 3–5 giây sau khi mất bóng, **rút từ dòng 2**.
   - File: `src/engine/lienTuc/khoiDoiHinh.ts`, `src/engine/lienTuc/khoiDoiHinh.test.ts`
   - Cách làm: cửa sổ mở ở **biên chuỗi** (nơi v6 trả `mat-bong`); chọn `'ep-lai'` hoặc `'lui-ve'` từ `hatGiongMoc`. `'ep-lai'` ⇒ ≥ 2 người giảm khoảng cách tới người cầm bóng mới; `'lui-ve'` ⇒ tâm dọc khối lùi.
   - Xong khi: cả **hai** nhánh xuất hiện trên 10 mã (phép kiểm **chống rỗng**); việc đã chọn **đọc được** trong dữ liệu trận qua **chính cột mục đích** — **không thêm một cột nào**; số lần rút mỗi mốc vẫn dưới trần T821.
-  - AC: AC-40.4
+  - ✅ **Xong 2026-12-02.** `khoiDoiHinh.test.ts` **37/37 xanh**, `mucDich.test.ts` **47/47**. Cơ chế: cửa sổ mở ở **biên chuỗi** nơi `pha.kq.ketCuc === 'mat-bong'`, sống trong `TrangThaiLienTuc.matBong` qua ranh giới phút, dài `GIAY_CUA_SO_MAT_BONG = 4` giây — **trung điểm** của dải 3–5 mà AC nêu.
+  - 📊 **CẢ HAI NHÁNH CÓ MẶT, đọc từ CHÍNH cột mục đích — không một cột nào được thêm.** Đo trên 10 mã / 60.340 mốc, mỗi mốc xét hai đội:
+
+    | dấu hiệu | số mốc-đội |
+    |---|---|
+    | `'lui-ve'` — **0** ô kèm **và** ≥ 8 ô `lui-ve-giu-khoi` | **9.780** |
+    | `'ep-lai'` — **≥ 2** ô kèm | **50.560** |
+
+  - ✅ **Lần rút: đỉnh MỘT mốc = 1**, trần `RUT_MOI_MOC = 64`; cả trận **175** lần. **D164** dự báo *"~1 lần rút mỗi lần bóng đổi chủ"* — đúng, và 175 là số pha kết thúc bằng `mat-bong` trên ~297 pha.
+  - ❗❗ **Và lần rút ấy ĐƯỢC ĐẾM, chứ không nằm ngoài trần — việc này cần một thay đổi hạ tầng.** `T833` rút ở **biên chuỗi** (trong `chiaVaiChoHaiDoi`), còn bộ đếm của `T821` sống trong `thucTheTaiMoc`. Hai nguồn riêng cho cùng một chỉ số mốc sẽ sinh **cùng một dãy số** (cùng hạt giống) nên chúng **trùng nhau**, và `soLanRut()` của nguồn này không biết nguồn kia đã rút. Chữa bằng **một nguồn dùng chung mỗi mốc** (`nguonCuaMoc`), và lần rút lấy ở **mốc đầu pha** chứ ở biên chuỗi — vì biên chuỗi có thể nằm ở **phút sau**, nơi `nguonCuaMoc` được dựng lại từ đầu.
+  - 🧮 **CÁI GIÁ, và nó là một MÂU THUẪN CỦA SPEC chứ của mã.** `'lui-ve'` **tắt hẳn** phép kèm người — phải thế, vì nhánh phòng ngự vốn phát **cả** `kem-nguoi` **và** `lui-ve-giu-khoi`, nên hai nhánh chỉ phân biệt được nếu một mã **vắng hẳn**, tức mệnh đề (3) của AC-40.4 đòi điều ấy. Hệ quả: **AC-41.14** mất đúng những mốc ấy. Bất biến *"tỉ số bằng đúng 1"* mà `T866` dựng để chứng rằng *"engine LUÔN phát người kèm"* nay **vỡ** — `1 → 0,6014` trên 10 mã, và chẩn đoán tách thành hai phần đo được: **12.402** mốc có kèm ở **đội kia** (lệch định nghĩa, **R83**) và **9.780** mốc **không đội nào** kèm (cửa sổ `'lui-ve'`). ⚠️ AC-40.4 cho phép *"lùi về giữ khối"*; AC-41.14 đòi có người kèm ở **≥ 90%** số mốc. Mỗi cửa sổ là một quãng **hợp lệ** theo AC trước và **vi phạm** theo AC sau. **Chọn ngưỡng nào nhường là việc của người dùng** — `T835` phải đặt câu hỏi ấy với bảng đầy đủ, **không** tự chọn.
+  - 📊 **Bốn vế khác cũng dịch, ba tốt một xấu:** AC-40.2 `97,08% → 97,46%`; AC-40.3 `r` `0,8408–0,8949 → 0,8577–0,9003`; AC-41.7 vượt `13,36% → 11,90%` (lề tới trần 20% nay **8,1 điểm**); còn AC-40.1 `51,85% → 49,41%` (xấu đi 2,4 điểm — cửa sổ lùi khối kéo dải dọc ra).
+  - 📌 **`AC-41.3:soLoaiTrungBinh` rời khỏi ĐÚNG 6,00 xuống 5,8379**, vì đội trong cửa sổ `'lui-ve'` góp **hai** mã thay vì bốn. Mệnh đề của AC-41.3 **không dịch**: `tiLeDuMucDich` vẫn **đúng 1**, vì đội đang tấn công vẫn mang ba mã của nó.
+  - 📈 **Nợ cơ học nêu lại lần thứ tư** (trong cùng lát): AC-38.1(i) 10 mã `3.092 → 3.195`, AC-38.1(ii) `430 → 486`, AC-38.4(lùi) `5/3.029 → 6/2.802`, hai vế AC-38.6 nhích nhẹ. Tổng mã[0] **vẫn dưới trần 2.400** mà T832 đã chốt, nên cổng tổng không phải nêu lại.
+  - AC: AC-40.4 ✅
   - Phụ thuộc: T832
 
 - [ ] **T834** — Giãn khi có bóng, và lùi khối khi đang dẫn ở 15 phút cuối.

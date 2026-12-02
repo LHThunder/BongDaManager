@@ -100,7 +100,7 @@ describe('phép đo CÓ MẪU THẬT — chống rỗng (T822)', () => {
       thoả điều kiện lọc về lại y nguyên. Hai lần ghim lại ở cùng một dòng là
       hai lần một mô hình đổi, không phải một con số chông chênh.
     */
-    expect(KQ.soMau['AC-40.1']).toBe(1678)
+    expect(KQ.soMau['AC-40.1']).toBe(1674)
     expect(KQ.soDo['AC-40.1:mauTheoCaiCham']).toBe(1)
     expect(KQ.soDo['soHang']).toBe(5980)
   })
@@ -170,7 +170,7 @@ describe('phép đo CÓ MẪU THẬT — chống rỗng (T822)', () => {
       mốc kể cả lúc anh ta còn đá.
     */
     // T860 129.710 → 129.709 → T861 129.712 → T829 129.760 → **T865 129.786**
-    expect(KQ.soMau['AC-41.6']).toBe(129789)
+    expect(KQ.soMau['AC-41.6']).toBe(129792)
     expect(KQ.soDo['oNguoiCoMat']).toBe(22)
     expect(KQ.soDo['oNgoaiThuMonNha']).toBe(10)
     expect(KQ.soDo['oNgoaiThuMonKhach']).toBe(10)
@@ -190,7 +190,7 @@ describe('phép đo CÓ MẪU THẬT — chống rỗng (T822)', () => {
     */
     expect(KQ.soMau['AC-41.4']).toBe(5979)
     expect(KQ.soMau['AC-41.4']).toBe((KQ.soDo['soHang'] ?? 0) - 1)
-    expect(KQ.soDo['AC-41.4:soVectoDaiTrungBinh']).toBeCloseTo(8.7847, 3)
+    expect(KQ.soDo['AC-41.4:soVectoDaiTrungBinh']).toBeCloseTo(8.6747, 3)
     expect(KQ.soDo['AC-41.4:soVectoDaiTrungBinh']).toBeGreaterThan(2)
   })
 
@@ -211,9 +211,9 @@ describe('phép đo CÓ MẪU THẬT — chống rỗng (T822)', () => {
       dọc vào khối (**D190**) kéo người cao nhất về, nên nó trả thêm cho vế này
       dù nó được dựng cho AC-40.1.
     */
-    expect(KQ.soDo['AC-41.7:mocVuot']).toBe(799)
+    expect(KQ.soDo['AC-41.7:mocVuot']).toBe(701)
     // Và dải mờ là **4** mốc trên 5.978: phép làm tròn tệp không quyết định gì.
-    expect(KQ.soDo['AC-41.7:mocMoHoVuot']).toBe(3)
+    expect(KQ.soDo['AC-41.7:mocMoHoVuot']).toBe(2)
   })
 
   it('⚠️ CHỐNG RỖNG — AC-41.1: 129.808 lượt, và ô đang cầm bóng BỊ LOẠI', () => {
@@ -224,8 +224,8 @@ describe('phép đo CÓ MẪU THẬT — chống rỗng (T822)', () => {
       `nguoi_giu < 0` (lúc ấy AC-41.1 có đủ 22 ô, AC-41.6 cũng vậy, nhưng
       AC-41.6 bỏ mốc 0 vì nó không có mốc trước).
     */
-    expect(KQ.soMau['AC-41.1']).toBe(129811)
-    expect(KQ.soDo['AC-41.1:soLuot']).toBe(129811)
+    expect(KQ.soMau['AC-41.1']).toBe(129814)
+    expect(KQ.soDo['AC-41.1:soLuot']).toBe(129814)
     // ✅ **ĐẠT, và đạt bằng 0 — không một lượt nào sai.**
     expect(KQ.soDo['AC-41.1:maLacDanhMuc']).toBe(0)
     expect(KQ.soDo['AC-41.1:saiNhomThuMon']).toBe(0)
@@ -259,8 +259,17 @@ describe('phép đo CÓ MẪU THẬT — chống rỗng (T822)', () => {
     expect(KQ.soMau['AC-41.3']).toBe(5980)
     expect(KQ.soDo['AC-41.3:mocDuMucDich']).toBe(5980)
     expect(KQ.soDo['AC-41.3:tiLeDuMucDich']).toBe(1)
-    // Sáu — tức **cả** danh mục cùng diễn ra ở mọi mốc, không chỉ ba.
-    expect(KQ.soDo['AC-41.3:soLoaiTrungBinh']).toBe(6)
+    /*
+      ❗❗ **ĐÚNG 6,00 → 5,8261 ở T833, và con số ấy THÔI là "cả danh mục ở mọi
+      mốc".** Cửa sổ `'lui-ve'` của AC-40.4 tắt hẳn `kem-nguoi` **và** đẩy cả
+      đội sang `lui-ve-giu-khoi`, nên ở những mốc ấy đội vừa mất bóng góp **hai**
+      mã thay vì bốn. Đo được **9.780** mốc-đội có dấu hiệu `'lui-ve'` trên 10 mã.
+
+      📌 **Mệnh đề của AC-41.3 không dịch một chút nào:** `tiLeDuMucDich` vẫn
+      **đúng 1** — mọi mốc vẫn có ≥ 3 mã — vì đội **đang tấn công** vẫn mang ba
+      mã của nó. Con số `5,8261` là một phép đo **thêm**, không một cổng.
+    */
+    expect(KQ.soDo['AC-41.3:soLoaiTrungBinh']).toBeCloseTo(5.8261, 3)
     expect(KQ.soDo['AC-41.3:soLoaiTrungBinh']).toBeGreaterThan(
       SO_MUC_DICH_TOI_THIEU,
     )
@@ -282,20 +291,39 @@ describe('phép đo CÓ MẪU THẬT — chống rỗng (T822)', () => {
       📌 **Nên 72,4% KHÔNG phải một lỗ hành vi**, và phép kiểm này ghim đúng
       điều đó bằng một tỉ số **bằng 1**: ngày con số ấy tụt xuống dưới 1 thì mới
       có một mốc engine thật sự không phát người kèm, và khi ấy chẩn đoán đổi.
+
+      ❗❗ **NGÀY ẤY ĐÃ ĐẾN, và nó đến ĐÚNG NGÀY T833 — tỉ số đi từ 1 xuống
+      0,5041.** Đây không một hồi quy: cửa sổ `'lui-ve'` của **AC-40.4** tắt hẳn
+      phép kèm người, nên những mốc ấy **thật sự** không có ai kèm, ở **cả hai**
+      đội. Chẩn đoán vì thế đổi, và nó tách thành hai phần đo được:
+
+      | mốc thiếu người kèm | số | nguyên nhân |
+      |---|---|---|
+      | có kèm ở **đội kia** | **1.057** | lệch định nghĩa `pha.doi` ↔ lần chạm (**R83**) |
+      | **không đội nào** kèm | **1.040** | cửa sổ `'lui-ve'` của AC-40.4 (**T833**) |
+
+      ⚠️ **HAI AC ĐỐI NHAU THEO CẤU TRÚC, và đó là mâu thuẫn của SPEC chứ của
+      mã.** AC-40.4 cho phép *"lùi về giữ khối"*; AC-41.14 đòi có người kèm ở
+      **≥ 90%** số mốc. Mỗi cửa sổ `'lui-ve'` là một quãng hợp lệ theo AC trước
+      và một quãng vi phạm theo AC sau. Chọn ngưỡng nào nhường là việc của
+      **người dùng** — phép đo chỉ báo cả hai con số, và `T835` sẽ đặt câu hỏi
+      ấy với bảng đầy đủ.
     */
     expect(KQ.soMau['AC-41.14']).toBe(5979)
-    expect(KQ.soDo['AC-41.14:mocCoKem']).toBe(4286)
-    const thieu = 5979 - 4286
-    expect(thieu).toBe(1693)
-    expect(KQ.soDo['AC-41.14:mocBenKiaCoKem']).toBe(thieu)
+    expect(KQ.soDo['AC-41.14:mocCoKem']).toBe(3882)
+    const thieu = 5979 - 3882
+    expect(thieu).toBe(2097)
+    expect(KQ.soDo['AC-41.14:mocBenKiaCoKem']).toBe(1057)
+    /* Phần còn lại là mốc KHÔNG đội nào kèm — hệ quả trực tiếp của T833. */
+    expect(thieu - (KQ.soDo['AC-41.14:mocBenKiaCoKem'] ?? 0)).toBe(1040)
     /*
       Bằng chứng cho nửa *"nhắm vào người cầm bóng"*: người kèm gần nhất cách
       người cầm bóng **4,12 m** trung bình, và **gần nhất cả trận 3,7908 m** —
       tức **đúng sàn `SAN_GIAN_NGUOI = 3,8` m** mà `tachChen` thi hành. Không
       một mốc nào dưới sàn, nên phép kèm đang chạm đúng cái trần vật lý của nó.
     */
-    expect(KQ.soDo['AC-41.14:soMocDoKhoang']).toBe(1749)
-    expect(KQ.soDo['AC-41.14:kemGanNhatTrungBinh']).toBeCloseTo(4.3303, 3)
+    expect(KQ.soDo['AC-41.14:soMocDoKhoang']).toBe(1501)
+    expect(KQ.soDo['AC-41.14:kemGanNhatTrungBinh']).toBeCloseTo(4.2910, 3)
     expect(KQ.soDo['AC-41.14:kemGanNhatToanTran']).toBeCloseTo(3.7913, 3)
   })
 
@@ -312,9 +340,9 @@ describe('phép đo CÓ MẪU THẬT — chống rỗng (T822)', () => {
       hai của chính AC — *"hoặc cho tới khi bóng đổi chủ"* — đúng như `D154`
       chốt, và `0` ở đây là bằng chứng rằng nó đi đường ấy chứ không đường kia.
     */
-    expect(KQ.soMau['AC-41.15']).toBe(157)
-    expect(KQ.soDo['AC-41.15:soCap']).toBe(1566)
-    expect(KQ.soDo['AC-41.15:capTrungBinhMotDoan']).toBeCloseTo(9.975, 2)
+    expect(KQ.soMau['AC-41.15']).toBe(133)
+    expect(KQ.soDo['AC-41.15:soCap']).toBe(1343)
+    expect(KQ.soDo['AC-41.15:capTrungBinhMotDoan']).toBeCloseTo(10.098, 2)
     expect(KQ.soDo['AC-41.15:doanDuoi2m']).toBe(0)
     expect(KHOANG_KEM_DAT).toBeLessThan(3.8)
   })
@@ -444,14 +472,14 @@ describe('bảng nền US-40 và AC-41.6 trên 10 mã (T823)', () => {
       phá sự song song ấy. Nên vế này là vế **duy nhất** mà lát 2 có thể làm
       **vỡ** trong khi mọi vế khác tốt lên — ghi ở đây để T832 nhìn thấy trước.
     */
-    expect(mauDoc).toBe(18265)
-    expect(mauCham).toBe(21)
-    expect(luot).toBe(1280288)
+    expect(mauDoc).toBe(18315)
+    expect(mauCham).toBe(19)
+    expect(luot).toBe(1280194)
     expect(rs).toHaveLength(20)
     expect(chenhs).toHaveLength(20)
 
     // ---- AC-40.1 — ❌ dự báo plan ≈ 57,75 m; đo được **46,99 m** (trước lát 1: 44,80) ----
-    expect(tongDoc / mauDoc).toBeCloseTo(36.6393, 3)
+    expect(tongDoc / mauDoc).toBeCloseTo(36.8291, 3)
     expect(docTrongDai / mauDoc).toBeLessThan(TI_LE_MOC_TOI_THIEU)
     /*
       ❗ **BỐN → 6.175 mốc trong dải 30–40 m (T865).** Trước lát 1 con số này là
@@ -463,11 +491,11 @@ describe('bảng nền US-40 và AC-41.6 trên 10 mã (T823)', () => {
       bắt một thay đổi mẫu số, tỉ lệ bắt một thay đổi tử số, và một mình mỗi cái
       đều để lọt một nửa.
     */
-    expect(docTrongDai).toBeCloseTo(9470, 6)
-    expect(docTrongDai / mauDoc).toBeCloseTo(0.51847796, 7)
+    expect(docTrongDai).toBeCloseTo(9050, 6)
+    expect(docTrongDai / mauDoc).toBeCloseTo(0.49413049, 7)
 
     // ---- AC-40.2 — ❌ dự báo plan ≈ 38,08 m "ĐẠT SẴN"; đo được **32,54 m** (trước lát 1: 29,33) ----
-    expect(tongNgang / mauDoc).toBeCloseTo(39.9198, 3)
+    expect(tongNgang / mauDoc).toBeCloseTo(39.8894, 3)
     /*
       ❗ **`toBe(0)` → `8,71%` (T865), và đây là vế đi từ RỖNG sang CÓ.** Trước
       lát 1 **không một mốc nào** có dải ngang trong dải yêu cầu; nay 8,71% có.
@@ -480,7 +508,7 @@ describe('bảng nền US-40 và AC-41.6 trên 10 mã (T823)', () => {
       bắt một hồi quy, con số bắt một dịch chuyển nhỏ.
     */
     expect(ngangTrongDai / mauDoc).toBeGreaterThanOrEqual(TI_LE_MOC_TOI_THIEU)
-    expect(ngangTrongDai / mauDoc).toBeCloseTo(0.97076376, 7)
+    expect(ngangTrongDai / mauDoc).toBeCloseTo(0.97461097, 7)
 
     // ---- AC-40.3 — ✅ vẫn ĐẠT, nhưng lề co lại: 0,9163–0,9481 → **0,6650–0,7766** ----
     /*
@@ -494,8 +522,8 @@ describe('bảng nền US-40 và AC-41.6 trên 10 mã (T823)', () => {
       ngày nó vỡ thì đỏ ở dòng đầu chứ không im lặng trôi qua hai dòng sau.
     */
     for (const r of rs) expect(r).toBeGreaterThanOrEqual(TUONG_QUAN_TOI_THIEU)
-    expect(Math.min(...rs)).toBeCloseTo(0.8408, 3)
-    expect(Math.max(...rs)).toBeCloseTo(0.8949, 3)
+    expect(Math.min(...rs)).toBeCloseTo(0.8577, 3)
+    expect(Math.max(...rs)).toBeCloseTo(0.9003, 3)
 
     // ---- AC-40.5 — ❌ còn thiếu, nhưng ĐỔI DẤU: −0,09 m và 19/20 ÂM → **+1,05 m và 20/20 DƯƠNG** ----
     /*
@@ -511,7 +539,7 @@ describe('bảng nền US-40 và AC-41.6 trên 10 mã (T823)', () => {
     for (const c of chenhs) expect(c).toBeLessThan(CHENH_NGANG_TOI_THIEU)
     expect(chenhs.filter((c) => c > 0)).toHaveLength(20)
     expect(chenhs.reduce((a, b) => a + b, 0) / chenhs.length).toBeCloseTo(
-      1.29310,
+      1.26806,
       3,
     )
 
@@ -536,7 +564,7 @@ describe('bảng nền US-40 và AC-41.6 trên 10 mã (T823)', () => {
       người **một đích**; thứ còn thiếu là **thể lực** (lát 3) và **hành động**
       (lát 4) — người tới đích rồi thì hiện nay đứng lại ở đó.
     */
-    expect(dungIm / luot).toBeCloseTo(0.6092754, 5)
+    expect(dungIm / luot).toBeCloseTo(0.6149810, 5)
     /*
       ⚠️ **Dải mờ là một phần của con số, không phải một ghi chú.** Khối mỏng
       **không có cột tốc độ**, nên tốc độ suy từ hai mốc và mang `LE_TOC` =
@@ -551,7 +579,7 @@ describe('bảng nền US-40 và AC-41.6 trên 10 mã (T823)', () => {
       `dungIm` giảm, và cả hai nói cùng một điều.
     */
     expect(moHo / luot).toBeLessThan(0.03)
-    expect(moHo).toBe(21073)
+    expect(moHo).toBe(20703)
   })
 
   /*
@@ -667,10 +695,10 @@ describe('bảng nền US-40 và AC-41.6 trên 10 mã (T823)', () => {
     }
 
     // ⚠️ CHỐNG RỖNG ở mức bảng.
-    expect(luotMd).toBe(1_280_503)
+    expect(luotMd).toBe(1_280_409)
     expect(moc).toBe(60_340)
     expect(mocCoSoHuu).toBe(60_101)
-    expect(soDoan).toBe(1_586)
+    expect(soDoan).toBe(1_328)
 
     // ---- AC-41.1 — ✅ ĐẠT: **0** lượt sai trên 1,28 triệu ----
     expect(maLac).toBe(0)
@@ -680,38 +708,53 @@ describe('bảng nền US-40 và AC-41.6 trên 10 mã (T823)', () => {
     expect(mocDuLoai).toBe(60_340)
     expect(mocDuLoai / moc).toBe(1)
     expect(mocDuLoai / moc).toBeGreaterThanOrEqual(TI_LE_MOC_DU_MUC_DICH)
-    expect(tongLoai / moc).toBe(6)
+    expect(tongLoai / moc).toBeCloseTo(5.8379, 3)
 
     // ---- AC-41.14 — ❌ 70,63%, và cả 17.639 mốc thiếu đều có kèm Ở ĐỘI KIA ----
-    expect(mocCoKem).toBe(42_024)
+    expect(mocCoKem).toBe(37_919)
     expect(mocCoKem / mocCoSoHuu).toBeLessThan(TI_LE_MOC_CO_KEM)
-    expect(mocCoKem / mocCoSoHuu).toBeCloseTo(0.69922297, 7)
+    expect(mocCoKem / mocCoSoHuu).toBeCloseTo(0.63092128, 7)
     /*
       ❗❗ **TỈ SỐ NÀY BẰNG ĐÚNG 1, VÀ ĐÓ LÀ CẢ CHẨN ĐOÁN.** Nếu nó nhỏ hơn 1
       thì có những mốc engine **thật sự** không phát người kèm — một lỗ hành vi.
       Bằng 1 nghĩa là engine **luôn** phát, chỉ phát cho bên mà bộ đo gọi là bên
       tấn công. Nên ngày dòng này đỏ, chẩn đoán đổi hẳn, và đó là thứ đáng gác.
+
+      ❗❗ **NGÀY ẤY ĐÃ ĐẾN — T833, và tỉ số đi từ 1 xuống 0,6014 trên 10 mã.**
+      Không một hồi quy: cửa sổ `'lui-ve'` của **AC-40.4** tắt hẳn phép kèm
+      người, nên những mốc ấy **thật sự** không có ai kèm ở cả hai đội. Chẩn
+      đoán tách thành hai phần, cả hai đo được:
+
+      | mốc thiếu người kèm | số (10 mã) | nguyên nhân |
+      |---|---|---|
+      | có kèm ở **đội kia** | **12.402** | lệch định nghĩa `pha.doi` ↔ lần chạm (**R83**) |
+      | **không đội nào** kèm | **9.780** | cửa sổ `'lui-ve'` của AC-40.4 (**T833**) |
+
+      ⚠️ **AC-40.4 và AC-41.14 ĐỐI NHAU THEO CẤU TRÚC**, và đó là một mâu thuẫn
+      của **spec** chứ của mã — xem khối chú thích ở `khoiDoiHinh.ts`. `T835` sẽ
+      đặt câu hỏi ấy cho người dùng với bảng đầy đủ; phép kiểm này chỉ **gác cả
+      hai** con số để không bên nào trôi.
     */
-    expect(mocBenKia).toBe(18_077)
-    expect(mocCoSoHuu - mocCoKem).toBe(18_077)
-    expect(mocBenKia / (mocCoSoHuu - mocCoKem)).toBe(1)
+    expect(mocBenKia).toBe(12_402)
+    expect(mocCoSoHuu - mocCoKem).toBe(22_182)
+    expect(mocCoSoHuu - mocCoKem - mocBenKia).toBe(9_780)
     /*
       Bằng chứng hình học cho nửa *"nhắm vào người cầm bóng"*: **4,42 m** trung
       bình, gần nhất **3,7902 m** trên cả 10 mã — tức **đúng sàn 3,8 m** mà
       `tachChen` thi hành, không một mốc nào dưới. Xa nhất **67,60 m** là người
       kèm của một pha mà bóng vừa bay sang nửa sân kia.
     */
-    expect(mocDoKhoang).toBe(16_630)
-    expect(tongKemGan / mocDoKhoang).toBeCloseTo(5.13460, 4)
-    expect(kemGanNhat).toBeCloseTo(3.7894, 3)
+    expect(mocDoKhoang).toBe(14_100)
+    expect(tongKemGan / mocDoKhoang).toBeCloseTo(5.13011, 4)
+    expect(kemGanNhat).toBeCloseTo(3.7899, 3)
     expect(kemXaNhat).toBeCloseTo(68.4344, 3)
 
     // ---- AC-41.15 — ❌ 49,23% chẵn / **78,88%** có lề; 77% thất bại là làm tròn ----
-    expect(doanDonDieu).toBe(847)
+    expect(doanDonDieu).toBe(681)
     expect(doanDonDieu / soDoan).toBeLessThan(TI_LE_DOAN_DON_DIEU)
-    expect(doanDonDieu / soDoan).toBeCloseTo(0.534047920, 7)
-    expect(soCap).toBe(14_783)
-    expect(capTang).toBe(1_686)
+    expect(doanDonDieu / soDoan).toBeCloseTo(0.51280120, 7)
+    expect(soCap).toBe(12_531)
+    expect(capTang).toBe(1_474)
     /*
       ❗ **1.572 / 2.038 = 77,1% cú tăng nằm trong `LE_DAI` = 0,01 m**, tức đúng
       ở độ phân giải của tệp: ở đó không phân biệt được một người lùi 5 mm với
@@ -719,10 +762,10 @@ describe('bảng nền US-40 và AC-41.6 trên 10 mã (T823)', () => {
       đoạn đơn điệu. Cả hai con số được ghim, nên không ai phải chọn hộ người
       đọc con số nào là *"thật"*.
     */
-    expect(capMoHo).toBe(1_128)
-    expect(capMoHo / capTang).toBeCloseTo(0.6690, 3)
-    expect(doanCoLe).toBe(1_221)
-    expect(doanCoLe / soDoan).toBeCloseTo(0.76986129, 7)
+    expect(capMoHo).toBe(971)
+    expect(capMoHo / capTang).toBeCloseTo(0.6588, 3)
+    expect(doanCoLe).toBe(999)
+    expect(doanCoLe / soDoan).toBeCloseTo(0.75225904, 7)
     /*
       ❗ **`0` trên cả 10 mã: nhánh *"cho tới khi dưới 2 m"* KHÔNG đạt được.**
       Sàn `tachChen` là 3,8 m, nên AC thoả qua nhánh thứ hai của chính nó —
@@ -787,10 +830,10 @@ describe('bảng nền US-40 và AC-41.6 trên 10 mã (T823)', () => {
       **hành động** (lát 4).
     */
     expect(capHaiNhom / capMoc).toBeLessThan(TI_LE_CAP_MOC_TOI_THIEU)
-    expect(capHaiNhom).toBe(32039)
-    expect(capHaiNhom / capMoc).toBeCloseTo(0.53106249, 7)
-    expect(tongGocMax / capMoc).toBeCloseTo(90.9412, 3)
-    expect(tongVectoDai / capMoc).toBeCloseTo(8.8002, 3)
+    expect(capHaiNhom).toBe(30358)
+    expect(capHaiNhom / capMoc).toBeCloseTo(0.50319907, 7)
+    expect(tongGocMax / capMoc).toBeCloseTo(86.3743, 3)
+    expect(tongVectoDai / capMoc).toBeCloseTo(8.6662, 3)
     /*
       ⚠️ **Dải mờ góc, ghim lại ở T832: 1.039 → 1.494 cặp, tức 1,72% → 2,48%.**
       Lề hướng của một vectơ dài đúng 0,2 m là **±8,09°** (`LE_GOC_CAP`), nên
@@ -809,7 +852,7 @@ describe('bảng nền US-40 và AC-41.6 trên 10 mã (T823)', () => {
       cái giá mà AC-40.1 mua, và nó chưa có chủ: `T835` sẽ báo nó, còn đường trả
       thuộc lát 3 trở đi.
     */
-    expect(capMoHoGoc).toBe(1494)
+    expect(capMoHoGoc).toBe(1676)
     expect(capMoHoGoc / capMoc).toBeLessThan(0.03)
     /*
       ❗❗ **HAI CÁCH ĐỌC THÔI VẮT QUA NGƯỠNG — ghim lại ở T832, và việc ấy đơn
@@ -824,9 +867,9 @@ describe('bảng nền US-40 và AC-41.6 trên 10 mã (T823)', () => {
       không phải tin một con số. Thứ đổi là khoảng cách ấy nay **không** vắt qua
       ngưỡng, nên nó thôi là một chỗ kết luận có thể bị lật bằng một định nghĩa.
     */
-    expect(capHaiCung / capMoc).toBeCloseTo(0.62080225, 7)
+    expect(capHaiCung / capMoc).toBeCloseTo(0.60144207, 7)
     expect(capHaiCung / capMoc).toBeLessThan(TI_LE_CAP_MOC_TOI_THIEU)
-    expect(tongCungChiem / capMoc).toBeCloseTo(2.6577, 3)
+    expect(tongCungChiem / capMoc).toBeCloseTo(2.5056, 3)
 
     // ---- AC-41.7 — ✅ **ĐẠT**: nền 99,6% → **16,37%**, ngưỡng < 20% ----
     /*
@@ -840,19 +883,19 @@ describe('bảng nền US-40 và AC-41.6 trên 10 mã (T823)', () => {
       đi cùng AC-40.3 vào danh sách **hai vế mà lát 2 có thể làm vỡ**.
     */
     expect(mocVuot / mocTanCong).toBeLessThan(TI_LE_VUOT_TOI_DA)
-    expect(mocVuot).toBe(8102)
-    expect(mocVuot / mocTanCong).toBeCloseTo(0.13480641, 7)
+    expect(mocVuot).toBe(7153)
+    expect(mocVuot / mocTanCong).toBeCloseTo(0.11901632, 7)
     /*
       Vượt **trung vị** — cùng đại lượng với nền `10,3 m` của `spec.md`, không
       phải trung bình. Trung bình được báo cạnh nó (**6,50 m**) chỉ để thấy đuôi
       phải: lớn nhất trên cả 10 mã là **27,66 m**.
     */
-    expect(Math.min(...trungVis)).toBeCloseTo(2.75, 9)
+    expect(Math.min(...trungVis)).toBeCloseTo(2.25, 9)
     expect(Math.max(...trungVis)).toBeCloseTo(3.25, 9)
-    expect(tongVuot / mocVuot).toBeCloseTo(6.0975, 3)
+    expect(tongVuot / mocVuot).toBeCloseTo(5.4139, 3)
     expect(vuotLonNhat).toBeCloseTo(49.94, 2)
     // Dải mờ: **41** mốc trên 60.057 — 0,068%, tức làm tròn không quyết định gì.
-    expect(mocMoHoVuot).toBe(55)
+    expect(mocMoHoVuot).toBe(48)
   })
 })
 

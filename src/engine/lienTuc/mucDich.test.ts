@@ -9,7 +9,7 @@ import {
   type Diem,
 } from './coHoc'
 import { choDungDoiHinhMet, GIAN_TRONG_VUNG } from './viTriMet'
-import { hinhKhoi } from './khoiDoiHinh'
+import { hinhKhoi, type PhanUngMatBong } from './khoiDoiHinh'
 /*
   📌 **Vì sao `hangThuCuoiNgoaiThuMon(...)!` có dấu `!` ở mọi lời gọi dưới đây.**
   Hàm ấy trả `number | undefined` (T825): `undefined` là **câu trả lời** cho một
@@ -135,6 +135,12 @@ function bcDoiMau(sua: Partial<BoiCanhDoi> = {}): BoiCanhDoi {
     oCamBongDoiPhuong: 6,
     doiPhuongCamBong: true,
     hangThuDoiPhuong: hangThuCuoiNgoaiThuMon(khach, 'khach')!,
+    /*
+      `null` mặc định — **không** ở trong một cửa sổ phản ứng (T833). Phép kiểm
+      nào cần một nhánh thì truyền `phanUng` qua `sua`, nên mọi `it` cũ giữ đúng
+      nghĩa cũ.
+    */
+    phanUng: null,
     ...sua,
   }
 }
@@ -1010,6 +1016,7 @@ describe('giai đoạn C — phân công cấp đội', () => {
             dp,
             ben === 'nha' ? 'khach' : 'nha',
           )!,
+          phanUng: null,
         }
         const pc = phanMucDich(bc)
         const chieu = ben === 'nha' ? 1 : -1
@@ -1135,5 +1142,63 @@ describe('giai đoạn C — phân công cấp đội', () => {
     )
     expect(het.x).not.toBeCloseTo(bot.x, 6)
     expect(tamDoiHinh(cho, cho.map(() => false))).toEqual({ x: TAM_X, y: TAM_Y })
+  })
+})
+
+/*
+  ====================================================================
+  CỬA SỔ PHẢN ỨNG MẤT BÓNG ĐỔI PHÉP CHIA VAI (T833, AC-40.4).
+  ====================================================================
+
+  ❗ Mệnh đề (3) của AC-40.4 — *"việc đã chọn PHẢI đọc được trong dữ liệu
+  trận"* — đứng trên một tính chất của **phép chia vai**, không của một phép đo:
+  hai nhánh phải cho hai **tập mã** phân biệt được. Bốn `it` dưới đây ràng đúng
+  tính chất ấy ở cấp hàm, nên nó không phụ thuộc một bộ mẫu trận nào.
+*/
+describe('phanMucDich — cửa sổ phản ứng mất bóng (T833)', () => {
+  const demKem = (phanUng: PhanUngMatBong | null): number =>
+    phanMucDich(bcDoiMau({ phanUng })).filter((p) => p.mucDich === 'kem-nguoi')
+      .length
+
+  const demLui = (phanUng: PhanUngMatBong | null): number =>
+    phanMucDich(bcDoiMau({ phanUng })).filter(
+      (p) => p.mucDich === 'lui-ve-giu-khoi',
+    ).length
+
+  it("⚠️ CHỐNG RỖNG: ngoài cửa sổ, phép chia vai VẪN phát ≥ 2 mã kèm", () => {
+    /*
+      Không có `it` này thì ba `it` dưới xanh cả khi `phanMucDich` **không bao
+      giờ** phát `kem-nguoi` — và khi ấy *"0 mã kèm"* chẳng chứng minh gì.
+    */
+    expect(demKem(null)).toBeGreaterThanOrEqual(2)
+  })
+
+  it("`'ep-lai'` giữ nguyên phép kèm — không ít hơn ngoài cửa sổ", () => {
+    expect(demKem('ep-lai')).toBe(demKem(null))
+  })
+
+  it("❗ `'lui-ve'` phát ĐÚNG KHÔNG mã kèm — dấu hiệu mà AC-40.4 đọc", () => {
+    expect(demKem('lui-ve')).toBe(0)
+  })
+
+  it("và `'lui-ve'` cho CẢ ĐỘI lùi khối, không chỉ ai đứng trên tâm", () => {
+    /*
+      🧮 Mười người sân cộng một thủ môn: thủ môn mang một trong hai mã thủ môn,
+      nên `lui-ve-giu-khoi` phủ đúng **mười** ô còn lại.
+    */
+    expect(demLui('lui-ve')).toBe(SO_O_DOI_HINH - 1)
+    expect(demLui('lui-ve')).toBeGreaterThan(demLui(null))
+  })
+
+  it('CA NGƯỢC: cửa sổ KHÔNG đổi gì khi đội này đang CẦM bóng', () => {
+    /*
+      `phanUng` chỉ có nghĩa cho bên **vừa mất** bóng. Nơi gọi đã lọc theo `ben`,
+      nhưng hàm này thuần nên nhánh ấy phải có nghĩa: bên đang cầm bóng đi vào
+      nhánh `else` và không đọc `phanUng` một lần nào.
+    */
+    const coBong = { doiPhuongCamBong: false }
+    expect(phanMucDich(bcDoiMau({ ...coBong, phanUng: 'lui-ve' }))).toEqual(
+      phanMucDich(bcDoiMau({ ...coBong, phanUng: null })),
+    )
   })
 })

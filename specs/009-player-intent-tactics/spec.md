@@ -216,11 +216,20 @@ chọn có ảnh hưởng tới những gì đang diễn ra**.
       > 🧮 Lề lớn lên vì `hinhKhoi` làm tâm ngang khối **đúng là** một hàm affine tăng của
       > `bong.y`, với hệ số **dẫn xuất** `1 − daiNgang/RONG_SAN` — biên chặt mà hộp còn trong
       > sân, nên không cần một phép kẹp nào làm nó phẳng ở hai biên.
-- [ ] AC-40.4 — KHI một đội vừa **mất bóng** THÌ trong **3–5 giây** kế tiếp đội ấy PHẢI làm một
+- [x] AC-40.4 — KHI một đội vừa **mất bóng** THÌ trong **3–5 giây** kế tiếp đội ấy PHẢI làm một
       trong hai việc, và việc đã chọn PHẢI đọc được trong dữ liệu trận: **ép lại ngay** (ít
       nhất hai người giảm khoảng cách tới người cầm bóng mới) hoặc **lùi về giữ khối** (tâm dọc
       của khối lùi về phía khung thành nhà).
       > Số hiệu và nội dung của AC này do spec 007 (dòng 971) cấp, ngày 2026-11-22.
+      > ✅ **ĐẠT, T833 (2026-12-02).** Cửa sổ mở ở biên chuỗi, dài **4 giây** (trung điểm
+      > của dải 3–5), chọn bằng **một** lần rút trên dòng 2. Đọc được từ **chính cột mục
+      > đích** — không một cột nào được thêm: `'lui-ve'` cho **0** ô `kem-nguoi` cộng ≥ 8 ô
+      > `lui-ve-giu-khoi` (**9.780** mốc-đội trên 10 mã), `'ep-lai'` cho **≥ 2** ô
+      > `kem-nguoi` (**50.560**).
+      > ⚠️ **Và nó ĐỐI NHAU theo cấu trúc với AC-41.14**, vế đòi có người kèm ở ≥ 90% số
+      > mốc: mỗi cửa sổ `'lui-ve'` là một quãng **không ai kèm**, hợp lệ theo AC này và vi
+      > phạm theo AC kia. **9.780** mốc như thế trên 10 mã. Đây là một mâu thuẫn của **spec**,
+      > không của mã, và nó cần người dùng chọn ngưỡng nào nhường.
 - [ ] AC-40.5 — KHI đội đang có bóng THÌ khoảng cách **ngang sân** của mười người ngoài thủ môn
       PHẢI **lớn hơn** so với khi chính đội ấy không có bóng, đo trung bình trên cả trận, chênh
       lệch PHẢI **từ 5 m trở lên**.

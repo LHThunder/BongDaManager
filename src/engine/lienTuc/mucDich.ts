@@ -13,7 +13,7 @@ import {
   type Diem,
 } from './coHoc'
 import { GIAN_TRONG_VUNG, LUI_VE_SAN_MINH, TI_LE_COT_MET } from './viTriMet'
-import type { HinhKhoi } from './khoiDoiHinh'
+import type { HinhKhoi, PhanUngMatBong } from './khoiDoiHinh'
 
 /*
   MỤC ĐÍCH CỦA NGƯỜI KHÔNG CẦM BÓNG (T824 + T826 + T827, spec 009 US-41).
@@ -601,6 +601,21 @@ export interface BoiCanhDoi {
   readonly doiPhuongCamBong: boolean
   /** Toạ độ dọc hàng thủ cuối **ngoài thủ môn** của đối phương, mét. */
   readonly hangThuDoiPhuong: number
+  /**
+   * Việc mà đội này đã chọn sau khi **vừa mất bóng**, hoặc `null` khi không ở
+   * trong một cửa sổ phản ứng (**T833**, AC-40.4).
+   *
+   * ⚠️ **`'lui-ve'` TẮT HẲN bước kèm người**, không chỉ *"lùi thêm một chút"* —
+   * và đó là điều kiện để mệnh đề (3) của AC-40.4 (*"việc đã chọn PHẢI đọc được
+   * trong dữ liệu trận"*) đạt được **qua chính cột mục đích**. Nhánh phòng ngự
+   * vốn phát **cả** `kem-nguoi` **và** `lui-ve-giu-khoi`, nên hai nhánh chỉ
+   * phân biệt được nếu một trong hai **vắng hẳn** một mã.
+   *
+   * 🧮 Giá: mỗi cửa sổ `'lui-ve'` là một quãng **không ai kèm**, nên nó ăn vào
+   * **AC-41.14** (*"≥ 90% số mốc có người kèm"*). Hai AC ấy **đối nhau theo cấu
+   * trúc** — xem khối chú thích ở `khoiDoiHinh.ts`.
+   */
+  readonly phanUng: PhanUngMatBong | null
 }
 
 /**
@@ -698,22 +713,30 @@ export function phanMucDich(bc: BoiCanhDoi): readonly PhanCongMucDich[] {
       Bóng đang bay thì không ai cầm (`oCamBongDoiPhuong = -1`); lúc ấy nhắm
       **đối thủ gần bóng nhất**, vì đó là người sắp cầm nó.
     */
-    const uuTien: number[] = []
-    const oNhamDau = oCamBongHoacGanBong(bc)
-    if (oNhamDau >= 0) uuTien.push(oNhamDau)
-    for (const d of thuTuDoiThuTheoBong(bc)) {
-      if (d !== oNhamDau) uuTien.push(d)
-    }
+    /*
+      ❗❗ **CẢ BƯỚC NÀY BỊ TẮT trong một cửa sổ `'lui-ve'`** (T833, AC-40.4).
+      Không một ô nào nhận `kem-nguoi`, nên cột mục đích của những mốc ấy mang
+      **đúng không** mã kèm — dấu hiệu mà phép đo đọc để nói đội ấy đã chọn
+      *"lùi về giữ khối"* chứ *"ép lại ngay"*.
+    */
+    if (bc.phanUng !== 'lui-ve') {
+      const uuTien: number[] = []
+      const oNhamDau = oCamBongHoacGanBong(bc)
+      if (oNhamDau >= 0) uuTien.push(oNhamDau)
+      for (const d of thuTuDoiThuTheoBong(bc)) {
+        if (d !== oNhamDau) uuTien.push(d)
+      }
 
-    let daKem = 0
-    for (const oDoiThu of uuTien) {
-      if (daKem >= SO_NGUOI_MOT_VAI) break
-      const nguoiKem = oGanNhat(bc, daChia, bc.viTriDoiPhuong[oDoiThu]!)
-      if (nguoiKem < 0) break
-      ra[nguoiKem]!.mucDich = 'kem-nguoi'
-      ra[nguoiKem]!.oKem = oDoiThu
-      daChia[nguoiKem] = true
-      daKem += 1
+      let daKem = 0
+      for (const oDoiThu of uuTien) {
+        if (daKem >= SO_NGUOI_MOT_VAI) break
+        const nguoiKem = oGanNhat(bc, daChia, bc.viTriDoiPhuong[oDoiThu]!)
+        if (nguoiKem < 0) break
+        ra[nguoiKem]!.mucDich = 'kem-nguoi'
+        ra[nguoiKem]!.oKem = oDoiThu
+        daChia[nguoiKem] = true
+        daKem += 1
+      }
     }
 
     /*
@@ -725,10 +748,20 @@ export function phanMucDich(bc: BoiCanhDoi): readonly PhanCongMucDich[] {
       sẽ đổi vai, và mục đích nhảy qua lại từng mốc thay vì đứng yên giữa hai
       lần chọn (AC-41.19).
     */
+    /*
+      ❗ **Trong một cửa sổ `'lui-ve'` thì CẢ ĐỘI lùi, không chỉ ai đứng trên tâm
+      khối** (T833). Nhờ thế cột mục đích của cửa sổ ấy mang `lui-ve-giu-khoi` ở
+      **mọi** ô sân, cộng hai mã thủ môn — một hình không lẫn được với nhánh
+      `'ep-lai'`.
+
+      📌 `giu-vi-tri` vì thế **vắng** ở đội ấy suốt cửa sổ. **AC-41.3** (≥ 3 mục
+      đích ở ≥ 80% số mốc) vẫn đạt, vì nó đếm trên **cả 22 ô**: đội kia đang tấn
+      công nên vẫn mang `bo-tro-hang-thu`, `chay-cho-sau-lung` và `giu-vi-tri`.
+    */
     const tam = tamDoiHinh(bc.choDung, bc.coMat)
     for (let o = 0; o < SO_O_DOI_HINH; o += 1) {
       if (daChia[o] || !bc.coMat[o]) continue
-      if ((bc.choDung[o]!.x - tam.x) * chieu > 0) {
+      if (bc.phanUng === 'lui-ve' || (bc.choDung[o]!.x - tam.x) * chieu > 0) {
         ra[o]!.mucDich = 'lui-ve-giu-khoi'
         daChia[o] = true
       }

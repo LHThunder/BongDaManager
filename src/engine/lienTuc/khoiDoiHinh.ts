@@ -271,6 +271,125 @@ export function hinhKhoi(bc: BoiCanhKhoi): HinhKhoi {
   }
 }
 
+/*
+  ====================================================================
+  PHẢN ỨNG MẤT BÓNG — ÉP LẠI HAY LÙI VỀ (T833, AC-40.4).
+  ====================================================================
+
+  ❗ **AC-40.4 là số hiệu và nội dung do SPEC 007 cấp** (dòng 971, ngày
+  2026-11-22), không phải của spec này — `plan.md` mục 2 ghi đó là một **ngoại
+  lệ có lý do** và spec sau không được viện nó làm tiền lệ.
+
+  AC đòi ba thứ, và thứ thứ ba là thứ khó:
+
+    1. một đội vừa **mất bóng** làm **một trong hai** việc;
+    2. trong **3–5 giây** kế tiếp;
+    3. việc đã chọn **đọc được trong dữ liệu trận**.
+
+  📌 **Và nó đọc được qua CHÍNH cột mục đích, không một cột mới nào** — đúng
+  điều kiện ra của `T833`. Khối mỏng của tệp xuất mang 22 mã mục đích ở **mọi**
+  mốc từ `T848`, nên hai nhánh phân biệt được bằng những mã ấy:
+
+  | nhánh | dấu trong cột mục đích | dấu ở vị trí |
+  |---|---|---|
+  | `'ep-lai'` | **≥ 2** ô mang `kem-nguoi` | hai người **giảm** khoảng cách tới người cầm bóng mới |
+  | `'lui-ve'` | **0** ô mang `kem-nguoi`, phần lớn mang `lui-ve-giu-khoi` | **tâm dọc** khối lùi về phía khung thành nhà |
+
+  ⚠️ **Hai nhánh phải LOẠI TRỪ nhau trên cột ấy, không chỉ khác nhau về mức
+  độ.** `phanMucDich` khi phòng ngự vốn phát **cả hai** — tới 3 `kem-nguoi`
+  **và** `lui-ve-giu-khoi` cho ai đứng trên tâm khối — nên nếu `'lui-ve'` chỉ
+  *"lùi thêm một chút"* thì không phép đo nào trên cột mục đích phân biệt được
+  nó với `'ep-lai'`, và mệnh đề (3) của AC **không** đạt được. Vì thế `'lui-ve'`
+  **tắt hẳn** bước kèm người trong cửa sổ.
+
+  🧮 **Giá của việc tắt ấy, nói trước:** `AC-41.14` đòi *"ít nhất một người kèm
+  người cầm bóng ở ≥ 90% số mốc"*. Mỗi cửa sổ `'lui-ve'` là một quãng **không
+  ai kèm**, nên nó **ăn vào** vế ấy — vế hiện ở `69,92%`. Hai AC này **đối
+  nhau theo cấu trúc**, và đó là một mâu thuẫn của **spec**, không của mã:
+  AC-40.4 cho phép *"lùi về giữ khối"* còn AC-41.14 đòi kèm **ở mọi lúc**. Phép
+  đo sẽ báo cả hai con số; chọn ngưỡng nào nhường là việc của người dùng.
+*/
+
+/** Hai việc mà một đội vừa mất bóng được phép làm (**AC-40.4**). */
+export type PhanUngMatBong = 'ep-lai' | 'lui-ve'
+
+/** Cả hai nhánh, để phép kiểm chống rỗng quét được mà không viết tay. */
+export const CAC_PHAN_UNG_MAT_BONG: readonly PhanUngMatBong[] = [
+  'ep-lai',
+  'lui-ve',
+]
+
+/**
+ * Cửa sổ phản ứng dài bao nhiêu **giây**.
+ *
+ * 🧮 **Trung điểm của dải `3–5` giây mà AC-40.4 nêu** — chỗ xa cả hai biên
+ * nhất, cùng lý lẽ đã chọn `35 m` làm đích cho dải `30–40` của AC-40.1. Một
+ * cửa sổ `3` giây chạm sàn còn `5` chạm trần, và cả hai đều để phép đo của
+ * `T835` không còn lề nào.
+ */
+export const GIAY_CUA_SO_MAT_BONG = 4
+
+/**
+ * Tâm dọc khối lùi bao nhiêu mét trong một cửa sổ `'lui-ve'`.
+ *
+ * 🧮 **Dẫn xuất: `SAN_GIAN_NGUOI`** — *lùi đúng một sàn giãn người*. Đó là
+ * khoảng mà `tachChen` thi hành giữa hai người, tức đơn vị *"một bước lùi"* nhỏ
+ * nhất mà mô hình có và vẫn **đo được**: nó lớn hơn `LE_DAI = 0,01 m` của tệp
+ * xuất **380 lần**, nên phép đo của `T835` không phải phân biệt một cú lùi với
+ * một phép làm tròn.
+ *
+ * 📌 Và nó cùng bậc với `LUI_KHI_DAN = 3` m mà `T834` dùng cho AC-40.16, nên
+ * hai cú lùi của lát này đọc được cạnh nhau mà không ai phải quy đổi.
+ */
+export const LUI_KHI_PHAN_UNG = SAN_GIAN_NGUOI
+
+/**
+ * Chọn một trong hai việc, bằng **đúng một** lần rút từ dòng 2.
+ *
+ * ⚠️ **Một lần rút MỖI LẦN MẤT BÓNG, không mỗi mốc** — và đó là điều kiện để
+ * cửa sổ có nghĩa: một lần rút mỗi mốc sẽ cho đội ấy đổi ý tám lần trong bốn
+ * giây, tức không *"làm một trong hai việc"* mà làm cả hai xen kẽ. Nơi gọi giữ
+ * kết quả trong `TrangThaiLienTuc` suốt cửa sổ.
+ *
+ * 📌 **`D164` dự báo đúng con số này:** *"~1 lần rút mỗi lần bóng đổi chủ"*.
+ * Một trận có ~297 biên chuỗi, nên cả trận tiêu ~297 lần rút trên dòng 2 —
+ * so với trần `RUT_MOI_MOC = 64` **mỗi mốc** thì đỉnh một mốc là **1**.
+ *
+ * Không ném: một lần rút không hợp lệ là một lần rút không tồn tại, và hàm này
+ * chỉ đọc một số trong `[0, 1)`.
+ */
+export function phanUngMatBong(rng: {
+  next(): number
+}): PhanUngMatBong {
+  return rng.next() < 0.5 ? 'ep-lai' : 'lui-ve'
+}
+
+/**
+ * Hộp khối đã **lùi** về phía khung thành nhà đúng `lui` mét.
+ *
+ * ⚠️ **Phép kẹp của `hinhKhoi` được áp LẠI ở đây**, nên bất biến *"cái hộp luôn
+ * trong sân"* còn nguyên sau khi lùi — nếu không thì một cú lùi ở sát khung
+ * thành sẽ đẩy mép sau qua vạch vôi, đúng cái lỗi mà `docThapNhat` được dựng để
+ * chặn. Lùi `0` trả **chính** cái hộp cũ, không một đối tượng mới nào.
+ */
+export function luiKhoi(
+  khoi: HinhKhoi,
+  ben: BenSan,
+  lui: number,
+): HinhKhoi {
+  if (lui === 0) return khoi
+  const docThapNhat = SAU_KHUNG_THU_MON + SAN_GIAN_NGUOI + khoi.daiDoc / 2
+  const theoChieu = ben === 'nha' ? khoi.tamDoc : DAI_SAN - khoi.tamDoc
+  const sauKhiLui = Math.min(
+    Math.max(theoChieu - lui, docThapNhat),
+    DAI_SAN - khoi.daiDoc / 2,
+  )
+  return {
+    ...khoi,
+    tamDoc: ben === 'nha' ? sauKhiLui : DAI_SAN - sauKhiLui,
+  }
+}
+
 /**
  * Chỗ đứng của **cả đội hình** trong một hình khối, mét.
  *

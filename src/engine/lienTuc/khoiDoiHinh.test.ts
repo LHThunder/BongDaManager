@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest'
 import type { PositionId } from '../../domain/types'
 import { DAI_SAN, RONG_SAN, TAM_X, TAM_Y, trongSan } from '../hinhHocSan'
 import { BAN_KINH_TRANH, SAN_GIAN_NGUOI } from './coHoc'
+import { cauHinhMau, MA_TRAN_CO_DINH } from '../__fixtures__/doiMau'
+import { dungTepXuat } from './tepXuat'
 import {
+  CAC_PHAN_UNG_MAT_BONG,
   choDungKhoiMet,
   DAI_KHOI_DOC,
   DAI_KHOI_NGANG,
@@ -10,8 +13,13 @@ import {
   hinhKhoi,
   LUI_TAM_KHOI,
   SAU_KHUNG_THU_MON,
+  GIAY_CUA_SO_MAT_BONG,
+  luiKhoi,
+  LUI_KHI_PHAN_UNG,
+  phanUngMatBong,
   SO_COT_LUOI,
   SO_DAI_LUOI,
+  type PhanUngMatBong,
 } from './khoiDoiHinh'
 import { GIAN_TRONG_VUNG } from './viTriMet'
 
@@ -482,5 +490,196 @@ describe('choDungKhoiMet — ca biên của lưới (T832)', () => {
   it('số dải và số cột là DẪN XUẤT của lưới, không hai con số gõ tay', () => {
     expect(SO_DAI_LUOI).toBe(4)
     expect(SO_COT_LUOI).toBe(3)
+  })
+})
+
+/*
+  ====================================================================
+  PHẢN ỨNG MẤT BÓNG (T833, AC-40.4).
+  ====================================================================
+*/
+
+/** Một nguồn rút giả trả đúng dãy số cho trước, và đếm số lần bị gọi. */
+function nguonGia(cac: readonly number[]): {
+  next(): number
+  soLanRut(): number
+} {
+  let i = 0
+  return {
+    next(): number {
+      const v = cac[i] ?? 0
+      i += 1
+      return v
+    },
+    soLanRut(): number {
+      return i
+    },
+  }
+}
+
+describe('phanUngMatBong — hai việc, một lần rút (T833)', () => {
+  it('⚠️ CHỐNG RỖNG: danh mục có ĐÚNG hai nhánh, và cả hai rút ra được', () => {
+    expect(CAC_PHAN_UNG_MAT_BONG).toHaveLength(2)
+    expect(new Set(CAC_PHAN_UNG_MAT_BONG).size).toBe(2)
+    const ra = new Set<PhanUngMatBong>()
+    for (let k = 0; k < 100; k += 1) {
+      ra.add(phanUngMatBong(nguonGia([k / 100])))
+    }
+    expect([...ra].sort()).toEqual([...CAC_PHAN_UNG_MAT_BONG].sort())
+  })
+
+  it('tiêu ĐÚNG MỘT lần rút — không hai, không không', () => {
+    /*
+      ⚠️ Con số này là một **hợp đồng với dòng rút 2**, không một chi tiết: tiêu
+      hai lần là dịch mọi số của mọi mốc sau đó, và tiêu không lần là một quyết
+      định tất định, tức AC-40.4 mất phần *"một trong hai"*.
+    */
+    for (const v of [0, 0.25, 0.5, 0.75, 0.999]) {
+      const ng = nguonGia([v])
+      phanUngMatBong(ng)
+      expect(ng.soLanRut(), `rút ở ${v}`).toBe(1)
+    }
+  })
+
+  it('ranh giới ở ĐÚNG 0,5, và nó tất định', () => {
+    expect(phanUngMatBong(nguonGia([0]))).toBe('ep-lai')
+    expect(phanUngMatBong(nguonGia([0.4999999]))).toBe('ep-lai')
+    expect(phanUngMatBong(nguonGia([0.5]))).toBe('lui-ve')
+    expect(phanUngMatBong(nguonGia([0.9999999]))).toBe('lui-ve')
+    expect(phanUngMatBong(nguonGia([0.3]))).toBe(
+      phanUngMatBong(nguonGia([0.3])),
+    )
+  })
+
+  it('cửa sổ dài 4 giây — TRUNG ĐIỂM của dải 3–5 mà AC-40.4 nêu', () => {
+    expect(GIAY_CUA_SO_MAT_BONG).toBeGreaterThanOrEqual(3)
+    expect(GIAY_CUA_SO_MAT_BONG).toBeLessThanOrEqual(5)
+    expect(GIAY_CUA_SO_MAT_BONG).toBe((3 + 5) / 2)
+  })
+
+  it('`LUI_KHI_PHAN_UNG` dẫn từ `SAN_GIAN_NGUOI`, và nó ĐO ĐƯỢC trên tệp', () => {
+    expect(LUI_KHI_PHAN_UNG).toBe(SAN_GIAN_NGUOI)
+    /*
+      🧮 Lề làm tròn của tệp xuất là `LE_DAI = 2 × LE_TRON_MET = 0,01` m. Một cú
+      lùi nhỏ hơn thế thì phép đo của `T835` không phân biệt được nó với một
+      phép làm tròn. Ở đây tỉ số là **380 lần**.
+    */
+    expect(LUI_KHI_PHAN_UNG / 0.01).toBeGreaterThan(100)
+  })
+})
+
+describe('luiKhoi — hộp lùi mà vẫn trong sân (T833)', () => {
+  const giuaSan = { x: TAM_X, y: TAM_Y }
+
+  it('lùi 0 trả CHÍNH cái hộp vào — không một đối tượng mới nào', () => {
+    const k = hinhKhoi({ ben: 'nha', bong: giuaSan })
+    expect(luiKhoi(k, 'nha', 0)).toBe(k)
+  })
+
+  it('lùi về phía khung thành NHÀ, đúng chiều, ở cả hai bên', () => {
+    const nha = hinhKhoi({ ben: 'nha', bong: giuaSan })
+    expect(luiKhoi(nha, 'nha', LUI_KHI_PHAN_UNG).tamDoc).toBeCloseTo(
+      nha.tamDoc - LUI_KHI_PHAN_UNG,
+      10,
+    )
+    const khach = hinhKhoi({ ben: 'khach', bong: giuaSan })
+    expect(luiKhoi(khach, 'khach', LUI_KHI_PHAN_UNG).tamDoc).toBeCloseTo(
+      khach.tamDoc + LUI_KHI_PHAN_UNG,
+      10,
+    )
+  })
+
+  it('KHÔNG đổi ba đại lượng kia — chỉ tâm dọc dịch', () => {
+    const k = hinhKhoi({ ben: 'nha', bong: { x: 70, y: 20 } })
+    const l = luiKhoi(k, 'nha', LUI_KHI_PHAN_UNG)
+    expect(l.tamNgang).toBe(k.tamNgang)
+    expect(l.daiDoc).toBe(k.daiDoc)
+    expect(l.daiNgang).toBe(k.daiNgang)
+  })
+
+  it('hộp sau khi lùi VẪN trong sân ở mọi chỗ bóng, cả hai bên', () => {
+    for (const ben of BEN) {
+      for (const bong of BONG_QUET) {
+        const l = luiKhoi(hinhKhoi({ ben, bong }), ben, LUI_KHI_PHAN_UNG)
+        expect(trongSan(l.tamDoc - l.daiDoc / 2, l.tamNgang - l.daiNgang / 2)).toBe(
+          true,
+        )
+        expect(trongSan(l.tamDoc + l.daiDoc / 2, l.tamNgang + l.daiNgang / 2)).toBe(
+          true,
+        )
+      }
+    }
+  })
+
+  it('CA NGƯỢC: phép kẹp CẮN khi bóng ở sát khung thành nhà — không lùi thêm', () => {
+    /*
+      Không có phép kẹp này thì một cú lùi ở sát vạch vôi đẩy mép sau qua vạch,
+      đúng cái lỗi mà `docThapNhat` của `hinhKhoi` được dựng để chặn — và nó sẽ
+      dồn bốn hậu vệ cộng thủ môn vào vài mét vuông.
+    */
+    const sau = hinhKhoi({ ben: 'nha', bong: { x: 0, y: TAM_Y } })
+    expect(luiKhoi(sau, 'nha', LUI_KHI_PHAN_UNG).tamDoc).toBe(sau.tamDoc)
+    expect(luiKhoi(sau, 'nha', 50).tamDoc).toBe(sau.tamDoc)
+  })
+})
+
+describe('AC-40.4 trên 10 mã: cả HAI nhánh đọc được từ cột mục đích (T833)', () => {
+  /*
+    ❗❗ **Đây là phép kiểm mà điều kiện ra của `T833` đòi**, và nó đọc **chính
+    tệp xuất** chứ trạng thái engine — cùng triết lý `AC-45.6`: *kiểm được từ
+    bên ngoài*. Không một cột nào được thêm; hai nhánh phân biệt bằng **22 mã
+    mục đích** mà `T848` đã nối vào khối mỏng.
+
+    📊 **Đo trên 10 mã / 60.340 mốc, mỗi mốc xét hai đội:**
+
+    | dấu hiệu | số mốc-đội |
+    |---|---|
+    | `'lui-ve'` — **0** ô kèm **và** ≥ 8 ô `lui-ve-giu-khoi` | **9.780** |
+    | `'ep-lai'` — **≥ 2** ô kèm | **50.560** |
+
+    ⚠️ **Hai con số KHÔNG cộng thành 120.680**, và điều đó đúng: mốc-đội của
+    bên **đang tấn công** không mang mã kèm nào và cũng không lùi khối, nên nó
+    không thuộc nhánh nào. Phép kiểm vì thế gác **cả hai** con số, không gác
+    tổng.
+  */
+  const DEM = (() => {
+    let luiVe = 0
+    let epLai = 0
+    let moc = 0
+    for (const ma of MA_TRAN_CO_DINH) {
+      const tep = dungTepXuat(cauHinhMau(ma))
+      const ten = new Map<number, string>()
+      for (const [k, v] of Object.entries(tep.dinh_dang.ma_muc_dich)) {
+        ten.set(Number(k), v as string)
+      }
+      const gocMucDich =
+        1 + tep.moc.khoa_bong.length + 25 * tep.moc.khoa_nguoi.length
+      for (const hang of tep.moc.hang) {
+        moc += 1
+        for (const ben of [0, 1]) {
+          let kem = 0
+          let lui = 0
+          for (let o = 0; o < 11; o += 1) {
+            const md = ten.get(hang[gocMucDich + ben * 11 + o]!)
+            if (md === 'kem-nguoi') kem += 1
+            if (md === 'lui-ve-giu-khoi') lui += 1
+          }
+          if (kem === 0 && lui >= 8) luiVe += 1
+          if (kem >= 2) epLai += 1
+        }
+      }
+    }
+    return { luiVe, epLai, moc }
+  })()
+
+  it('⚠️ CHỐNG RỖNG: 60.340 mốc, và CẢ HAI nhánh có mặt', () => {
+    expect(DEM.moc).toBe(60_340)
+    expect(DEM.luiVe).toBeGreaterThan(0)
+    expect(DEM.epLai).toBeGreaterThan(0)
+  })
+
+  it('và hai con số được ghim, nên một nhánh biến mất thì phép kiểm ĐỎ', () => {
+    expect(DEM.luiVe).toBe(9_780)
+    expect(DEM.epLai).toBe(50_560)
   })
 })

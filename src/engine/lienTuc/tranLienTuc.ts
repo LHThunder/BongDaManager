@@ -32,7 +32,16 @@ import {
   type TrangThaiCoHoc,
 } from './coHoc'
 import { tamVungMet } from './viTriMet'
-import { choDungKhoiMet, hinhKhoi, type HinhKhoi } from './khoiDoiHinh'
+import {
+  choDungKhoiMet,
+  GIAY_CUA_SO_MAT_BONG,
+  hinhKhoi,
+  luiKhoi,
+  LUI_KHI_PHAN_UNG,
+  phanUngMatBong,
+  type HinhKhoi,
+  type PhanUngMatBong,
+} from './khoiDoiHinh'
 import type { PositionId } from '../../domain/types'
 import {
   buocTiep,
@@ -187,6 +196,31 @@ export interface TrangThaiLienTuc {
    * trận mà v6 đọc.
    */
   readonly nguoi: readonly TrangThaiNguoiLienTuc[]
+  /**
+   * Cửa sổ **phản ứng mất bóng** đang mở, hoặc `null` (**T833**, AC-40.4).
+   *
+   * 🐞 **Phải sống qua ranh giới PHÚT, cùng lý do `mocDaGhiTruoc` phải sống.**
+   * Một phút có **ba** pha, nên hai trong ba biên chuỗi nằm trong cùng một
+   * phút — còn biên **thứ ba** bắc qua ranh giới phút. Một biến cục bộ trong
+   * `buocPhutLienTuc` sẽ khởi về `null` ở đó, tức **một phần ba** số lần mất
+   * bóng không có phản ứng nào, và AC-40.4 *"KHI một đội vừa mất bóng"* mất một
+   * phần ba mẫu của nó mà không phép kiểm nào thấy.
+   *
+   * 📌 **Nó KHÔNG vào bản ghi trận**, đúng như `coHoc` và `nguoi`: AC-45.4 chốt
+   * rằng vị trí sinh lại từ mã trận, và cửa sổ này là một hệ quả của mã trận
+   * qua dòng rút 2 — nên nó sinh lại được, không cần lưu.
+   */
+  readonly matBong: CuaSoMatBong | null
+}
+
+/** Một cửa sổ phản ứng mất bóng đang mở (**T833**). */
+export interface CuaSoMatBong {
+  /** Chỉ số mốc mà quả bóng đổi chủ. */
+  readonly mocMatBong: number
+  /** Bên **vừa mất** bóng — bên phải phản ứng. */
+  readonly ben: BenSan
+  /** Việc đã chọn, rút **một lần** ở lúc mất bóng. */
+  readonly phanUng: PhanUngMatBong
 }
 
 /** Thứ mà một ô người mang theo giữa các mốc và giữa các phút. */
@@ -313,6 +347,7 @@ export function taoTranLienTuc(cauHinh: CauHinhTran): TrangThaiLienTuc {
     dieuKien: dieuKienTuMaTran(tran.maTran),
     mocDaGhiTruoc: null,
     nguoi: nguoiXuatPhat(),
+    matBong: null,
   }
 }
 
@@ -408,6 +443,16 @@ const DT_MOC = 0.5
  * xuất `DT_MOC` ra ngoài chỉ để dẫn một hằng sẽ dựng một vòng phụ thuộc
  * (`tranLienTuc` → `khoiDoiHinh` → `tranLienTuc`).
  */
+/**
+ * Cửa sổ phản ứng mất bóng dài bao nhiêu **chỉ số mốc** (**T833**, AC-40.4).
+ *
+ * 🧮 Dẫn xuất từ `GIAY_CUA_SO_MAT_BONG` — trung điểm của dải `3–5` giây mà AC
+ * nêu — chia cho nhịp mốc. Nó ở đây chứ ở `khoiDoiHinh.ts` vì phép quy từ
+ * **giây** sang **chỉ số mốc** là một tính chất của nhịp, cùng lý lẽ đã đặt
+ * `BUOC_DOC_MOI_PHA` ở đây.
+ */
+const SO_MOC_CUA_SO_MAT_BONG = GIAY_CUA_SO_MAT_BONG / DT_MOC
+
 const BUOC_DOC_MOI_PHA =
   (TRAN_TOC_DO_TUYET_DOI * BUOC_MOI_HANH_DONG * DT_MOC) / 2
 
@@ -856,6 +901,42 @@ export function buocPhutLienTuc(ttVao: TrangThaiLienTuc): MotPhutLienTuc {
     **sau khi cổng dải đã kiểm**. Gộp làm một là mất chỗ để kiểm.
   */
   const demRutTheoMoc: number[] = []
+
+  /** Cửa sổ phản ứng đang mở, mang vào từ phút trước (**T833**). */
+  let matBong: CuaSoMatBong | null = ttVao.matBong
+
+  /*
+    ❗❗ **MỘT NGUỒN RÚT DÙNG CHUNG CHO MỖI MỐC, không một nguồn mỗi nơi gọi.**
+
+    `T833` là thứ **đầu tiên** rút trên dòng 2, và nó rút ở **biên chuỗi** —
+    trong `chiaVaiChoHaiDoi`, không trong `thucTheTaiMoc`. Hai nguồn riêng cho
+    cùng một chỉ số mốc sẽ sinh **cùng một dãy số** (cùng hạt giống), nên chúng
+    **trùng nhau**: cả hai đọc giá trị thứ nhất. Và tệ hơn, `soLanRut()` của
+    nguồn này không biết nguồn kia đã rút, nên trần `RUT_MOI_MOC = 64` mà `T821`
+    dựng sẽ **đếm thiếu** — đúng cái cổng mà điều kiện ra của T833 đòi.
+
+    Một nguồn dùng chung chữa cả hai: dãy số không trùng, và `soLanRut()` cộng
+    đủ mọi lần rút của mốc ấy.
+  */
+  const nguonCuaMoc = new Map<number, RngMoc>()
+  const rngCuaMoc = (chiSoMoc: number): RngMoc => {
+    const co = nguonCuaMoc.get(chiSoMoc)
+    if (co !== undefined) return co
+    const moi = taoRngMoc(ttVao.maTran, chiSoMoc)
+    nguonCuaMoc.set(chiSoMoc, moi)
+    return moi
+  }
+
+  /** Việc mà `ben` phải làm ở mốc này, hoặc `null` khi cửa sổ đã đóng. */
+  const phanUngCua = (
+    ben: BenSan,
+    chiSoMoc: number,
+  ): PhanUngMatBong | null => {
+    if (matBong === null || matBong.ben !== ben) return null
+    const troi = chiSoMoc - matBong.mocMatBong
+    if (troi < 0 || troi > SO_MOC_CUA_SO_MAT_BONG) return null
+    return matBong.phanUng
+  }
   const mocDau = ttVao.chiSoMoc
   const coMat = cacThucTheCuaMoc(tranSau).map((t) => t.coMat)
 
@@ -935,7 +1016,7 @@ export function buocPhutLienTuc(ttVao: TrangThaiLienTuc): MotPhutLienTuc {
     khach: hinhKhoi({ ben: 'khach', bong: { x: TAM_X, y: TAM_Y } }),
   }
 
-  function choDungCuaBong(): readonly Diem[] {
+  function choDungCuaBong(chiSoMoc: number): readonly Diem[] {
     const ra: Diem[] = []
     /*
       Quả bóng mà hộp đọc: trục **dọc** lấy nhịp biên chuỗi rồi **trôi** từ chỗ
@@ -951,9 +1032,26 @@ export function buocPhutLienTuc(ttVao: TrangThaiLienTuc): MotPhutLienTuc {
       `bong.y` và tâm ngang khối; trục dọc **không được** theo từng mốc, vì tâm
       dọc nhảy theo một đường chuyền dài còn người thì chạy.
     */
+    /*
+      ❗ **Trong một cửa sổ `'lui-ve'`, hộp khối của đội ấy LÙI** đúng
+      `LUI_KHI_PHAN_UNG` mét (**T833**, AC-40.4). Đó là nửa thứ hai của dấu hiệu
+      mà AC đòi đọc được: cột mục đích nói *"không ai kèm"*, còn **tâm dọc** nói
+      *"khối đã lùi"*. Cửa sổ đóng thì hộp trả về đúng chỗ cũ, vì `luiKhoi(…, 0)`
+      trả **chính** cái hộp vào.
+    */
+    const luiCua = (ben: BenSan): number =>
+      phanUngCua(ben, chiSoMoc) === 'lui-ve' ? LUI_KHI_PHAN_UNG : 0
     khoiCuaBen = {
-      nha: hinhKhoi({ ben: 'nha', bong: { x: bongDocCuaPha, y: bong.y } }),
-      khach: hinhKhoi({ ben: 'khach', bong: { x: bongDocCuaPha, y: bong.y } }),
+      nha: luiKhoi(
+        hinhKhoi({ ben: 'nha', bong: { x: bongDocCuaPha, y: bong.y } }),
+        'nha',
+        luiCua('nha'),
+      ),
+      khach: luiKhoi(
+        hinhKhoi({ ben: 'khach', bong: { x: bongDocCuaPha, y: bong.y } }),
+        'khach',
+        luiCua('khach'),
+      ),
     }
     for (const ben of ['nha', 'khach'] as const) {
       const cacCho = choDungKhoiMet(viTriOCuaBen[ben], ben, khoiCuaBen[ben])
@@ -1045,7 +1143,7 @@ export function buocPhutLienTuc(ttVao: TrangThaiLienTuc): MotPhutLienTuc {
       một hằng số. Khi spec 009 cắm `phanMucDich` / `hinhKhoi` / chấn thương vào
       vòng mốc thì chúng nhận **chính biến này**, và cổng dải dưới kia cắn ngay.
     */
-    const rngMoc = taoRngMoc(ttVao.maTran, chiSoMoc)
+    const rngMoc = rngCuaMoc(chiSoMoc)
 
     /*
       Một bước cơ học dài đúng bằng khoảng cách tới mốc đã ghi **gần nhất**:
@@ -1125,7 +1223,7 @@ export function buocPhutLienTuc(ttVao: TrangThaiLienTuc): MotPhutLienTuc {
     }
     const dBong: Diem = { x: bong.x, y: bong.y }
 
-    choDung = choDungCuaBong()
+    choDung = choDungCuaBong(chiSoMoc)
 
     /*
       2. BA ĐIỂM TRỌNG TÀI. Đường chuyền để mệnh đề (b) của AC-38.10 trỏ vào nay
@@ -1756,7 +1854,7 @@ export function buocPhutLienTuc(ttVao: TrangThaiLienTuc): MotPhutLienTuc {
     const lech = bong.x - bongDocCuaPha
     bongDocCuaPha +=
       Math.sign(lech) * Math.min(Math.abs(lech), BUOC_DOC_MOI_PHA)
-    choDung = choDungCuaBong()
+    choDung = choDungCuaBong(mocCuaPha)
 
     for (const ben of ['nha', 'khach'] as const) {
       const goc = ben === 'nha' ? 0 : SO_O_DOI_HINH
@@ -1792,6 +1890,7 @@ export function buocPhutLienTuc(ttVao: TrangThaiLienTuc): MotPhutLienTuc {
         doiPhuongCamBong: pha.doi !== ben,
         hangThuDoiPhuong:
           ben === 'nha' ? capHangThu.khach : capHangThu.nha,
+        phanUng: phanUngCua(ben, mocCuaPha),
       }
 
       const phanCong = phanMucDich(bcDoi)
@@ -1815,6 +1914,38 @@ export function buocPhutLienTuc(ttVao: TrangThaiLienTuc): MotPhutLienTuc {
     const truocKhiGhi = lo.soMocDaGhi
     const mocDauChuoi = mocDau + i * BUOC_MOI_CHUOI
     chiaVaiChoHaiDoi(pha, mocDauChuoi)
+
+    /*
+      ❗❗ **MỞ CỬA SỔ PHẢN ỨNG cho pha SAU, ngay tại đây** (T833, AC-40.4).
+
+      Pha này kết thúc bằng `mat-bong` thì bên tổ chức nó (`pha.doi`) **vừa mất
+      bóng**, và cửa sổ của họ mở ở **biên chuỗi** — `mocDauChuoi +
+      BUOC_MOI_CHUOI` — đúng chỗ `plan.md` mục 9 chỉ. Kết cục của một pha do v6
+      quyết **trước** khi pha ấy được diễn ra mốc, nên con số này biết được từ
+      đây mà không cần nhìn về sau.
+
+      ⚠️ **Lần rút lấy từ nguồn của `mocDauChuoi`, KHÔNG của biên chuỗi** — và
+      đó là một lựa chọn có lý do, không một sự tiện tay. Biên chuỗi có thể nằm
+      ở **phút sau** (một phút có đúng ba pha, nên biên thứ ba bắc qua ranh giới
+      phút); một lần rút ở đó sẽ rơi vào một `nguonCuaMoc` mà phút sau dựng
+      **lại từ đầu**, nên nó vừa **thoát khỏi** bộ đếm của `T821` vừa **trùng
+      dãy** với lần rút của chính mốc ấy. Rút trên mốc đầu pha thì cả hai bệnh
+      không có: mốc ấy luôn thuộc phút này, luôn được ghi, và nguồn của nó là
+      **cùng một** đối tượng mà `thucTheTaiMoc` sẽ dùng — nên `soLanRut()` cộng
+      đủ.
+
+      📌 Đặt nó **trước** `dienChuoiRaMoc` cũng vì bộ đếm: `demRutTheoMoc` được
+      đẩy ở lối ra của `thucTheTaiMoc`, nên một lần rút sau đó sẽ không được
+      đếm vào mốc nào.
+    */
+    if (pha.kq.ketCuc === 'mat-bong') {
+      matBong = {
+        mocMatBong: mocDauChuoi + BUOC_MOI_CHUOI,
+        ben: pha.doi,
+        phanUng: phanUngMatBong(rngCuaMoc(mocDauChuoi)),
+      }
+    }
+
     const boCuc = boCucPha(pha.kq.ketCuc, pha.kq.cacHanhDong.length)
     dienChuoiRaMoc(
       pha,
@@ -1865,6 +1996,7 @@ export function buocPhutLienTuc(ttVao: TrangThaiLienTuc): MotPhutLienTuc {
       dieuKien: ttVao.dieuKien,
       mocDaGhiTruoc,
       nguoi,
+      matBong,
     },
     lo,
     rutMoiMoc,
