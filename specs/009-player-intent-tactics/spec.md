@@ -311,11 +311,23 @@ quả bóng**.
       > này được ghim; mọi con số về sau so với **63,50%**.
 - [ ] AC-41.5 — KHI một cầu thủ đổi mục đích THÌ chuyển động của anh ta PHẢI KHÔNG nhảy bậc:
       tốc độ và hướng ở mốc ngay sau PHẢI vẫn nằm trong mọi trần cơ học của spec 007.
+      > ⚠️ **ĐẠT, nhưng so với một nền ĐÃ ĐƯỢC NÊU LẠI — không để chữ "đạt" che chuyện ấy**
+      > (`T831`, 2026-12-02). Cổng *"không tệ đi"* của 11 tỉ lệ nợ cơ học spec 007 xanh, và nó
+      > đo đúng thứ AC này nói: gia tốc cùng cú đổi hướng **giữa hai mốc**. Nhưng `T865` rồi
+      > `T858` đẩy bảy rồi sáu trong 11 vế lên, và **người dùng chốt nhận** sau khi xem số
+      > (`plan.md` D185, D188). Nên câu đúng là *"không nhảy bậc hơn mức người dùng đã chấp
+      > nhận"*, không phải *"không nhảy bậc"*.
+      > 📌 Và một mẫu ở lớp vẽ bẻ `48,93°` so với trần `45°` được ghi thành một **ngoại lệ có
+      > tên, đếm được** — mẫu thứ hai làm phép kiểm đỏ ngay.
 - [ ] AC-41.19 — KHI hệ thống chọn mục đích THÌ nó PHẢI chọn **nhiều nhất một lần mỗi nửa giây
       trận**, không phải ở mọi mốc; giữa hai lần chọn, cầu thủ PHẢI đi tiếp theo mục đích đang
       có. *(Người dùng chốt 2026-11-27, để giữ ngân sách thời gian — xem mục 7.)*
 - [ ] AC-41.20 — KHI mục đích được chọn thưa hơn mốc THÌ việc ấy PHẢI KHÔNG làm trận mất khả
       năng sinh lại: cùng mã trận và cùng chuỗi can thiệp PHẢI cho đúng từng khung hình.
+      > ✅ **ĐẠT — `T831`, 2026-12-02.** Bảng vân tay 10 mã khớp **773 dòng, 0 lệch**: 71/87/73/
+      > 79/78/75/80/80/71/79. Mục đích được chọn ở **biên pha** (297 lần một trận) chứ không ở
+      > mỗi mốc (6.440), và điều ấy **không** dời một kết cục nào — đó là lời hứa *"vị trí không
+      > quyết định kết cục"* được chứng bằng máy, qua cả bốn task của lát 1.
 - [ ] AC-41.6 — KHI đo số lượt người không tham gia **đứng im** giữa hai mốc THÌ tỉ lệ ấy PHẢI
       **dưới 10%**. *"Đứng im"* nghĩa là **tốc độ dưới `NGUONG_DUNG_YEN` = 0,3 m/s** — chính
       ngưỡng mà dữ liệu trận đã dùng để gọi một người là `dung_yen`. *"Không tham gia"* nghĩa là

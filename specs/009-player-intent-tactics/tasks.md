@@ -4,7 +4,7 @@
 |---|---|
 | **Spec** | `./spec.md` (Status `Planned`, **36 AC**: 17 ở US-40, 19 ở US-41) |
 | **Plan** | `./plan.md` (Status `Draft`, D147–D187, R68–R83) |
-| **Tiến độ** | 25/48 |
+| **Tiến độ** | 26/48 |
 | **Nền đo** | commit `9c89a7d` · **87 file test / 1.859 phép kiểm xanh** · bộ kiểm chạy **178 giây** · một trận liên tục **110,84 ms** (ca xấu 129,44) · ca xấu tệp xuất **5.332.957 byte / 6.440 hàng mỏng** |
 
 > Quy ước: `[P]` = có thể làm song song (khác file, không phụ thuộc nhau).
@@ -533,10 +533,27 @@
   - AC: AC-41.1, AC-41.3, AC-41.14, AC-41.15
   - Phụ thuộc: T848
 
-- [ ] **T831** — Chạy cả năm điều kiện RA, **báo số**, rồi **cho người dùng xem một trận**.
+- [x] **T831** — Chạy cả năm điều kiện RA, **báo số**, rồi **cho người dùng xem một trận**.
   - File: — (chạy và báo; không sửa file sản phẩm)
   - Xong khi: bộ kiểm xanh · vân tay 10 mã khớp từng ký tự · sáu con số nợ 007 **không tăng** · ba dây bẫy `batBienSaBan.test.ts` xanh · `git diff --stat` của ba file đường kết cục **rỗng**; và người dùng xem một trận rồi nói nó **khác** hay **chưa khác**.
   - 📌 Cho xem **ngay cuối lát 1**, không đợi Phase 73: **R77** là rủi ro không giảm được bằng máy, và tiền lệ đã có hai lần — *"11 cặp khiêu vũ"* (T814) và *"giật cục"* (T817) đều **xanh hết phép kiểm**.
+  - 📊 **NĂM ĐIỀU KIỆN RA — CHẠY XONG, ĐẠT CẢ NĂM (2026-12-01, commit `b9ffaac`):**
+
+    | # | điều kiện | đo được |
+    |---|---|---|
+    | 1 | bộ kiểm xanh | **90 file / 1.997 phép kiểm** · `tsc --noEmit` sạch |
+    | 2 | vân tay 10 mã khớp từng ký tự | **773 dòng khớp, 0 lệch** (71/87/73/79/78/75/80/80/71/79) |
+    | 3 | nợ cơ học 007 không tăng | cổng xanh ⚠️ **so với nền người dùng vừa cho ghim lại** |
+    | 4 | ba dây bẫy `batBienSaBan.test.ts` | AC-49.1 · AC-49.2 · AC-46.5 · AC-49.6 (2D **và** sa bàn) xanh |
+    | 5 | `git diff` ba file đường kết cục rỗng | `theLuc.ts`/`tran.ts`/`vung.ts` **không một dòng**; `sucManh.ts` **đúng hai dòng** |
+
+  - ⚠️⚠️ **ĐIỀU KIỆN 3 ĐẠT SO VỚI NỀN MỚI, KHÔNG NỀN GỐC — không để chữ "đạt" che chuyện ấy.** `T865` và `T858` đẩy bảy rồi sáu trong 11 vế nợ lên, và người dùng **chốt nhận** sau khi xem số (**D185**, **D188**). Nên cổng *"không tệ đi"* nay canh một nền **cao hơn** nền trước lát 1. Câu đúng là: *"không tệ đi so với thứ người dùng đã chấp nhận"*, không phải *"nợ cơ học không tăng"*.
+  - ✅ **Điều kiện 5 đạt tới TỪNG KÝ TỰ, đúng như R81 đòi:** diff của `sucManh.ts` là đúng `-function giaTriChiSo(` / `+export function giaTriChiSo(` — ngoại lệ **có tên** của **D172**, do `T859` sở hữu. Không một ngoại lệ thứ hai nào.
+  - 📌 **Và một chỗ phải khai, dù nó KHÔNG vỡ điều kiện nào:** `T858` sửa `src/ui/viTriVe.test.ts` (+48/−1) — **file đầu tiên** trong `src/ui/**` mà spec 009 chạm tới. Danh sách *"không sửa"* của `plan.md` mục 2 nói **mã sản phẩm** trong `src/ui/**`, và đây là một **file kiểm**, nên điều kiện còn đúng theo chữ. Nhưng nó là một ngoại lệ **đáng nhìn**, nên nó được viết ra ở đây thay vì để ai đó phát hiện bằng `git log`.
+  - ✅✅ **NỬA THỨ HAI ĐÃ XONG: người dùng xem và phán "KHÁC RỒI" (2026-12-02).** Trận được dựng ở `localhost:5173` với mã **`K7M2R9XQ4B`** — đúng mã[0] của `MA_TRAN_CO_DINH`, nên trận họ xem **chính là** trận mọi con số của lát 1 được đo trên — 20 phút, chế độ **liên tục**, góc nhìn **sa bàn** (xác nhận bằng `viewBox = 104,02352941176471 × 64`, đúng hằng `KHUNG_SA_BAN`, chứ không bằng nhãn nút).
+  - 📌 **Ba chỗ được nói TRƯỚC khi họ xem, để lời phán không phải một lời phán thiếu tin:** người dẫn chạy tới một tâm vùng cách 26–31 m mà đoạn chỉ dài 2 giây (trông như chạy hụt); quả bóng **nằm chờ** trước khi có người tới dẫn; và đứng im vẫn còn **60,2%** số lượt — thứ mà **lát 3** (thể lực) và **lát 4** (hành động) mới trả.
+  - ❗ **R77 vì thế đã được trả, và nó là rủi ro duy nhất của plan này mà máy không giảm được.** Hai tiền lệ *"11 cặp khiêu vũ"* (T814) và *"giật cục"* (T817) đều **xanh hết phép kiểm** mà người dùng xem vẫn thấy sai; lần này thì không.
+  - 📌 **AC-41.5 và AC-41.20 đóng cùng task này:** AC-41.20 (*"sinh lại được dù mục đích chọn thưa hơn mốc"*) do **bảng vân tay 773 dòng khớp từng ký tự** chứng; AC-41.5 (*"đổi mục đích không làm nhảy bậc"*) do **cổng nợ cơ học** chứng — nó đo đúng gia tốc và cú quay giữa hai mốc, và nó xanh so với nền người dùng đã chốt.
   - AC: AC-41.5, AC-41.20
   - Phụ thuộc: T830, T858
 
