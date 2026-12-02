@@ -199,11 +199,23 @@ chọn có ảnh hưởng tới những gì đang diễn ra**.
 - [ ] AC-40.1 — KHI đội không có bóng và bóng đang ở phần sân của họ THÌ khoảng cách **dọc sân**
       từ người thấp nhất tới người cao nhất trong **mười cầu thủ ngoài thủ môn** PHẢI nằm trong
       **30–40 m**, ở ít nhất **70%** số mốc thoả điều kiện.
-- [ ] AC-40.2 — KHI cùng điều kiện ấy THÌ khoảng cách **ngang sân** của cùng mười người PHẢI
+      > ⏳ **CHƯA ĐẠT sau T832 (2026-12-02): 36,64 m · 51,86%**, nền `47,26 m · 33,15%`. Dải
+      > **trung bình đã vào đúng giữa** `30–40`, nhưng tỉ lệ còn thiếu `18,1` điểm — tức vấn đề
+      > là **phương sai**, không phải mean. **Bảy** giả thuyết đã đo và bác; xem **R86**.
+- [x] AC-40.2 — KHI cùng điều kiện ấy THÌ khoảng cách **ngang sân** của cùng mười người PHẢI
       nằm trong **35–45 m**, ở ít nhất **70%** số mốc thoả điều kiện.
-- [ ] AC-40.3 — KHI bóng dịch sang một biên THÌ tâm ngang của khối mười người PHẢI dịch cùng
+      > ✅ **ĐẠT, T832 (2026-12-02): 39,94 m · 97,08%** số mốc trong dải, đo trên 10 mã / 18.265
+      > mốc. Nền trước đó: **32,52 m · 8,52%** — vế này đi từ *gần như rỗng* sang *gần như kín*.
+      > 📌 Và nó đạt **không cần một phép kẹp nào**, khác hẳn AC-40.1: cả bốn đích ngang vốn đã
+      > quanh hộp khối, nên chỉ cần hộp có bề ngang đọc trạng thái là đủ.
+- [x] AC-40.3 — KHI bóng dịch sang một biên THÌ tâm ngang của khối mười người PHẢI dịch cùng
       chiều: hệ số tương quan giữa toạ độ ngang của bóng và tâm ngang của khối, đo trên cả
       trận, PHẢI **từ 0,6 trở lên**.
+      > ✅ **ĐẠT SẴN trước spec 009** (T823: `r = 0,9163–0,9481`), **tụt vì lát 1** xuống
+      > `0,6650–0,7766` — lề chỉ còn `0,074` — rồi **T832 kéo lên `0,8408–0,8949`**, lề `0,241`.
+      > 🧮 Lề lớn lên vì `hinhKhoi` làm tâm ngang khối **đúng là** một hàm affine tăng của
+      > `bong.y`, với hệ số **dẫn xuất** `1 − daiNgang/RONG_SAN` — biên chặt mà hộp còn trong
+      > sân, nên không cần một phép kẹp nào làm nó phẳng ở hai biên.
 - [ ] AC-40.4 — KHI một đội vừa **mất bóng** THÌ trong **3–5 giây** kế tiếp đội ấy PHẢI làm một
       trong hai việc, và việc đã chọn PHẢI đọc được trong dữ liệu trận: **ép lại ngay** (ít
       nhất hai người giảm khoảng cách tới người cầm bóng mới) hoặc **lùi về giữ khối** (tâm dọc

@@ -13,6 +13,7 @@ import {
   type Diem,
 } from './coHoc'
 import { GIAN_TRONG_VUNG, LUI_VE_SAN_MINH, TI_LE_COT_MET } from './viTriMet'
+import type { HinhKhoi } from './khoiDoiHinh'
 
 /*
   MỤC ĐÍCH CỦA NGƯỜI KHÔNG CẦM BÓNG (T824 + T826 + T827, spec 009 US-41).
@@ -203,10 +204,45 @@ export interface BoiCanhNguoi {
   /**
    * Tâm khối của **đội mình**.
    *
-   * ⏳ Lát này lấy `tamDoiHinh` dưới đây; `hinhKhoi` (**T832**, lát 2) **thay**
-   * nguồn của trường này, không cộng thêm một trường thứ hai.
+   * 📌 **T832 KHÔNG thay nguồn của trường này, và lời hẹn ở trên phải đọc lại.**
+   * `hinhKhoi` cho tâm của **chỗ đứng theo sơ đồ**; trường này là tâm của **chỗ
+   * 11 người đang thật sự đứng** (`tamDoiHinh` trên `coHoc`). `lui-ve-giu-khoi`
+   * co khối quanh chỗ người ta **đang** đứng, nên đổi nó sang tâm sơ đồ là đổi
+   * phép co thành một phép dời — hai thứ khác nhau. Hộp khối vào đây bằng
+   * trường `khoi` riêng ở dưới.
    */
   readonly tamKhoi: Diem
+  /**
+   * Hộp khối của **đội mình** ở mốc này (**T832**).
+   *
+   * ❗ **Trường này là thứ trả AC-40.1, và nó được thêm sau một PHÉP ĐO bác bỏ
+   * thiết kế đầu của T832.** Bản đầu chỉ đặt *chỗ đứng* vào trong hộp và để
+   * `dichTheoMucDich` nguyên vẹn. Đo trên 10 mã: dải dọc của mười người **không
+   * nhúc nhích theo bề hộp** — độ dốc `−0,116` m trên mỗi mét `daiDoc`, và dấu
+   * thì **ngược**. Chẩn đoán đọc được từ cột mục đích của tệp xuất:
+   *
+   * | đầu dải | mục đích giữ nó | tỉ lệ mốc |
+   * |---|---|---|
+   * | **sâu nhất** | `giu-vi-tri` | **82,29%** |
+   * | **cao nhất** | `chay-cho-sau-lung` | **64,83%** |
+   *
+   * Bỏ `giu-vi-tri` ra khỏi khối thì dải còn **16,32 m**; chỉ `giu-vi-tri` cộng
+   * `lui-ve-giu-khoi` thì **21,84 m**. Tức dải dọc do **đích của mục đích** giữ,
+   * không do bề của hộp — và cả ba mục đích ấy nhắm ra **ngoài** hộp:
+   * `giu-vi-tri` về phía bóng, `chay-cho-sau-lung` về đường việt vị,
+   * `lui-ve-giu-khoi` về tâm chỗ đứng thật.
+   *
+   * 📌 **Vì sao trục NGANG không cần trường này:** cả bốn đích ngang đều đã nằm
+   * quanh hộp (`giu-vi-tri` về `bong.y`, mà `tamNgang` theo `bong.y`;
+   * `chay-cho-sau-lung` **giữ nguyên** `choDung.y`; `lui-ve-giu-khoi` co về tâm
+   * ngang). Nên AC-40.2 đi **8,52% → 97,11%** chỉ bằng hộp, còn AC-40.1 cần
+   * phép kẹp này. Sự bất đối xứng ấy là một phép đo, không một lựa chọn.
+   *
+   * ⚠️ **Người dùng chốt mở rộng phạm vi T832 sang file này ngày 2026-12-02**,
+   * sau khi phép đo trên cho thấy ngưỡng 70% của AC-40.1 không dựng được từ
+   * `khoiDoiHinh.ts` một mình.
+   */
+  readonly khoi: HinhKhoi
   /** Toạ độ dọc hàng thủ cuối **ngoài thủ môn** của đối phương, mét. */
   readonly hangThuDoiPhuong: number
   /**
@@ -282,6 +318,32 @@ export function kepSauHangThu(
 }
 
 /**
+ * Kẹp thành phần **dọc** của một đích vào trong hộp khối (**T832**).
+ *
+ * ❗ **Đây là cơ chế trả AC-40.1**, và nó là một phép kẹp chứ một phép dời: một
+ * đích đã nằm trong hộp **không dịch một mét nào**, nên nó không đổi hành vi ở
+ * những mốc mà khối vốn đã gọn — chỉ cắt đúng những mốc có người nhắm ra ngoài.
+ * Cùng lý lẽ đã giữ AC-30.5 ở lớp vẽ: một lực kéo đều tay sẽ dồn mọi người lại
+ * một chỗ, còn một phép kẹp thì không.
+ *
+ * 🧮 **Và nó làm dải dọc thành một tính chất CẤU TRÚC, không một con số đo
+ * được:** sau phép kẹp, `x` của mọi người mang ba mục đích ấy nằm trong một
+ * đoạn dài đúng `khoi.daiDoc`, nên dải của họ **không thể** vượt bề hộp. Phần
+ * duy nhất còn ngoài là `kem-nguoi` — xem `dichTheoMucDich`.
+ *
+ * ⚠️ **Trục NGANG không bị kẹp**, và đó là chủ ý: `tamNgang` đã theo `bong.y`
+ * nên bốn đích ngang vốn quanh hộp (AC-40.2 đo **97,11%** khi chưa có phép kẹp
+ * nào). Kẹp thêm trục ngang là cắt chuyển động mà không mua một AC nào.
+ */
+export function kepDocTrongKhoi(diem: Diem, khoi: HinhKhoi): Diem {
+  const nua = khoi.daiDoc / 2
+  return {
+    x: Math.min(Math.max(diem.x, khoi.tamDoc - nua), khoi.tamDoc + nua),
+    y: diem.y,
+  }
+}
+
+/**
  * Tâm chỗ đứng của những ô **đang có người**, mét.
  *
  * ⏳ Bản tối thiểu: `hinhKhoi` (**T832**) đo cả tâm **và** dải của khối, có
@@ -345,10 +407,13 @@ export function dichTheoMucDich(mucDich: MucDich, bc: BoiCanhNguoi): Diem {
     case 'giu-vi-tri':
       return kepTrongSan(
         kepSauHangThu(
+          kepDocTrongKhoi(
           {
             x: bc.choDung.x + (bc.bong.x - bc.choDung.x) * PHAN_BAM_BONG,
             y: bc.choDung.y + (bc.bong.y - bc.choDung.y) * PHAN_BAM_BONG,
           },
+            bc.khoi,
+          ),
           bc.hangThuDoiPhuong,
           bc.ben,
         ),
@@ -364,7 +429,10 @@ export function dichTheoMucDich(mucDich: MucDich, bc: BoiCanhNguoi): Diem {
     case 'chay-cho-sau-lung':
       return kepTrongSan(
         kepSauHangThu(
+          kepDocTrongKhoi(
           { x: bc.hangThuDoiPhuong, y: bc.choDung.y },
+            bc.khoi,
+          ),
           bc.hangThuDoiPhuong,
           bc.ben,
         ),
@@ -428,6 +496,7 @@ export function dichTheoMucDich(mucDich: MucDich, bc: BoiCanhNguoi): Diem {
     case 'lui-ve-giu-khoi':
       return kepTrongSan(
         kepSauHangThu(
+          kepDocTrongKhoi(
           {
             x:
               bc.tamKhoi.x +
@@ -435,6 +504,8 @@ export function dichTheoMucDich(mucDich: MucDich, bc: BoiCanhNguoi): Diem {
               chieu * LUI_VE_SAN_MINH,
             y: bc.tamKhoi.y + (bc.choDung.y - bc.tamKhoi.y) * HE_SO_CO_KHOI,
           },
+            bc.khoi,
+          ),
           bc.hangThuDoiPhuong,
           bc.ben,
         ),

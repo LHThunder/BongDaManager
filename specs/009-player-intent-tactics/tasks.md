@@ -567,7 +567,27 @@
   - Xong khi: dải dọc trong **30–40 m** và dải ngang trong **35–45 m** ở ≥ 70% mốc thoả điều kiện; tâm ngang là hàm **đơn điệu tăng** của `bong.y`.
   - ⚠️ **Đây là phép tính vì sao chỉ thay `phanDichCuaO` là không đủ** (**D165**): `TI_LE_DAI_MET × 105` cho tâm dải 10,5 / 36,75 / 68,25 / 94,5; trừ `LUI_VE_SAN_MINH = 6` còn 4,5 / 30,75 / 62,25 / 88,5, nên một 4-4-2 trải **57,75 m** — **vượt trần AC-40.1 44%**. Bề ngang `(0,78 − 0,22) × 68 =` **38,08 m** là một **hằng số**, nên AC-40.5 có hiệu đúng **0**.
   - ⚠️ `LUI_VE_SAN_MINH = 6` là con số **người dùng chốt bằng mắt** ngày 2026-11-26. Nếu mô hình mới làm nó vô nghĩa thì **nói ra và xin lại**, không gỡ lặng lẽ.
-  - AC: AC-40.1, AC-40.2, AC-40.3
+  - ⏳ **LÀM MỘT PHẦN 2026-12-02 — KHÔNG tick, vì một trong hai con số của "Xong khi" KHÔNG dựng được.** `khoiDoiHinh.ts` + `khoiDoiHinh.test.ts` (**25 phép kiểm, xanh hết**) đã dựng và đã cắm vào `tranLienTuc.ts`; `mucDich.ts` nhận thêm `kepDocTrongKhoi` (người dùng chốt mở rộng phạm vi, **D190**).
+
+    | AC | nền sau lát 1 | **sau T832** | ngưỡng | |
+    |---|---|---|---|---|
+    | AC-40.2 dải ngang | 32,52 m · 8,52% | **39,94 m · 97,08%** | 35–45 m · ≥70% | ✅ **ĐẠT** |
+    | AC-40.3 tương quan `r` | 0,6743–0,7702 | **0,8408–0,8949** | ≥ 0,6 | ✅ lề 0,074 → **0,241** |
+    | AC-40.1 dải dọc | 47,26 m · 33,15% | **36,64 m · 51,86%** | 30–40 m · ≥70% | ❌ mean **vào giữa dải**, tỉ lệ ×1,56 |
+    | AC-40.5 chênh ngang | +1,090 m | **+1,293 m** | ≥ 5 m | ❌ — việc của `T834` |
+
+  - ❗❗ **AC-40.1 KHÔNG đạt được, và BẢY giả thuyết đã bị phép đo bác — xem R86.** Con số của *"Xong khi"* là `≥ 70%`; đo được `51,86%`. **Không hạ ngưỡng**, không khai đạt: `T835` sẽ ghim `51,86%` bằng một `expect` **nhỏ hơn** ngưỡng, đúng khuôn `T823`.
+  - 🐞 **Thiết kế đầu của task này bị chính phép đo bác, và đó là phát hiện đáng tiền nhất ở đây.** Bản đầu chỉ đặt **chỗ đứng** vào hộp và để `dichTheoMucDich` nguyên vẹn. Nén `DAI_KHOI_DOC` từ `57,75` xuống `20` làm bề dọc **đo được** đi `59,79 → 46,33` m — độ dốc **−0,116 m trên mỗi mét hộp**, tức gần như không đòn bẩy **và sai dấu**. Chẩn đoán đọc được từ **cột mục đích** mà `T848` vừa dựng: đầu **sâu** của dải do `giu-vi-tri` giữ ở **82,29%** số mốc, đầu **cao** do `chay-cho-sau-lung` giữ ở **64,83%**, và cả hai nhắm ra **ngoài** hộp. Bỏ `giu-vi-tri` ra thì dải còn **16,32 m**.
+  - 📌 **Trục ngang KHÔNG cần một phép kẹp nào** (`8,52% → 97,08%` chỉ bằng hộp) vì cả bốn đích ngang vốn đã quanh hộp. Sự bất đối xứng giữa hai trục là một **phép đo**, không một lựa chọn thiết kế.
+  - ⚠️ **`LUI_VE_SAN_MINH` BỊ HẤP THỤ ở lớp chỗ đứng, và đây là câu trả lời cho cảnh báo ngay trên.** Phép chuẩn hoá ánh xạ hộp bao của mười người lên hộp, nên một phép **tịnh tiến đều** của cả 11 ô bị **triệt tiêu**. Nó **không** thành vô nghĩa: nó giữ nguyên việc của mình trong `lui-ve-giu-khoi` của `mucDich.ts`. Việc tách hai đội nay do `LUI_TAM_KHOI` làm, và **ba dây bẫy sa bàn của spec 011 (R80) XANH** — nên điều ấy **đo được** chứ không chỉ khai.
+  - 🐞 **Và T832 làm VỠ hai thứ của spec 007, cả hai đã chữa — xem D191.** (1) **AC-38.10(c)**: trợ lý lệch `25,07` m, vượt chính con số `25` của AC. Đường mà **R85** đề ra — trần tốc độ riêng cho trợ lý — đã dựng (`× √2`, dẫn xuất đàng hoàng) và **đo ra mã chết**: con số y hệt đến từng chữ số, vì ở mẫu tệ nhất vận tốc trợ lý là **0,899 m/s**. Thứ chữa được là `BUOC_DOC_MOI_PHA` — giới hạn bước dọc của khối ở **một nửa** tốc độ người nhanh nhất. (2) **AC-38.6**: `2` mốc có quả bóng dẫn ở `6,4` m/s mà `nguoi_giu = -1`, vì chứng minh của `T858` giả định bước của chân `<= tran` còn `tachChen` dời người **tức thời**. Chữa bằng cách nới trần của quả bóng **chỉ ở** những mốc phải thế mới giữ tiếp xúc.
+  - 📊 **BA HỆ QUẢ ở các vế KHÁC, cả ba đo được — hai tốt, một xấu.**
+    - ✅ **AC-41.7 tốt lên**: mốc người cao nhất vượt hàng thủ `959 → 799` trên mã[0], tức `16,04% → 13,36%` — lề tới trần `20%` đi từ **3,96** lên **6,64** điểm. Phép kẹp dọc kéo người cao nhất về, nên nó trả thêm cho vế này dù được dựng cho AC-40.1.
+    - ✅ **AC-41.15 tốt lên**: đoạn kèm đơn điệu `46,27% → 53,40%` trên 10 mã.
+    - ❌ **AC-41.4 XẤU ĐI, và đây là cái giá mà AC-40.1 mua**: cặp mốc có hai nhóm hướng cách nhau trên 90° đi `63,50% → 53,11%`, **mất 10,4 điểm**. Nén bốn mục đích sân về cùng một đoạn `daiDoc` làm hai nhóm hướng ít cách nhau hơn — đúng chiều ngược với cả nội dung của US-41. 📌 Một an ủi: hai cách đọc **thôi vắt qua** ngưỡng (`53,11%` chặt và `62,08%` lỏng, trước là `63,50%` / `71,67%`), nên kết luận *"chưa đạt"* nay không lật được bằng một định nghĩa.
+  - 🐞 **Và một vế của spec 007 MẤT MẪU: `AC-38.5(khống chế)` về 0, vào lại `VE_CHUA_CO_MAU`.** Nó rời danh sách ấy ở `T829` với **2 mẫu** — một mẫu do may. Mất nó không nói mô hình tệ hơn; nó nói vế ấy **chưa bao giờ** thật sự được đo, và một task sau phải **dựng mẫu** cho nó thay vì chờ may.
+  - ⏳ **CÒN LẠI trong task này:** (a) `viTriMet.ts` **chưa** gỡ `TI_LE_DAI_MET` / `TI_LE_COT_MET` / `choDungDoiHinhMet` — chúng nay là **mã sản phẩm không ai gọi**, chỉ file kiểm của chính chúng còn dùng; (b) gỡ chúng làm **42 `expect` + 5 `import`** ở `viTriMet.test.ts` và `mucDich.test.ts` phải **viết lại** (không ghim lại) — xem bản kiểm kê ở lượt 2026-12-02; (c) `tamVungMet` **PHẢI GIỮ** (nhật ký đọc nó).
+  - AC: AC-40.2, AC-40.3 *(đạt)* · AC-40.1 *(❌ 51,86% — **R86**)*
   - Phụ thuộc: T831
 
 - [ ] **T833** — `phanUngMatBong`: cửa sổ 3–5 giây sau khi mất bóng, **rút từ dòng 2**.

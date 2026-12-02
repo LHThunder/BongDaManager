@@ -9,6 +9,7 @@ import {
   type Diem,
 } from './coHoc'
 import { choDungDoiHinhMet, GIAN_TRONG_VUNG } from './viTriMet'
+import { hinhKhoi } from './khoiDoiHinh'
 /*
   📌 **Vì sao `hangThuCuoiNgoaiThuMon(...)!` có dấu `!` ở mọi lời gọi dưới đây.**
   Hàm ấy trả `number | undefined` (T825): `undefined` là **câu trả lời** cho một
@@ -147,6 +148,12 @@ function bcNguoiMau(sua: Partial<BoiCanhNguoi> = {}): BoiCanhNguoi {
     choDung: bc.choDung[9]!,
     bong: bc.bong,
     tamKhoi: tamDoiHinh(bc.choDung, bc.coMat),
+    /*
+      Hộp khối **dẫn từ chính `hinhKhoi`**, không dựng tay (**T832**). Một hộp
+      gõ tay ở đây là một chỗ để phép kẹp dọc của `dichTheoMucDich` thử một hộp
+      mà engine không bao giờ phát.
+    */
+    khoi: hinhKhoi({ ben: 'nha', bong: bc.bong }),
     hangThuDoiPhuong: bc.hangThuDoiPhuong,
     nguoiBiKem: bc.viTriDoiPhuong[6]!,
     ...sua,
@@ -322,8 +329,25 @@ describe('giai đoạn B — đích theo mục đích', () => {
       (m) => dichTheoMucDich(m, bc).x,
     )
     expect(bc.choDung.x).toBeGreaterThan(bc.hangThuDoiPhuong)
+    /*
+      ❗❗ **VIẾT LẠI ngày 2026-12-02 (T832): ba đích nay trùng ở `min` của HAI
+      phép kẹp, không ở đường việt vị.**
+
+      `kepDocTrongKhoi` kẹp thành phần dọc vào trong hộp khối, và ở bối cảnh mẫu
+      **nó là phép kẹp chặt hơn**: mép trước hộp ở `71,9` m còn đường việt vị trừ
+      lề ở `73,25`. Mệnh đề của `it` này — *"với một người việt vị, trên trục dọc
+      có **đúng một** chỗ hợp lệ để nhắm"* — **vẫn đúng từng chữ**; thứ đổi là
+      *chỗ* ấy ở đâu, và nó phải được **tính** chứ ghim.
+
+      ⚠️ **Và nó được tính từ chính `bc.khoi`, không từ một con số gõ tay**, nên
+      ngày `DAI_KHOI_DOC` hay `LUI_TAM_KHOI` đổi thì phép kiểm đi theo chứ không
+      đỏ giả.
+    */
+    const mepTruoc = bc.khoi.tamDoc + bc.khoi.daiDoc / 2
+    const chiMotCho = Math.min(bc.hangThuDoiPhuong - LE_SAU_HANG_THU, mepTruoc)
+    expect(mepTruoc).toBeLessThan(bc.hangThuDoiPhuong - LE_SAU_HANG_THU)
     for (const x of xs) {
-      expect(x).toBeCloseTo(bc.hangThuDoiPhuong - LE_SAU_HANG_THU, 12)
+      expect(x).toBeCloseTo(chiMotCho, 12)
     }
     // Và chúng vẫn là ba ĐIỂM khác nhau: `y` của chúng không trùng.
     const ys = (['giu-vi-tri', 'chay-cho-sau-lung', 'lui-ve-giu-khoi'] as const).map(
@@ -413,11 +437,21 @@ describe('giai đoạn B — đích theo mục đích', () => {
     const xs = [...khach].map((d) => d.x).sort((a, b) => b - a)
     // Thứ HAI từ khung thành của họ, không phải thủ môn.
     expect(hangThu).toBeCloseTo(xs[1]!, 12)
-    const d = dichTheoMucDich('chay-cho-sau-lung', {
-      ...bcNguoiMau(),
-      hangThuDoiPhuong: hangThu,
-    })
-    expect(d.x).toBeCloseTo(hangThu - LE_SAU_HANG_THU, 12)
+    const bc = { ...bcNguoiMau(), hangThuDoiPhuong: hangThu }
+    const d = dichTheoMucDich('chay-cho-sau-lung', bc)
+    /*
+      ❗ **VIẾT LẠI (T832):** đích là `min` của hai phép kẹp — việt vị và hộp
+      khối. Mệnh đề mà `it` này canh là *"phép kẹp dùng ĐÚNG
+      `hangThuCuoiNgoaiThuMon`, không một bản chép tay"*, và nó vẫn được canh
+      nguyên vẹn bởi `expect(hangThu).toBeCloseTo(xs[1]!, 12)` ngay trên.
+    */
+    expect(d.x).toBeCloseTo(
+      Math.min(
+        hangThu - LE_SAU_HANG_THU,
+        bc.khoi.tamDoc + bc.khoi.daiDoc / 2,
+      ),
+      12,
+    )
   })
 
   it('MỌI mục đích cho đích `trongSan`, kể cả ở bối cảnh cực đoan', () => {
@@ -440,6 +474,7 @@ describe('giai đoạn B — đích theo mục đích', () => {
                   choDung,
                   bong,
                   tamKhoi: choDung,
+                  khoi: hinhKhoi({ ben, bong }),
                   hangThuDoiPhuong,
                   nguoiBiKem,
                 })
@@ -648,6 +683,7 @@ describe('giai đoạn C — phân công cấp đội', () => {
             choDung: bc.choDung[o]!,
             bong: bc.bong,
             tamKhoi: tamDoiHinh(bc.choDung, bc.coMat),
+            khoi: hinhKhoi({ ben: bc.ben, bong: bc.bong }),
             hangThuDoiPhuong: bc.hangThuDoiPhuong,
             nguoiBiKem:
               pc[o]!.oKem >= 0 ? bc.viTriDoiPhuong[pc[o]!.oKem]! : null,
@@ -985,6 +1021,7 @@ describe('giai đoạn C — phân công cấp đội', () => {
             choDung: bc.choDung[o]!,
             bong,
             tamKhoi,
+            khoi: hinhKhoi({ ben, bong }),
             hangThuDoiPhuong: bc.hangThuDoiPhuong,
             nguoiBiKem:
               pc[o]!.oKem >= 0 ? bc.viTriDoiPhuong[pc[o]!.oKem]! : null,

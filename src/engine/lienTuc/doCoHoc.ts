@@ -157,7 +157,27 @@ export type Ve = (typeof CAC_VE)[number]
   đổi là nó thôi rỗng — và một vế rỗng thì không chứng minh được gì, kể cả
   chuyện nó đạt.
 */
-export const VE_CHUA_CO_MAU: readonly Ve[] = ['AC-38.5(đánh đầu)', 'AC-38.7']
+export const VE_CHUA_CO_MAU: readonly Ve[] = [
+  'AC-38.5(đánh đầu)',
+  'AC-38.5(khống chế)',
+  'AC-38.7',
+]
+
+/*
+  ⚠️⚠️ **`AC-38.5(khống chế)` TRỞ LẠI danh sách ngày 2026-12-02 (T832), và đó
+  là một MẤT MÁT, không một phép dọn.**
+
+  Vế ấy ra khỏi danh sách ở `T829` với **2 mẫu / 0 vi phạm** — một mẫu đã thưa,
+  và chú thích lúc ấy nói thẳng *"nó thôi rỗng, và một vế rỗng không chứng minh
+  được gì, kể cả chuyện nó đạt"*. `T832` đưa nó về **0**.
+
+  🧮 Lý do đọc được từ cơ chế: vế này đòi một khung **dày** (`tinh_huong`) có
+  một người **đang chạm** bóng. Khối mới dời đích của cả 22 người, nên những
+  khung dày mà `T829` tình cờ bắt được — hai cái — nay không còn ai chạm bóng
+  trong đó. Hai mẫu là một mẫu **do may**, nên mất nó không nói mô hình tệ hơn;
+  nó nói rằng vế này **chưa bao giờ** thật sự được đo, và một task sau phải
+  dựng mẫu cho nó thay vì chờ may.
+*/
 
 /*
   ⚠️⚠️ **DANH SÁCH NÀY ĐỔI NGÀY 2026-11-27 VÌ `T816`, VÀ NÓ ĐỔI THEO HAI CHIỀU

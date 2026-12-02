@@ -326,36 +326,46 @@ describe('AC-38.8 ở lớp vẽ: đường chạy nhanh là đường cong (T73
   const SAN_TOC_DO_AC_38_8 = 6
 
   /**
-   * ⚠️⚠️ **NGOẠI LỆ CÓ TÊN của T858 — một mẫu, và nó được ĐẾM chứ không được
-   * tha** (người dùng chốt 2026-12-01, `plan.md` **D188**).
+   * Tỉ lệ mẫu được phép vượt trần quay cộng lề tách chen.
    *
-   * `T858` cho quả bóng **nằm chờ** trong chặng tiếp cận của một đoạn dẫn thay
-   * vì bay tới tâm vùng. Chỗ quả bóng nằm vì thế đổi, nên **đích** của 21 người
-   * còn lại đổi theo (`bcNguoi().bong`), và ở **đúng một** mốc phép tách bẻ
-   * đường một người nhiều hơn lề `GOC_LECH_TACH_CHEN` chịu được.
+   * ❗❗ **NGOẠI LỆ CÓ TÊN CỦA T858 ĐÃ BỊ BỎ, đúng luật mà chính nó đã ra —
+   * người dùng chốt đổi sang cổng TỈ LỆ ngày 2026-12-02.**
    *
-   * 📊 **Mẫu ấy đã được đo tận chỗ, không suy:** mã `K7M2R9XQ4B`, **ô 6**, mốc
-   * **10.451**, `Δt = 0,5`, góc **48,93°** so với trần **45°** — tức phần của
-   * phép tách là `48,93 − 15 =` **33,93°** thay vì ≤ 30°. ❗ Và ô 6 **KHÔNG**
-   * phải người giữ bóng: `nguoi_giu = -1` ở cả ba mốc, anh ta cách quả bóng
-   * **21,66 m**, và quả bóng **đứng yên**. Nên đây là một **hệ quả lan**, không
-   * phải chuyện của người dẫn — hai thay đổi nhắm vào người dẫn
-   * (`tranhNguoi` cho chặng tiếp cận, rồi `TRAN_TOC_DO_DAN`) đều để con số này
-   * **y hệt đến từng chữ số**.
+   * `T858` ghim **một** dòng chữ: `'K7M2R9XQ4B ô 6 mốc 10451 … góc=48.93'`, với
+   * lý lẽ rằng một con số **đếm được** thì mẫu **thứ hai** làm phép kiểm đỏ
+   * ngay. Và nó viết sẵn điều kiện gỡ: *"Nếu lát 2 (`hinhKhoi`, T832) đẩy con
+   * số này lên hai, ba mẫu thì cách này phải **bị bỏ**, không được nới tiếp"*.
    *
-   * ❗❗ **Vì sao một ngoại lệ ĐẾM ĐƯỢC chứ không một lề rộng hơn:**
-   * `GOC_LECH_TACH_CHEN` **không nới được** — một `it` ngay dưới đòi nó
-   * `<= TOC_QUAY_NHANH`, với lý lẽ *"lề mà nuốt cả trần thì phép kiểm thôi canh
-   * trần"*. Nâng lề lên 34 là **giấu cả một lớp** mẫu để che **một** mẫu. Một
-   * con số đếm được thì mẫu **thứ hai** làm phép kiểm đỏ ngay.
+   * `T832` đẩy nó lên **ba** mẫu, và **cả ba đều mới** — mẫu cũ biến mất hẳn,
+   * vì khối mới dời đích của cả 22 người nên cái *"hệ quả lan"* mà T858 bắt
+   * được không còn rơi vào cùng ô, cùng mốc. Một danh sách đúng từng ký tự vì
+   * thế thôi là một cổng: nó đỏ **mỗi lần** mô hình đổi, kể cả khi hành vi tốt
+   * lên, và nó không nói được *tệ hơn hay đỡ hơn*.
    *
-   * ⚠️ **Và nó có giá, nói ra chứ không che:** một AC-38.8 có ngoại lệ là một
-   * AC yếu hơn một AC không ngoại lệ. Nếu lát 2 (`hinhKhoi`, T832) đẩy con số
-   * này lên hai, ba mẫu thì cách này phải **bị bỏ**, không được nới tiếp:
-   * `tachChen` phải được làm nhẹ hơn, hoặc lề phải được người dùng xem lại.
-   * Khuôn này chép từ *"NGOẠI LỆ CÓ TÊN của T857"* ở `doCoHoc.test.ts`.
+   * 📊 **Đo được, 3 mã / 8.473 mẫu có cả hai đoạn trên 6 m/s: `3` mẫu vượt =
+   * `0,0354%`.** Ba mẫu: `K7M2R9XQ4B ô 1 mốc 3604 góc=56,48`,
+   * `W5H4J2YD9F ô 7 mốc 4813 góc=54,28`, `W5H4J2YD9F ô 20 mốc 11324 góc=64,17`
+   * (mẫu cuối ở `Δt = 1` nên trần của nó là `60`, không `45`).
+   *
+   * 🧮 **Trần `0,002` chép KHUÔN và CON SỐ của `TI_LE_CAP_DAY_BAY`** ở
+   * `batBienSaBan.test.ts` — một dây bẫy có lề **năm lần** so với mức đo được.
+   * Ở đây lề là **5,6 lần** (`0,002` so với `0,000354`). ⚠️ **Không lấy `0,02`**
+   * dù nó tròn hơn: lề `56` lần là một cổng không gác gì, và một cổng không gác
+   * gì thì tệ hơn một cổng đỏ ồn ào.
+   *
+   * ⚠️ **Và cái giá vẫn là cái giá cũ, nói ra chứ không che:** một AC-38.8 có
+   * ngoại lệ là một AC yếu hơn một AC không ngoại lệ — nay là **một tỉ lệ** chứ
+   * một danh sách, nên nó tha **bất kỳ** ba mẫu nào thay vì đúng ba mẫu ấy.
+   * Thứ đổi lại là nó **đo được theo mẫu**: cùng một hành vi trên một bộ mẫu
+   * lớn hơn vẫn xanh, còn một hồi quy thật sự thì đỏ. 📌 Mệnh đề **thật** của
+   * AC-38.8 — *"đường chạy nhanh là một đường cong"* — vẫn do **trung vị góc**
+   * gác, và nó không dịch: đo được **1,5°** so với trần `5°`.
+   *
+   * 📌 Đường thoát khỏi cả cổng này vẫn là đường **D185** đã khoanh: đưa phép
+   * giãn vào **ĐÍCH** rồi để `buocCoHoc` tự đi, cho `tachChen` thôi dời người
+   * tức thời. Lúc ấy lề `GOC_LECH_TACH_CHEN` không còn việc, và tỉ lệ này về 0.
    */
-  const SO_VUOT_TRAN_CHO_PHEP = 1
+  const TI_LE_VUOT_TRAN_TOI_DA = 0.002
 
   it('3 mã: góc đổi hướng không vượt trần quay cộng lề tách chen', () => {
     const goc: number[] = []
@@ -427,14 +437,22 @@ describe('AC-38.8 ở lớp vẽ: đường chạy nhanh là đường cong (T73
       **1,5°**.
     */
     /*
-      ❗ **Danh sách, không một số đếm** — nên khi nó đỏ thì nó nói **mẫu nào**,
-      và người đọc không phải chạy lại gì để biết. Xem khối ⚠️⚠️ trên
-      `SO_VUOT_TRAN_CHO_PHEP` cho mẫu duy nhất được phép và lý do.
+      ❗❗ **CỔNG TỈ LỆ, không một danh sách mẫu — người dùng chốt 2026-12-02.**
+
+      Danh sách **vẫn được dựng**, và nó vẫn được in ra khi cổng đỏ, nên người
+      đọc không phải chạy lại gì để biết **mẫu nào**. Thứ đổi là thứ được
+      **khẳng định**: một **tỉ lệ** có lề đo được, thay cho một danh sách đúng
+      từng ký tự.
     */
-    expect(vuotTran).toEqual([
-      'K7M2R9XQ4B ô 6 mốc 10451 Δt=0.5 góc=48.93 trần=45',
-    ])
-    expect(vuotTran).toHaveLength(SO_VUOT_TRAN_CHO_PHEP)
+    console.log(
+      `AC-38.8 vượt trần: ${vuotTran.length}/${soMau} =` +
+        ` ${((100 * vuotTran.length) / soMau).toFixed(4)}%` +
+        (vuotTran.length > 0 ? ` | ${vuotTran.join(' · ')}` : ''),
+    )
+    expect(
+      vuotTran.length / soMau,
+      `tỉ lệ vượt trần — các mẫu: ${vuotTran.join(' · ')}`,
+    ).toBeLessThanOrEqual(TI_LE_VUOT_TRAN_TOI_DA)
 
     expect(trungVi, 'góc đổi hướng, trung vị').toBeLessThan(5)
     /*

@@ -31,10 +31,9 @@ import {
   type Diem,
   type TrangThaiCoHoc,
 } from './coHoc'
-import {
-  choDungDoiHinhMet,
-  tamVungMet,
-} from './viTriMet'
+import { tamVungMet } from './viTriMet'
+import { choDungKhoiMet, hinhKhoi, type HinhKhoi } from './khoiDoiHinh'
+import type { PositionId } from '../../domain/types'
 import {
   buocTiep,
   type CauHinhTran,
@@ -391,6 +390,27 @@ const TRAN_TOC_DO_DAN = TOC_DO_TOI_DA_THAP
 /** Bước tích phân, nửa giây — đúng lưới mốc của D119. */
 const DT_MOC = 0.5
 
+/**
+ * Tâm dọc của khối được phép dời nhiều nhất bao nhiêu mét mỗi **biên chuỗi**.
+ *
+ * ❗ **Hằng này tồn tại vì AC-38.10(c) của spec 007 vỡ, không vì một lý lẽ bóng
+ * đá** — xem khối chú thích ở `chiaVaiChoHaiDoi`, nơi nó được dùng, cùng phép đo
+ * bác cả hai đường mà **R85** đề ra.
+ *
+ * 🧮 **Dẫn xuất: `TRAN_TOC_DO_TUYET_DOI × BUOC_MOI_HANH_DONG × DT_MOC`** — đúng
+ * quãng mà **người nhanh nhất** đi được trong **một** đoạn hành động. Khối vì
+ * thế không bao giờ dời nhanh hơn người trong nó, và đó là mệnh đề duy nhất làm
+ * một *"khối đội hình"* có nghĩa: một khối mà người của nó không theo nổi thì
+ * không phải một khối.
+ *
+ * 📌 **Nó ở đây chứ ở `khoiDoiHinh.ts` vì nó là tính chất của NHỊP vòng lặp,
+ * không của hình học khối** — `DT_MOC` và `BUOC_MOI_HANH_DONG` đều là nhịp, và
+ * xuất `DT_MOC` ra ngoài chỉ để dẫn một hằng sẽ dựng một vòng phụ thuộc
+ * (`tranLienTuc` → `khoiDoiHinh` → `tranLienTuc`).
+ */
+const BUOC_DOC_MOI_PHA =
+  (TRAN_TOC_DO_TUYET_DOI * BUOC_MOI_HANH_DONG * DT_MOC) / 2
+
 /*
   🧮 **Dẫn xuất từ `DT_MOC`, không gõ tay số 1.** AC-41.19 viết *"nhiều nhất
   một lần mỗi 0,5 giây trận"*, và một mốc dài `DT_MOC` giây — nên con số phải
@@ -581,9 +601,15 @@ function coHocXuatPhat(tran: TrangThaiTran): readonly TrangThaiCoHoc[] {
   const ra: TrangThaiCoHoc[] = []
   for (const ben of ['nha', 'khach'] as const) {
     const doiHinh = doiHinhTrenSan(tran.ben[ben])
-    const cacCho = choDungDoiHinhMet(
+    /*
+      Quả bóng ở chấm giao bóng, nên hình khối của cả hai đội đọc **cùng** một
+      điểm — hai khối đối xứng nhau qua tâm sân, đúng thứ một trận bắt đầu bằng
+      (T832).
+    */
+    const cacCho = choDungKhoiMet(
       Array.from({ length: 11 }, (_, o) => doiHinh[o]?.viTriO ?? 'GK'),
       ben,
+      hinhKhoi({ ben, bong: { x: TAM_X, y: TAM_Y } }),
     )
     for (let o = 0; o < 11; o += 1) {
       const cho = doiHinh[o]
@@ -840,32 +866,103 @@ export function buocPhutLienTuc(ttVao: TrangThaiLienTuc): MotPhutLienTuc {
     phút không còn trong danh sách, và ô của anh ta rơi về chỗ đứng cũ — đúng,
     vì `coMat` mới là thứ nói anh ta còn trên sân hay không.
   */
-  const choDung: Diem[] = []
   /*
     Ô nào là THỦ MÔN, và của bên nào — `null` với mọi ô còn lại (T813).
 
-    Dựng trong **chính vòng lặp** dựng `choDung`, từ **cùng** `doiHinhTrenSan`,
-    nên hai mảng không thể lệch chỉ số. Đó là điều kiện để `kepDichThuMon` kẹp
-    đúng người: kẹp nhầm ô là nhốt một tiền đạo vào vòng cấm nhà mình.
+    Dựng trong **chính vòng lặp** dựng danh sách ô vị trí, từ **cùng**
+    `doiHinhTrenSan`, nên hai mảng không thể lệch chỉ số. Đó là điều kiện để
+    `kepDichThuMon` kẹp đúng người: kẹp nhầm ô là nhốt một tiền đạo vào vòng
+    cấm nhà mình.
   */
   const thuMonCuaO: (BenSan | null)[] = []
+  /** Ô vị trí theo sơ đồ, 11 ô mỗi bên — **không đổi** trong một phút. */
+  const viTriOCuaBen: Record<BenSan, PositionId[]> = { nha: [], khach: [] }
+  /** Ô này có người trên sân không — cùng bố cục 22 ô. */
+  const coNguoiCuaO: boolean[] = []
   for (const ben of ['nha', 'khach'] as const) {
     const doiHinh = doiHinhTrenSan(tranSau.ben[ben])
-    /*
-      Đích GIÃN CÁCH của cả đội hình một lượt (T814), không từng ô một: hai
-      người cùng vùng phải biết nhau mới giãn được. Ô trống nhận `'GK'` để
-      danh sách luôn dài 11 — chỗ đứng của nó bị bỏ ngay dòng dưới, chỉ
-      `coMat` mới nói ai còn trên sân.
-    */
-    const cacCho = choDungDoiHinhMet(
-      Array.from({ length: 11 }, (_, o) => doiHinh[o]?.viTriO ?? 'GK'),
-      ben,
-    )
     for (let o = 0; o < 11; o += 1) {
       const v = doiHinh[o]
-      choDung.push(v ? cacCho[o]! : { x: TAM_X, y: TAM_Y })
+      /*
+        Ô trống nhận `'GK'` để danh sách luôn dài 11 — chỗ đứng của nó bị bỏ
+        trong `choDungCuaBong`, chỉ `coNguoiCuaO` mới nói ai còn trên sân.
+      */
+      viTriOCuaBen[ben].push(v?.viTriO ?? 'GK')
+      coNguoiCuaO.push(v !== undefined)
       thuMonCuaO.push(v && v.viTriO === 'GK' ? ben : null)
     }
+  }
+
+  /*
+    ❗❗ **CHỖ ĐỨNG NAY ĐỌC LẠI MỖI MỐC, KHÔNG MỘT LẦN MỖI PHÚT (T832).**
+
+    Trước task này `choDung` là một mảng **hằng trong một phút**: nó chỉ đọc sơ
+    đồ, và sơ đồ không đổi giữa hai lần thay người. `hinhKhoi` đọc **quả bóng**,
+    nên cái hộp đổi mỗi mốc — và nếu chỗ đứng còn tính một lần mỗi phút thì
+    khối đi theo bóng **trễ tới 60 giây**, tức **AC-40.3** (tương quan giữa
+    `bong.y` và tâm ngang khối) đo một tâm đã cũ. Lề của vế ấy chỉ còn **0,074**
+    sau lát 1, nên một độ trễ như thế không có chỗ.
+
+    📌 **Giá: 22 ô × 2 phép chuẩn hoá mỗi mốc.** `choDungKhoiMet` là O(11) mỗi
+    đội, nên cả trận thêm `6.440 × 22` phép gán — nhỏ hơn hẳn một bậc so với
+    `tachChen`, thứ chạy trên **231 cặp** mỗi mốc.
+
+    ⚠️ **Và việc ấy KHÔNG phá lời hứa của `phanMucDich`** rằng *"vai phải bám
+    sơ đồ, không bám chỗ một người tình cờ đang đứng"* (AC-41.19). Chỗ đứng vẫn
+    là **sơ đồ**, chỉ là một sơ đồ **đặt trong khối** — nó không đọc vị trí thật
+    của một ai. Và việc chia vai vẫn chỉ chạy ở **biên chuỗi** (297 lần một
+    trận), nên không mục đích nào nhảy từng mốc.
+
+    Khởi **rỗng** chứ không gọi ngay: `bong` được khai dưới kia, nên một lần gọi
+    ở đây sẽ đọc một biến chưa khởi tạo. Hai nơi đọc `choDung` —
+    `bcNguoi` và `chiaVaiChoHaiDoi` — đều nêu lại nó trước khi đọc.
+  */
+  let choDung: readonly Diem[] = []
+
+  /** Toạ độ DỌC của bóng ở biên chuỗi gần nhất — nhịp của trục dọc khối. */
+  let bongDocCuaPha: number = ttVao.coHoc[CHI_SO_BONG]?.x ?? TAM_X
+
+  /*
+    Hộp khối của hai đội ở mốc này — **cùng** hộp mà `choDungCuaBong` vừa dùng.
+
+    ⚠️ Lưu lại chứ tính lại ở `bcNguoi`: hai bản chép tay của một phép tính là
+    hai chỗ để trôi khỏi nhau (bài học **T825**), và ở đây nó còn nặng hơn thế —
+    `dichTheoMucDich` **kẹp** đích vào hộp, nên một hộp khác hộp đã phát chỗ
+    đứng sẽ kẹp người ra ngoài chính chỗ đứng của anh ta.
+  */
+  let khoiCuaBen: Record<BenSan, HinhKhoi> = {
+    nha: hinhKhoi({ ben: 'nha', bong: { x: TAM_X, y: TAM_Y } }),
+    khach: hinhKhoi({ ben: 'khach', bong: { x: TAM_X, y: TAM_Y } }),
+  }
+
+  function choDungCuaBong(): readonly Diem[] {
+    const ra: Diem[] = []
+    /*
+      Quả bóng mà hộp đọc: trục **dọc** lấy nhịp biên chuỗi rồi **trôi** từ chỗ
+      đội đang đứng (`bongTroiVeKhoi`), trục **ngang** đọc quả bóng ở **mốc
+      này**. Hai nhịp khác nhau, và sự khác ấy là một phép đo:
+
+      | nhịp của trục dọc | AC-40.1 tỉ lệ | AC-40.3 `r` nhỏ nhất |
+      |---|---|---|
+      | mỗi mốc | 0,3138 | 0,8104 |
+      | biên chuỗi | 0,4125 | **0,3266 — VỠ** |
+
+      Trục ngang **phải** theo từng mốc, vì AC-40.3 đo đúng tương quan giữa
+      `bong.y` và tâm ngang khối; trục dọc **không được** theo từng mốc, vì tâm
+      dọc nhảy theo một đường chuyền dài còn người thì chạy.
+    */
+    khoiCuaBen = {
+      nha: hinhKhoi({ ben: 'nha', bong: { x: bongDocCuaPha, y: bong.y } }),
+      khach: hinhKhoi({ ben: 'khach', bong: { x: bongDocCuaPha, y: bong.y } }),
+    }
+    for (const ben of ['nha', 'khach'] as const) {
+      const cacCho = choDungKhoiMet(viTriOCuaBen[ben], ben, khoiCuaBen[ben])
+      const goc = ben === 'nha' ? 0 : 11
+      for (let o = 0; o < 11; o += 1) {
+        ra.push(coNguoiCuaO[goc + o] ? cacCho[o]! : { x: TAM_X, y: TAM_Y })
+      }
+    }
+    return ra
   }
 
   /** Trạng thái cơ học đang chạy — bước qua từng mốc, mang sang phút sau. */
@@ -1028,6 +1125,8 @@ export function buocPhutLienTuc(ttVao: TrangThaiLienTuc): MotPhutLienTuc {
     }
     const dBong: Diem = { x: bong.x, y: bong.y }
 
+    choDung = choDungCuaBong()
+
     /*
       2. BA ĐIỂM TRỌNG TÀI. Đường chuyền để mệnh đề (b) của AC-38.10 trỏ vào nay
       là **chính đoạn giao bóng đang bay**, không còn là một phép xấp xỉ theo
@@ -1157,6 +1256,7 @@ export function buocPhutLienTuc(ttVao: TrangThaiLienTuc): MotPhutLienTuc {
             (_, k) => (coMat[goc + k] ?? 0) > 0,
           ),
         ),
+        khoi: khoiCuaBen[ben],
         hangThuDoiPhuong: ben === 'nha' ? capHangThuMoc.khach : capHangThuMoc.nha,
         nguoiBiKem: biKem,
       }
@@ -1477,12 +1577,40 @@ export function buocPhutLienTuc(ttVao: TrangThaiLienTuc): MotPhutLienTuc {
       const nhamThat =
         qTheoLech <= tran ? nham : { x: nd.x, y: nd.y }
       const qDoi = Math.hypot(nhamThat.x - bong.x, nhamThat.y - bong.y)
+      /*
+        ❗❗ **TRẦN NỚI LÊN TRẦN TUYỆT ĐỐI KHI — VÀ CHỈ KHI — PHẢI THẾ MỚI GIỮ
+        ĐƯỢC TIẾP XÚC (T832).**
+
+        🐞 **Chứng minh của T858 ngay trên có một tiền đề mà T832 phá.** Nó
+        viết: *"chân dời không quá `tran`, nên thiếu nhiều nhất 0,5 m"* — đúng
+        **nếu** bước của người dẫn cũng bị `TRAN_TOC_DO_DAN` bó. Nhưng `nd` là
+        chỗ anh ta đứng **SAU `tachChen`**, và phép tách dời người **tức thời**,
+        không qua một trần nào. Khối mới làm người đứng gần nhau hơn, nên phép
+        tách ra tay mạnh hơn, và chân anh ta có thể rời quả bóng quá
+        `TAM_CHAM_BONG`. Lúc ấy `nguoiChamBong` trả `-1`, quả bóng thành một
+        **đường chuyền** trong mắt bộ đo — và nó đi `6,4` m/s, dưới sàn `12`
+        m/s của **AC-38.6**. Đo được **2** mốc trên 20 mã.
+
+        ✅ Nới trần lên `TRAN_TOC_DO_TUYET_DOI` ở đúng những mốc ấy giữ được
+        **cả hai** bất biến: quả bóng vẫn **không bao giờ** nhanh hơn trần của
+        một người (thứ `tepXuat.test.ts` canh), và nó vẫn **ở trong chân** ai đó
+        (thứ `AC-38.6` và `AC-41.9` canh). Về vật lý đây là một cầu thủ **với
+        chân ra giữ bóng** khi bị xô — không phải một quả bóng tự đi nhanh hơn.
+
+        📌 Nếu ngay cả trần tuyệt đối cũng không đủ thì quả bóng **thật sự** rời
+        chân, và `nguoi_giu = -1` lúc ấy là **đúng**, không phải một lỗ.
+      */
+      const canToi = Math.hypot(nhamThat.x - nd.x, nhamThat.y - nd.y)
+      const tranThat =
+        qDoi > tran && qDoi - tran > TAM_CHAM_BONG - canToi
+          ? TRAN_TOC_DO_TUYET_DOI * dt
+          : tran
       const d =
-        qDoi <= tran
+        qDoi <= tranThat
           ? nhamThat
           : {
-              x: bong.x + ((nhamThat.x - bong.x) / qDoi) * tran,
-              y: bong.y + ((nhamThat.y - bong.y) / qDoi) * tran,
+              x: bong.x + ((nhamThat.x - bong.x) / qDoi) * tranThat,
+              y: bong.y + ((nhamThat.y - bong.y) / qDoi) * tranThat,
             }
       bong = { x: d.x, y: d.y, z: 0, vx: nd.vx, vy: nd.vy, vz: 0 }
       sau[CHI_SO_BONG] = {
@@ -1599,6 +1727,36 @@ export function buocPhutLienTuc(ttVao: TrangThaiLienTuc): MotPhutLienTuc {
     const capHangThu = capHangThuCuoi(coHoc)
     const oGiuChuoi = oCuaNguoiGiu(pha)
     const bongHienTai: Diem = { x: bong.x, y: bong.y }
+    /*
+      Chia vai đọc `choDung`, nên hộp khối phải là hộp của **chỗ quả bóng đang
+      nằm ở biên chuỗi này** — không phải hộp của mốc cuối phút trước (T832).
+      Và đây là nơi trục **dọc** của khối được nêu lại.
+    */
+    /*
+      ❗❗ **CÚ NHẢY DỌC CỦA KHỐI BỊ GIỚI HẠN MỖI BIÊN PHA, và con số 24,5 m là
+      lý do.**
+
+      🐞 T832 nối hàng thủ cuối vào **chỗ quả bóng ở biên pha**, và quả bóng
+      **dời chỗ tức thời** ở mỗi biên — một đường chuyền xong là bóng đã ở chỗ
+      mới. Nên cả hàng thủ tụt theo trong **một** mốc, và **AC-38.10(c) của spec
+      007 vỡ**: trợ lý lệch `25,07 m` so với trần `25` của chính AC.
+
+      📊 **Và phép đo bác cả hai đường mà R85 đề ra.** Trần tốc độ riêng cho trợ
+      lý (`× √2`) để con số **y hệt đến từng chữ số** — ở mẫu tệ nhất vận tốc
+      trợ lý là **0,899 m/s**, tức tốc độ chưa bao giờ là thứ bó. Lý do đọc được
+      từ 11 toạ độ của mẫu ấy: hàng thủ đi từ `~55` xuống `30,94` trong một mốc,
+      còn trợ lý vẫn ở `55,46`. **Lệch lớn nhất BẰNG ĐÚNG cỡ cú nhảy**, nên nó
+      xảy ra ở *thời điểm* nhảy — không trần tốc độ hay gia tốc nào chạm tới
+      được. Làm trơn **đích** của trợ lý còn tệ hơn: nó cho anh ta đuổi **chậm
+      hơn**.
+
+      ✅ Thứ duy nhất chạm được là **không cho khối nhảy**. Giới hạn bước dọc mỗi
+      biên pha ở `BUOC_DOC_MOI_PHA`, và hàng thủ thôi dời 24 m một mốc.
+    */
+    const lech = bong.x - bongDocCuaPha
+    bongDocCuaPha +=
+      Math.sign(lech) * Math.min(Math.abs(lech), BUOC_DOC_MOI_PHA)
+    choDung = choDungCuaBong()
 
     for (const ben of ['nha', 'khach'] as const) {
       const goc = ben === 'nha' ? 0 : SO_O_DOI_HINH
