@@ -1804,7 +1804,14 @@ describe('AC-40.4 và AC-40.16 trên mã[0] (T835)', () => {
     */
     expect(KQ.soDo['AC-40.16:soMocTruoc']).toBe(954)
     expect(KQ.soDo['AC-40.16:soMocCuoi']).toBe(955)
-    expect(KQ.soDo['AC-40.16:lui']).toBeCloseTo(-1.3067, 3)
+    /*
+      ❗❗ **ĐẠI LƯỢNG ĐO ĐỔI ngày 2026-12-03, người dùng chốt: `−1,3067 → +10,4216`
+      m.** Bản đầu đo **tâm dọc tuyệt đối**, thứ theo quả bóng, nên hiệu hai cửa
+      sổ chủ yếu đo *chỗ trận đấu diễn ra*. Nay đo **độ sâu so với bóng**
+      (`bóng − tâm`), nên số hạng bóng **triệt tiêu** — xem
+      `LUI_TOI_THIEU_40_16`. Ngưỡng `3` m **không đổi**; thứ đổi là đại lượng.
+    */
+    expect(KQ.soDo['AC-40.16:lui']).toBeCloseTo(10.4216, 3)
   })
 })
 
@@ -1943,8 +1950,8 @@ describe('BẢNG SÁU CON SỐ CỦA US-40 trên 10 mã (T835)', () => {
       | AC-40.4 phản ứng, đọc theo **vị trí** | **88,55%** | 100% | ❌ |
       | AC-40.4 phản ứng, đọc theo **cột mục đích** | **100,00%** (814 dấu / 812 lần) | 100% | ✅ |
       | AC-40.5 chênh dải ngang | **+6,04 m** (nhỏ nhất `5,18`) | ≥ 5 m | ✅ **20/20** |
-      | AC-40.16 lùi khối, **trung bình** | **+4,14 m** | ≥ 3 m | ✅ |
-      | AC-40.16 lùi khối, **từng mẫu** | **5/9** | 9/9 | ❌ **R88** |
+      | AC-40.16 lùi khối, **trung bình** | **+7,57 m** | ≥ 3 m | ✅ |
+      | AC-40.16 lùi khối, **từng mẫu** | **8/9** | 9/9 | ❌ **R88** — một mẫu chưa chẩn đoán được |
     */
     expect(docTrongDai / mauDoc).toBeLessThan(TI_LE_MOC_TOI_THIEU)
     expect(docTrongDai / mauDoc).toBeCloseTo(0.48075245, 7)
@@ -1976,8 +1983,19 @@ describe('BẢNG SÁU CON SỐ CỦA US-40 trên 10 mã (T835)', () => {
 
     const tbLui = luis.reduce((a, b) => a + b, 0) / luis.length
     expect(tbLui).toBeGreaterThanOrEqual(LUI_TOI_THIEU_40_16)
-    expect(tbLui).toBeCloseTo(4.1445, 3)
-    /* Và từng mẫu thì KHÔNG — đúng 5 trên 9, xem R88. */
-    expect(luis.filter((l) => l >= LUI_TOI_THIEU_40_16)).toHaveLength(5)
+    expect(tbLui).toBeCloseTo(7.5680, 3)
+    /*
+      ❗ **TỪNG MẪU nay 8 trên 9, trước là 5 trên 9** — đại lượng mới bỏ được cái
+      lấn của chỗ-trận-đấu-diễn-ra. Dải cũng chặt hẳn: `−1,36 … +11,62` m thay
+      cho `−4,41 … +13,89`.
+
+      ⚠️ **Mẫu thứ chín vẫn âm (`−1,36` m), và tôi KHÔNG tìm được nguyên nhân.**
+      Giả thuyết đầu — *đội ấy mất thế dẫn giữa cửa sổ* — bị phép đo bác: phép
+      lọc `danSuotCuaSo` loại **0** mẫu trên 10 mã, tức thế dẫn không đổi ở 15
+      phút cuối của mã nào. Nên một mẫu ngược chiều ở đây là một thứ chưa chẩn
+      đoán được, và nó được **ghim bằng con số** thay vì làm tròn vào trung bình.
+    */
+    expect(luis.filter((l) => l >= LUI_TOI_THIEU_40_16)).toHaveLength(8)
+    expect(Math.min(...luis)).toBeCloseTo(-1.3643, 3)
   })
 })

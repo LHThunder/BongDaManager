@@ -235,12 +235,16 @@ chọn có ảnh hưởng tới những gì đang diễn ra**.
       > mốc: mỗi cửa sổ `'lui-ve'` là một quãng **không ai kèm**, hợp lệ theo AC này và vi
       > phạm theo AC kia. **9.774** mốc như thế trên 10 mã. Đây là một mâu thuẫn của **spec**,
       > không của mã, và nó cần người dùng chọn ngưỡng nào nhường.
-      > ⏳ **T835 đo nó trên tệp, và HAI CÁCH ĐỌC cho hai kết luận:** theo **cột mục đích**
-      > `100%` (814 dấu trên 812 lần mất bóng) — engine **luôn** chọn một trong hai; theo
-      > **vị trí**, tức mệnh đề mà AC viết trong ngoặc, **88,55%** (719/812). Thứ không luôn
-      > kịp trong 5 giây là **hệ quả vị trí**: một đội chọn *lùi về* ở mốc mà quả bóng vừa đi
-      > về phía sân đối phương thì tâm dọc khối của họ **dâng** theo bóng. Cách đọc nào được
-      > gác là việc của người dùng — cùng hình với AC-41.4 và AC-41.15.
+      > ⏳ **CHƯA ĐẠT — và nó là HAI MỆNH ĐỀ nối bằng "và", không hai cách đọc một mệnh đề.**
+      > Phần trong ngoặc là **định nghĩa** của chữ *"làm"*, nên AC đòi **cả hai**:
+      > *"đọc được trong dữ liệu trận"* đạt **100%** (814 dấu / 812 lần mất bóng — engine
+      > **luôn** chọn một trong hai), còn *"làm một trong hai việc"* đạt **88,45%** (719/812).
+      > 📊 **Bảng chéo chỉ nhánh nào yếu:** ép-lại **83,3%** (479/575), lùi-về **62,9%**
+      > (149/237).
+      > 🐞 **Và một phép sửa đã dựng rồi gỡ:** đóng băng trục dọc trong cửa sổ *lùi về* cho
+      > `88,55% → 88,45%` — không một điểm nào — còn tốn `5` vi phạm nợ cơ học, tức vượt trần
+      > T832 chốt. Nguyên nhân thật là một **lệch cửa sổ**: bộ đo khởi ở **lần chạm**, engine
+      > khởi ở **biên chuỗi**. Xem **D195**.
 - [x] AC-40.5 — KHI đội đang có bóng THÌ khoảng cách **ngang sân** của mười người ngoài thủ môn
       PHẢI **lớn hơn** so với khi chính đội ấy không có bóng, đo trung bình trên cả trận, chênh
       lệch PHẢI **từ 5 m trở lên**.
@@ -286,12 +290,17 @@ chọn có ảnh hưởng tới những gì đang diễn ra**.
 - [ ] AC-40.16 — KHI 15 phút cuối trận bắt đầu VÀ một đội đang dẫn THÌ tâm dọc khối của đội dẫn
       PHẢI lùi về phía khung thành nhà so với trung bình của chính họ ở 15 phút trước đó, và
       chênh lệch PHẢI **từ 3 m trở lên**.
-      > ⏳ **CƠ CHẾ XONG ở T834, nhưng ngưỡng 3 m KHÔNG dựng được như một mệnh đề TỪNG MẪU.**
-      > Lùi trung bình **+3,91 m** ở `LUI_KHI_DAN = 12` — qua ngưỡng — nhưng dải từng mẫu là
-      > **−4,41 … +13,89 m** và chỉ **5/9** mẫu qua. Nguyên nhân là **định nghĩa phép đo**: tâm
-      > dọc khối theo quả bóng, nên hiệu hai cửa sổ 15 phút chủ yếu đo **chỗ trận đấu diễn ra**,
-      > không đo ý định của đội. Và mẫu mỏng theo cấu trúc: chỉ **9/20** cặp đội-trận có một đội
-      > đang dẫn ở phút `tongPhut − 15`. Xem **R88**; cách đọc nào được gác là việc của người dùng.
+      > ⏳ **GẦN ĐẠT sau khi đổi ĐẠI LƯỢNG ĐO (người dùng chốt 2026-12-03): 8/9 mẫu, lùi
+      > trung bình +7,57 m.**
+      > 🐞 Bản đầu đo **tâm dọc tuyệt đối**, thứ **theo quả bóng** — nên hiệu hai cửa sổ 15
+      > phút chủ yếu đo *chỗ trận đấu diễn ra*, không đo ý định của đội: `5/9` mẫu, dải
+      > **−4,41 … +13,89 m**, tức nhiễu `±13` m cho một ngưỡng `3` m.
+      > ✅ Nay đo **độ sâu so với bóng** (`bóng − tâm`), nên số hạng bóng **triệt tiêu**:
+      > `8/9` mẫu, dải **−1,36 … +11,62 m**. **Ngưỡng 3 m không đổi** — thứ đổi là đại lượng,
+      > và nó được ghi ra mặt như **D167** đã ghi cho cách đọc *"trận 90 phút"*.
+      > ⚠️ Mẫu thứ chín vẫn âm (`−1,36` m) và **chưa chẩn đoán được**: giả thuyết *"đội ấy mất
+      > thế dẫn giữa cửa sổ"* bị bác — phép lọc ấy loại **0** mẫu. Và mẫu mỏng theo cấu trúc:
+      > chỉ **9/20** cặp đội-trận có một đội đang dẫn ở phút `tongPhut − 15`. Xem **R88**.
       > 📌 *"15 phút cuối"* bắt đầu ở `tongPhut − 15`, tức phút **79–84**, **không** phút 75 —
       > và con số ấy nay được **kiểm** chứ chỉ khai (**D167**).
 

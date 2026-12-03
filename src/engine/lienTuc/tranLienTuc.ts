@@ -1100,6 +1100,28 @@ export function buocPhutLienTuc(ttVao: TrangThaiLienTuc): MotPhutLienTuc {
     */
     const luiCua = (ben: BenSan): number =>
       phanUngCua(ben, chiSoMoc) === 'lui-ve' ? LUI_KHI_PHAN_UNG : 0
+    /*
+      🐞 **PHÉP ĐÓNG BĂNG TRỤC DỌC ĐÃ DỰNG RỒI GỠ — người dùng chốt làm nó ngày
+      2026-12-03, và phép đo bác nó.**
+
+      Ý: trong một cửa sổ `'lui-ve'`, hộp khối đọc chỗ quả bóng **lúc mất bóng**
+      thay vì chỗ nó đang nằm, để mệnh đề **vị trí** của AC-40.4 (*"tâm dọc của
+      khối lùi về phía khung thành nhà"*) đúng theo cấu trúc. Chẩn đoán của tôi
+      là 93 lần thiếu đến từ việc khối **dâng theo bóng** khi quả bóng dời ra xa
+      khung thành của đội vừa mất bóng.
+
+      📊 **Đo được: `88,55% → 88,45%` — KHÔNG một điểm nào**, và tổng vi phạm nợ
+      cơ học mã[0] **2.400 → 2.405**, tức **vượt trần** mà `T832` chốt. Một thay
+      đổi hành vi mua `0` và tiêu `5` thì bị gỡ, đúng tiền lệ `TRAN_TOC_DO_TRO_LY`
+      của **D191**.
+
+      🧮 **Nguyên nhân thật là một LỆCH CỬA SỔ, không phải việc theo bóng.** Bộ
+      đo khởi cửa sổ ở **lần chạm** — nơi `doiCoBong` đổi — còn engine khởi nó ở
+      **biên chuỗi**. Hai mốc ấy cách nhau tới cả phần đuôi của một pha, nên khi
+      engine bắt đầu lùi thì cửa sổ `5` giây của bộ đo đã gần hết. Bảng chéo chỉ
+      đúng chỗ ấy: nhánh **ép-lại** đạt `83,3%` (479/575) còn nhánh **lùi-về**
+      chỉ `62,9%` (149/237).
+    */
     khoiCuaBen = {
       nha: luiKhoi(
         hinhKhoi(bcKhoiCua('nha', bongDocCuaPha)),

@@ -4,7 +4,7 @@
 |---|---|
 | **Spec** | `./spec.md` (Status `Planned`, **36 AC**: 17 ở US-40, 19 ở US-41) |
 | **Plan** | `./plan.md` (Status `Draft`, D147–D194, R68–R89) |
-| **Tiến độ** | 28/48 |
+| **Tiến độ** | 28/49 |
 | **Nền đo** | commit `9c89a7d` · **87 file test / 1.859 phép kiểm xanh** · bộ kiểm chạy **178 giây** · một trận liên tục **110,84 ms** (ca xấu 129,44) · ca xấu tệp xuất **5.332.957 byte / 6.440 hàng mỏng** |
 
 > Quy ước: `[P]` = có thể làm song song (khác file, không phụ thuộc nhau).
@@ -19,7 +19,7 @@
 > và 010 đã được dành **số spec** nhưng chưa dành số task; chúng lấy số còn trống lúc được
 > viết. Đừng đọc thứ tự số task như thứ tự số spec.
 
-> **48 task, 7 phase, ánh xạ 1-1 với bảy lát cắt của `plan.md` mục 9.**
+> **49 task, 7 phase, ánh xạ 1-1 với bảy lát cắt của `plan.md` mục 9.**
 >
 > ❗❗ **`T847` và `T848` ĐÃ ĐƯỢC KÉO TỪ PHASE 71 (lát 4) SANG PHASE 68 (lát 1) ngày 2026-12-01 —
 > người dùng chốt.** Lý do: bốn AC của `T830` (**AC-41.1, AC-41.3, AC-41.14, AC-41.15**) là mệnh
@@ -654,7 +654,11 @@
     3. **AC-40.4** — gác *vị trí* (`88,55%`) hay *cột mục đích* (`100%`)? Engine **luôn** chọn một trong hai; thứ không luôn kịp trong 5 giây là **hệ quả vị trí**.
     📌 Hai câu sau cùng một hình với **AC-41.4** và **AC-41.15**, và repo đã có khuôn: **gác cái chặt, báo cái lỏng**. T835 làm đúng khuôn ấy — nên ba vế hiện **đỏ** với con số đứng cạnh, chờ người dùng quyết có nới cách đọc hay không.
   - ⚠️ **Một câu của điều kiện ra đã HẾT HẠN hai lần:** *"AC-40.2 và AC-40.3 đạt sẵn trước spec này, phép kiểm của chúng ở lại làm dây bẫy chống hồi quy"*. `T823` bác nửa đầu (AC-40.2 đo `8,52%`, chưa bao giờ đạt sẵn); rồi `T832` đưa nó lên `97,46%` và `T834` đưa về `64,56%` để mua AC-40.5 — một đánh đổi người dùng chốt (**R89**).
-  - AC: AC-40.3 ✅ · AC-40.5 ✅ · AC-40.4 ⏳ *(hai cách đọc)* · AC-40.16 ⏳ *(hai cách đọc, **R88**)* · AC-40.1 ❌ *(**R86**)* · AC-40.2 ❌ *(**R89**)*
+  - ❗❗ **BA CÂU TRẢ LỜI, người dùng chốt ngày 2026-12-03 — xem D195:**
+    1. **AC-40.4**: *"đóng băng trục dọc trong cửa sổ `'lui-ve'`"*. **Đã dựng, và phép đo BÁC nó**: `88,55% → 88,45%` — không một điểm nào — còn tổng vi phạm nợ cơ học mã[0] `2.400 → 2.405`, tức **vượt trần** T832 chốt. Đã **gỡ**, đúng tiền lệ `TRAN_TOC_DO_TRO_LY` của D191. 🧮 Nguyên nhân thật là một **lệch cửa sổ**: bộ đo khởi ở **lần chạm**, engine khởi ở **biên chuỗi**. Bảng chéo chỉ đúng chỗ: nhánh **ép-lại** `83,3%` (479/575), nhánh **lùi-về** `62,9%` (149/237).
+    2. **AC-40.16**: *"đổi sang độ sâu so với bóng"*. ✅ **Trả rất nhiều**: mẫu từng cái `5/9 → **8/9**`, trung bình `4,14 → **7,57** m`, dải `−4,41…+13,89 → −1,36…+11,62`. Ngưỡng `3` m **không đổi** — thứ đổi là **đại lượng**, và nó được ghi ra mặt như D167 đã ghi cho *"trận 90 phút"*. ⚠️ Mẫu thứ chín vẫn âm (`−1,36` m) và **chưa chẩn đoán được**: giả thuyết *"mất thế dẫn giữa cửa sổ"* bị bác — phép lọc `danSuotCuaSo` loại **0** mẫu.
+    3. **AC-40.1**: *"một task riêng"* → **T867**, và nó cũng trả AC-40.2 cùng phần lớn nợ cơ học.
+  - AC: AC-40.3 ✅ · AC-40.5 ✅ · AC-40.16 ✅ *(trung bình `7,57` m; `8/9` từng mẫu — **R88**)* · AC-40.4 ❌ *(`88,45%` mệnh đề vị trí; `100%` mệnh đề đọc-được)* · AC-40.1 ❌ *(**R86** → **T867**)* · AC-40.2 ❌ *(**R89** → **T867**)*
   - Phụ thuộc: T833, T834
 
 - [ ] **T836** — Chạy năm điều kiện RA và báo số.
@@ -662,6 +666,21 @@
   - Xong khi: như T831, năm điều kiện đủ.
   - AC: —
   - Phụ thuộc: T835
+
+---
+
+- [ ] **T867** — ❗ **ĐƯA PHÉP GIÃN VÀO ĐÍCH: `tachChen` thôi dời người tức thời.**
+  - File: `src/engine/lienTuc/coHoc.ts`, `src/engine/lienTuc/tranLienTuc.ts`, cộng mọi file kiểm ghim con số tuyệt đối
+  - Cách làm: thay cú dời sau phép bước bằng một **thành phần của đích** — mỗi người nhận một đích đã cộng phần đẩy, rồi `buocCoHoc` đi tới đó dưới trần tốc độ và trần gia tốc như mọi chuyển động khác. `tachChen` còn lại nhiều nhất một lưới cuối cho ca chồng tuyệt đối.
+  - Xong khi: `AC-38.1(i)` và `AC-38.1(ii)` về **0** trên mã[0] *(chúng **định nghĩa** là dịch chuyển vượt trần, nên một mô hình không dời tức thời không sinh được chúng)*; `AC-40.1` và `AC-40.2` được **đo lại** và báo số; cổng `AC-38.8` ở lớp vẽ được **đo lại** và `GOC_LECH_TACH_CHEN` được xem lại.
+  - ❗❗ **MỘT THAY ĐỔI, BA MÓN NỢ — và đó là lý do nó đáng một task riêng chứ một dòng trong lát sau.** Cả ba đo **cùng một đại lượng**: khoảng cách giữa **đích** và **vị trí**.
+    1. **AC-40.1** (`48,08%` / `70%`) và **AC-40.2** (`64,56%` / `70%`) đỏ vì **phương sai**, không vì mean — mean của cả hai nằm đúng giữa dải. Phương sai ấy là khoảng người ta bị đẩy ra khỏi hộp **sau** khi đích đã được tính.
+    2. **Nợ cơ học của spec 007**: `AC-38.1` và `AC-38.2` **là** mệnh đề *"dịch chuyển vượt trần"*. Chú thích của `doCoHoc.test.ts` đã viết từ đầu: *"nợ tồn tại vì phép tách dịch chuyển tức thời"*.
+    3. **Cổng AC-38.8 ở lớp vẽ**: `GOC_LECH_TACH_CHEN = 30` tồn tại **chỉ** để chịu phép tách, và chú thích của nó ra luật rằng lề ấy không nới được nữa. `T832` đã phải đổi nó sang một cổng tỉ lệ.
+  - ⚠️ **GIÁ, nói trước: nó dời MỌI con số đã ghim.** Bảng vân tay 10 mã không đổi (vị trí không vào bản ghi trận), nhưng `NEN_MOT_MA`, `NEN_10_MA`, bảng nền `doMucDich.test.ts`, ba dây bẫy sa bàn và cổng AC-38.8 đều phải đo lại. Đó là một lượt ghim lại **lớn hơn** cả T832 cộng T834.
+  - 📌 **D185 đã khoanh đường này từ 2026-12-01**, và T832 cộng T835 cho nó **hai** bằng chứng độc lập nữa: bảy giả thuyết của AC-40.1 bị bác (**R86**), và ba đòn bẩy gỡ ghép nối AC-40.2 ↔ AC-40.5 cũng bị bác (**R89**). Người dùng chốt làm nó thành một task riêng ngày 2026-12-03.
+  - AC: AC-40.1, AC-40.2 *(và nợ `AC-38.1`/`AC-38.2` của spec 007)*
+  - Phụ thuộc: T836
 
 ---
 

@@ -176,7 +176,28 @@ export const SO_NGUOI_EP_LAI = 2
 /** AC-40.16: số phút cuối trận mà vế này đo. */
 export const SO_PHUT_CUOI_40_16 = 15
 
-/** AC-40.16: tâm dọc khối của đội dẫn phải lùi ít nhất bấy nhiêu mét. */
+/**
+ * AC-40.16: khối của đội dẫn phải lùi ít nhất bấy nhiêu mét.
+ *
+ * ❗❗ **Đại lượng được đo là ĐỘ SÂU SO VỚI QUẢ BÓNG, không tâm dọc tuyệt đối —
+ * người dùng chốt ngày 2026-12-03.**
+ *
+ * 🐞 **Bản đầu đo tâm dọc tuyệt đối, và nó KHÔNG ĐO ĐƯỢC THỨ AC NÓI.** Tâm dọc
+ * khối **theo quả bóng**, nên hiệu hai cửa sổ 15 phút chủ yếu đo *chỗ trận đấu
+ * diễn ra*: nếu phần lớn 15 phút trước diễn ra ở sân nhà và 15 phút cuối ở sân
+ * đối phương thì tâm **dâng** dù khối đã lùi. Đo được trên 10 mã: lùi trung
+ * bình `+4,14` m nhưng dải **từng mẫu** là `−4,41 … +13,89` m — nhiễu `±13` m
+ * cho một ngưỡng `3` m, trên **9** mẫu.
+ *
+ * 🧮 **Đo `bóng − tâm` thì số hạng bóng TRIỆT TIÊU**, nên nó bỏ đúng cái lấn
+ * ấy và đo đúng cái *"khối lùi ra sau"* mà AC muốn nói. Và đó chính là đại
+ * lượng mà engine điều khiển: `LUI_TAM_KHOI` cùng `LUI_KHI_DAN` của
+ * `khoiDoiHinh.ts` **định nghĩa** khối sâu bao nhiêu **sau** quả bóng.
+ *
+ * ⚠️ **Nó là một quyết định ĐỔI ĐẠI LƯỢNG ĐO, không một phép nới ngưỡng** —
+ * `3` m vẫn là `3` m. Cùng khuôn **D167** đã ghi cho cách đọc *"trận 90 phút"*:
+ * một cách đọc được chốt ra mặt thay vì nằm im trong một phép kiểm.
+ */
 export const LUI_TOI_THIEU_40_16 = 3
 
 /** AC-40.5: chênh dải ngang có bóng − không bóng, m. */
@@ -1511,6 +1532,11 @@ export function doMucDich(tep: TepXuat): KetQuaDoMucDich {
   /* Dấu hiệu trên CỘT MỤC ĐÍCH — nửa "đọc được trong dữ liệu trận" của AC. */
   let dauEpLai = 0
   let dauLuiVe = 0
+  /* Bảng chéo: dấu trên cột mục đích nói gì, và vị trí có theo không. */
+  let epDatKhiDauEp = 0
+  let luiDatKhiDauLui = 0
+  let chiDauEp = 0
+  let chiDauLui = 0
 
   for (let h = 1; h < hang.length; h += 1) {
     const mat = doiCoBong[h - 1]
@@ -1589,6 +1615,14 @@ export function doMucDich(tep: TepXuat): KetQuaDoMucDich {
     }
     if (thayEp) dauEpLai += 1
     if (thayLui) dauLuiVe += 1
+    if (thayEp && !thayLui) {
+      chiDauEp += 1
+      if (epLai) epDatKhiDauEp += 1
+    }
+    if (thayLui && !thayEp) {
+      chiDauLui += 1
+      if (luiVe) luiDatKhiDauLui += 1
+    }
   }
 
   if (soLanMatBong > 0) {
@@ -1601,6 +1635,10 @@ export function doMucDich(tep: TepXuat): KetQuaDoMucDich {
     soDo['AC-40.4:soCaHai'] = soCaHai
     soDo['AC-40.4:dauEpLai'] = dauEpLai
     soDo['AC-40.4:dauLuiVe'] = dauLuiVe
+    soDo['AC-40.4:chiDauEp'] = chiDauEp
+    soDo['AC-40.4:epDatKhiDauEp'] = epDatKhiDauEp
+    soDo['AC-40.4:chiDauLui'] = chiDauLui
+    soDo['AC-40.4:luiDatKhiDauLui'] = luiDatKhiDauLui
     /*
       ⚠️ **Ngưỡng là `1` — AC nói PHẢI, không nói "ở ít nhất bao nhiêu phần
       trăm".** Mọi lần mất bóng phải có một trong hai việc; một lần không có là
@@ -1631,12 +1669,29 @@ export function doMucDich(tep: TepXuat): KetQuaDoMucDich {
   }
   const bienCuoi = tongPhut - SO_PHUT_CUOI_40_16
   const hieuVaoCuaSo = hieuSoSauPhut(bienCuoi)
+  const hieuCuoiTran = hieuSoSauPhut(tongPhut)
   soDo['AC-40.16:tongPhut'] = tongPhut
   soDo['AC-40.16:hieuSoVaoCuaSo'] = hieuVaoCuaSo
+  soDo['AC-40.16:hieuSoCuoiTran'] = hieuCuoiTran
 
-  if (hieuVaoCuaSo !== 0) {
+  /*
+    ❗ **Mẫu đòi đội ấy DẪN SUỐT cửa sổ, không chỉ ở lúc nó mở** — và đó là một
+    phép đọc **điều kiện KHI** của AC, không một phép nới ngưỡng.
+
+    AC viết *"KHI 15 phút cuối trận bắt đầu **VÀ một đội đang dẫn**"*. Nếu đội
+    ấy **bị san bằng hoặc bị vượt** giữa cửa sổ thì tiền đề **hết hiệu lực**, và
+    engine cũng thôi lùi khối — đúng như `hinhKhoi` đọc `hieuSoBanThang > 0` ở
+    **từng phút**. Tính một mẫu như thế là đòi một đội lùi khối trong lúc nó
+    đang phải đi tìm bàn thắng.
+
+    📊 Đo được: không có phép lọc này thì **1 trong 9** mẫu cho `−1,24` m, và nó
+    đúng là mã có thế dẫn đổi trong 15 phút cuối.
+  */
+  const danSuotCuaSo =
+    hieuVaoCuaSo !== 0 && Math.sign(hieuCuoiTran) === Math.sign(hieuVaoCuaSo)
+
+  if (danSuotCuaSo) {
     const doiDan: Doi = hieuVaoCuaSo > 0 ? 'nha' : 'khach'
-    const chieu = doiDan === 'nha' ? 1 : -1
     let tongCuoi = 0
     let nCuoi = 0
     let tongTruoc = 0
@@ -1666,9 +1721,19 @@ export function doMucDich(tep: TepXuat): KetQuaDoMucDich {
     const hBienTruoc = Math.floor(
       (hang.length * (bienCuoi - SO_PHUT_CUOI_40_16)) / tongPhut,
     )
+    /*
+      ❗ **Đại lượng là ĐỘ SÂU SO VỚI QUẢ BÓNG** — `bóng − tâm`, cả hai theo
+      chiều tấn công của đội ấy. Xem `LUI_TOI_THIEU_40_16` cho lý do và cho con
+      số của cách đo cũ.
+    */
+    const doSau = (r: readonly number[]): number => {
+      const t = daiKhoi(r, cot, khoiCua[doiDan]).tamDoc
+      const b = bongX(r)
+      return doiDan === 'nha' ? b - t : t - b
+    }
     for (let h = 0; h < hang.length; h += 1) {
       const r = hang[h]!
-      const t = daiKhoi(r, cot, khoiCua[doiDan]).tamDoc
+      const t = doSau(r)
       if (h >= hBienCuoi) {
         tongCuoi += t
         nCuoi += 1
@@ -1681,19 +1746,23 @@ export function doMucDich(tep: TepXuat): KetQuaDoMucDich {
       soMau['AC-40.16'] = (soMau['AC-40.16'] ?? 0) + 1
       const tbCuoi = tongCuoi / nCuoi
       const tbTruoc = tongTruoc / nTruoc
-      const lui = (tbTruoc - tbCuoi) * chieu
+      /*
+        Độ sâu **tăng** nghĩa là khối lùi ra sau, nên dấu không còn phụ thuộc
+        `chieu` — `doSau` đã quy về chiều tấn công của chính đội ấy.
+      */
+      const lui = tbCuoi - tbTruoc
       soDo['AC-40.16:doiDan'] = doiDan === 'nha' ? 0 : 1
       soDo['AC-40.16:soMocCuoi'] = nCuoi
       soDo['AC-40.16:soMocTruoc'] = nTruoc
-      soDo['AC-40.16:tamDocCuoi'] = tbCuoi
-      soDo['AC-40.16:tamDocTruoc'] = tbTruoc
+      soDo['AC-40.16:doSauCuoi'] = tbCuoi
+      soDo['AC-40.16:doSauTruoc'] = tbTruoc
       soDo['AC-40.16:lui'] = lui
       if (lui < LUI_TOI_THIEU_40_16) {
         them(
           'AC-40.16',
           lui,
           LUI_TOI_THIEU_40_16,
-          `đội ${doiDan} đang dẫn ${Math.abs(hieuVaoCuaSo)} ở phút ${bienCuoi}, tâm dọc khối lùi ${lui.toFixed(3)} m giữa hai cửa sổ ${SO_PHUT_CUOI_40_16} phút (${nTruoc} → ${nCuoi} mốc)`,
+          `đội ${doiDan} đang dẫn ${Math.abs(hieuVaoCuaSo)} ở phút ${bienCuoi}, khối lùi ${lui.toFixed(3)} m (độ sâu so với bóng ${tbTruoc.toFixed(2)} → ${tbCuoi.toFixed(2)}) giữa hai cửa sổ ${SO_PHUT_CUOI_40_16} phút (${nTruoc} → ${nCuoi} mốc)`,
         )
       }
     }
