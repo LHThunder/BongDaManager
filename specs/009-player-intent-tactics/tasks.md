@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Spec** | `./spec.md` (Status `Planned`, **36 AC**: 17 ở US-40, 19 ở US-41) |
-| **Plan** | `./plan.md` (Status `Draft`, D147–D192, R68–R87) |
-| **Tiến độ** | 27/48 |
+| **Plan** | `./plan.md` (Status `Draft`, D147–D193, R68–R89) |
+| **Tiến độ** | 28/48 |
 | **Nền đo** | commit `9c89a7d` · **87 file test / 1.859 phép kiểm xanh** · bộ kiểm chạy **178 giây** · một trận liên tục **110,84 ms** (ca xấu 129,44) · ca xấu tệp xuất **5.332.957 byte / 6.440 hàng mỏng** |
 
 > Quy ước: `[P]` = có thể làm song song (khác file, không phụ thuộc nhau).
@@ -611,12 +611,21 @@
   - AC: AC-40.4 ✅
   - Phụ thuộc: T832
 
-- [ ] **T834** — Giãn khi có bóng, và lùi khối khi đang dẫn ở 15 phút cuối.
+- [x] **T834** — Giãn khi có bóng, và lùi khối khi đang dẫn ở 15 phút cuối.
   - File: `src/engine/lienTuc/khoiDoiHinh.ts`, `src/engine/lienTuc/khoiDoiHinh.test.ts`
   - Cách làm: `hinhKhoi` nhận `coBong: boolean` — dải ngang khi có bóng = dải khi không có bóng **+ `GIAN_KHI_CO_BONG`** (≥ 5 m, một hằng ở **một** chỗ). Nhận `phut` và `hieuSoBanThang` — 15 phút cuối + đang dẫn ⇒ tâm dọc lùi ≥ `LUI_KHI_DAN = 3` m.
   - Xong khi: AC-40.5 đo đạt (chênh ≥ 5 m, trung bình cả trận); AC-40.16 đo đạt (chênh ≥ 3 m giữa hai cửa sổ 15 phút liền nhau).
   - ⚠️ *"15 phút cuối"* bắt đầu ở `tongPhutTran − 15`, tức phút **79–84** — **không phải 75**. Không trận nào dài 90 phút (đo 10 mã: **94–99**) — xem **D167**.
-  - AC: AC-40.5, AC-40.16
+  - ✅ **Xong 2026-12-03.** Bộ kiểm **91 file / 2.048** phép kiểm xanh, `tsc` sạch. `khoiDoiHinh.test.ts` 37 → **46**. Hằng chốt: `DAI_KHOI_NGANG = 34`, `GIAN_KHI_CO_BONG = 16`, `LUI_KHI_DAN = 12`, `SO_PHUT_CUOI = 15`.
+  - ✅ **AC-40.5 ĐẠT: chênh `+1,268 → +6,043` m, nhỏ nhất `5,176`, CẢ 20/20 đội qua ngưỡng 5 m.** Bộ đo sinh vi phạm **từng đội**, nên phép kiểm gác cả **min** chứ chỉ trung bình — một vế đạt bằng trung bình mà có đội vi phạm thì không đạt.
+  - ❗❗ **VÀ NÓ ĐƯỢC MUA BẰNG AC-40.2: `0,9746 → 0,6456`. Người dùng chốt đánh đổi ngày 2026-12-03** sau khi xem bảng quét — xem **D193** và **R89**.
+    🧮 Ghép nối đo được, không suy: hai đầu dải ngang của đội **phòng ngự** do những ô mang `kem-nguoi` giữ, mà người kèm đi theo **đối thủ** — tức theo cái hộp mà `GIAN_KHI_CO_BONG` vừa nới. Nên mọi phép nới cho AC-40.5 kéo phương sai của AC-40.2 ra, và **không điểm nào** trong không gian tham số xanh cả hai. `34/16` là điểm giữ AC-40.2 **cao nhất** trong các biến thể cho cả 20 đội qua.
+    ⚠️ Ba đòn bẩy gỡ ghép nối đều bị phép đo bác: kẹp ngang `kem-nguoi` làm AC-40.2 **tệ hơn** (`0,666 → 0,594`); kẹp ngang ba mục đích kia là **mã chết** (số không đổi một chữ số — bằng chứng trực tiếp rằng hai đầu dải do người kèm giữ); dẫn `HE_SO_TAM_NGANG` từ bề của mốc làm hộp của đội có bóng **ra khỏi sân** (`69,6 > 68`).
+  - ⏳ **AC-40.16: cơ chế xong và đo được, nhưng ngưỡng 3 m KHÔNG dựng được như một mệnh đề TỪNG MẪU — xem R88.** Độ dốc **0,47 m** mỗi mét `LUI_KHI_DAN`; ở `3` (con số task này đề) lùi trung bình **−0,53 m**, tức **sai dấu**; ở `12` là **+3,91 m**, qua ngưỡng. Nhưng dải từng mẫu là **−4,41 … +13,89** và chỉ **5/9** mẫu qua. Nguyên nhân là **định nghĩa phép đo**: tâm dọc khối theo quả bóng, nên hiệu hai cửa sổ chủ yếu đo **chỗ trận đấu diễn ra**. Và mẫu mỏng theo cấu trúc: chỉ **9/20** cặp đội-trận có một đội đang dẫn ở phút `tongPhut − 15`. `T835` phải **hỏi người dùng** cách đọc nào được gác, không tự chọn.
+  - 📌 **Và con số 79–84 được KIỂM, không chỉ khai:** một `it` đòi biên cửa sổ bằng `tongPhut − 15 = 82` trên một trận 97 phút, rồi đòi phút **76** — biên nếu lấy 90 — **không** lùi. Lấy 90 làm mốc cho một cửa sổ dài **19–24** phút, tức hai cửa sổ của AC **chồng nhau**.
+  - ✅ **Một tin tốt ngoài dự tính:** `AC-38.4(lùi)` **về lại 0 vi phạm** trên mã[0] — vế cuối cùng từng sạch, nay sạch lại, vì cú lùi khối cho người ta lùi **theo cả khối** thay vì giật về từng người. Bảng 10 mã vẫn `6/2.802`, nên đây không phải *"nợ cơ học đã trả"*.
+  - 📈 Nợ cơ học nêu lại lần thứ năm: AC-38.1(i) mã[0] `319 → 364`, AC-38.1(ii) 10 mã `486 → 523`, AC-38.6(thời gian bay) `1.493/1.853 → 1.494/1.854`. Tổng mã[0] vẫn dưới trần **2.400**.
+  - AC: AC-40.5 ✅ · AC-40.16 ⏳ *(cơ chế xong, ngưỡng không dựng được từng mẫu — **R88**)*
   - Phụ thuộc: T832
 
 - [ ] **T835** — Vế đo cho sáu AC khối.

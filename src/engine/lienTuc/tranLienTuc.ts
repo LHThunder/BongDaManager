@@ -39,6 +39,7 @@ import {
   luiKhoi,
   LUI_KHI_PHAN_UNG,
   phanUngMatBong,
+  type BoiCanhKhoi,
   type HinhKhoi,
   type PhanUngMatBong,
 } from './khoiDoiHinh'
@@ -654,7 +655,19 @@ function coHocXuatPhat(tran: TrangThaiTran): readonly TrangThaiCoHoc[] {
     const cacCho = choDungKhoiMet(
       Array.from({ length: 11 }, (_, o) => doiHinh[o]?.viTriO ?? 'GK'),
       ben,
-      hinhKhoi({ ben, bong: { x: TAM_X, y: TAM_Y } }),
+      hinhKhoi({
+        ben,
+        bong: { x: TAM_X, y: TAM_Y },
+        /*
+          Đầu trận: chưa có pha nào nên **không bên nào** cầm bóng, phút 0, tỉ
+          số hoà. Hai đội vì thế nhận hai hộp **phản chiếu** nhau — đúng thứ một
+          tiếng còi khai cuộc là.
+        */
+        coBong: false,
+        phut: 0,
+        tongPhut: tongPhutTran(tran),
+        hieuSoBanThang: 0,
+      }),
     )
     for (let o = 0; o < 11; o += 1) {
       const cho = doiHinh[o]
@@ -1011,9 +1024,55 @@ export function buocPhutLienTuc(ttVao: TrangThaiLienTuc): MotPhutLienTuc {
     `dichTheoMucDich` **kẹp** đích vào hộp, nên một hộp khác hộp đã phát chỗ
     đứng sẽ kẹp người ra ngoài chính chỗ đứng của anh ta.
   */
+  /*
+    Bên **tổ chức pha** đang chạy, hoặc `null` trước pha đầu của phút (**T834**).
+
+    📌 Đọc theo **pha**, không theo *"ai đang chạm bóng"*: quả bóng bay thì không
+    ai giữ, nhưng pha vẫn có một bên tấn công — cùng lý lẽ mà
+    `BoiCanhDoi.doiPhuongCamBong` đã ghi.
+  */
+  let benCoBong: BenSan | null = null
+
+  /*
+    Tỉ số **lúc phút này bắt đầu**, không lúc nó kết thúc (**T834**, AC-40.16).
+
+    ⚠️ Lấy `tranSau.tiSo` sẽ cho đội **sắp** ghi bàn lùi khối từ **đầu** phút ấy,
+    tức một phản ứng đi trước nguyên nhân của nó.
+  */
+  const hieuSoVao = ttVao.tran.tiSo.nha - ttVao.tran.tiSo.khach
+  const tongPhut = tongPhutTran(ttVao.tran)
+
+  const bcKhoiCua = (ben: BenSan, bongDoc: number): BoiCanhKhoi => ({
+    ben,
+    bong: { x: bongDoc, y: bong.y },
+    coBong: benCoBong === ben,
+    phut: ttVao.tran.phut + 1,
+    tongPhut,
+    hieuSoBanThang: ben === 'nha' ? hieuSoVao : -hieuSoVao,
+  })
+
+  /*
+    ⚠️ Khởi **không** qua `bcKhoiCua`: hàm ấy đọc `bong.y`, và `bong` được khai
+    dưới kia — một lời gọi ở đây rơi vào vùng chưa khởi tạo của `let`. Giá trị
+    khởi này bị ghi đè ở mốc đầu tiên, nên nó chỉ cần **hợp lệ**, không cần đúng.
+  */
   let khoiCuaBen: Record<BenSan, HinhKhoi> = {
-    nha: hinhKhoi({ ben: 'nha', bong: { x: TAM_X, y: TAM_Y } }),
-    khach: hinhKhoi({ ben: 'khach', bong: { x: TAM_X, y: TAM_Y } }),
+    nha: hinhKhoi({
+      ben: 'nha',
+      bong: { x: TAM_X, y: TAM_Y },
+      coBong: false,
+      phut: ttVao.tran.phut + 1,
+      tongPhut,
+      hieuSoBanThang: hieuSoVao,
+    }),
+    khach: hinhKhoi({
+      ben: 'khach',
+      bong: { x: TAM_X, y: TAM_Y },
+      coBong: false,
+      phut: ttVao.tran.phut + 1,
+      tongPhut,
+      hieuSoBanThang: -hieuSoVao,
+    }),
   }
 
   function choDungCuaBong(chiSoMoc: number): readonly Diem[] {
@@ -1043,12 +1102,12 @@ export function buocPhutLienTuc(ttVao: TrangThaiLienTuc): MotPhutLienTuc {
       phanUngCua(ben, chiSoMoc) === 'lui-ve' ? LUI_KHI_PHAN_UNG : 0
     khoiCuaBen = {
       nha: luiKhoi(
-        hinhKhoi({ ben: 'nha', bong: { x: bongDocCuaPha, y: bong.y } }),
+        hinhKhoi(bcKhoiCua('nha', bongDocCuaPha)),
         'nha',
         luiCua('nha'),
       ),
       khach: luiKhoi(
-        hinhKhoi({ ben: 'khach', bong: { x: bongDocCuaPha, y: bong.y } }),
+        hinhKhoi(bcKhoiCua('khach', bongDocCuaPha)),
         'khach',
         luiCua('khach'),
       ),
@@ -1143,6 +1202,7 @@ export function buocPhutLienTuc(ttVao: TrangThaiLienTuc): MotPhutLienTuc {
       một hằng số. Khi spec 009 cắm `phanMucDich` / `hinhKhoi` / chấn thương vào
       vòng mốc thì chúng nhận **chính biến này**, và cổng dải dưới kia cắn ngay.
     */
+    benCoBong = pha.doi
     const rngMoc = rngCuaMoc(chiSoMoc)
 
     /*
@@ -1822,6 +1882,7 @@ export function buocPhutLienTuc(ttVao: TrangThaiLienTuc): MotPhutLienTuc {
     yên, *chỗ phải tới* đổi theo người bị kèm.
   */
   function chiaVaiChoHaiDoi(pha: KetCucPhaV6, mocCuaPha: number): void {
+    benCoBong = pha.doi
     const capHangThu = capHangThuCuoi(coHoc)
     const oGiuChuoi = oCuaNguoiGiu(pha)
     const bongHienTai: Diem = { x: bong.x, y: bong.y }

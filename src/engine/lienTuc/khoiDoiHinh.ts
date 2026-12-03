@@ -66,6 +66,21 @@ export interface HinhKhoi {
 export interface BoiCanhKhoi {
   readonly ben: BenSan
   readonly bong: Diem
+  /**
+   * Đội này đang là bên **tổ chức pha** hay không — quyết **bề ngang**
+   * (**T834**, AC-40.5).
+   *
+   * 📌 Đọc theo **pha**, không theo *"ai đang chạm bóng"*, cùng lý lẽ mà
+   * `BoiCanhDoi.doiPhuongCamBong` đã ghi: quả bóng bay thì không ai giữ, nhưng
+   * pha vẫn có một bên tấn công.
+   */
+  readonly coBong: boolean
+  /** Phút đang chơi. */
+  readonly phut: number
+  /** Tổng số phút của trận, **kể cả bù giờ** — đo được **94–99** (**D167**). */
+  readonly tongPhut: number
+  /** Hiệu số bàn thắng **của chính đội này**; dương nghĩa là đang dẫn. */
+  readonly hieuSoBanThang: number
 }
 
 /*
@@ -152,7 +167,31 @@ export const DAI_KHOI_DOC = 42.8
  * bóng** rộng hơn ≥ 5 m, nên `46,8 + 5 = 51,8 m` vẫn phải lọt trong sân rộng
  * 68 m cùng với phần dịch tâm — xem `HE_SO_TAM_NGANG`.
  */
-export const DAI_KHOI_NGANG = 46.8
+export const DAI_KHOI_NGANG = 34
+
+/**
+ * Bề ngang **cộng thêm** khi đội này đang có bóng, mét (**T834**, AC-40.5).
+ *
+ * ❗ **AC-40.5 đòi hiệu của hai bề ĐO ĐƯỢC ≥ 5 m**, không hiệu của hai bề hộp,
+ * và bộ đo gác **từng đội** — nên cả 20 giá trị (10 mã × 2 đội) phải qua, không
+ * chỉ cái trung bình. Con số này được **quét rồi chốt**; bảng quét ở khối chú
+ * thích dưới `DAI_KHOI_NGANG_TOI_DA`.
+ *
+ * 📌 **Một hằng ở MỘT chỗ**, đúng điều kiện ra của `T834`: cả `hinhKhoi` lẫn
+ * `DAI_KHOI_NGANG_TOI_DA` đọc chính nó, nên không có một con số thứ hai để trôi.
+ */
+export const GIAN_KHI_CO_BONG = 16
+
+/**
+ * Bề ngang **lớn nhất** mà một khối có thể có — hộp của đội đang có bóng.
+ *
+ * ❗❗ **`HE_SO_TAM_NGANG` phải dẫn từ con số NÀY, không từ bề của mốc** — và
+ * một phép đo bác phương án kia: dẫn từ `DAI_KHOI_NGANG` cho `tamNgang` dịch
+ * tới `±10,6 m`, nên hộp của đội **có bóng** (rộng `50`) chạm `44,6 + 25 = 69,6`
+ * — **ra khỏi sân rộng 68**. Dẫn từ bề lớn nhất thì hộp **rộng nhất** vừa lọt,
+ * nên hộp hẹp hơn càng lọt.
+ */
+export const DAI_KHOI_NGANG_TOI_DA = DAI_KHOI_NGANG + GIAN_KHI_CO_BONG
 
 /**
  * Phần mà tâm ngang khối dịch theo `bong.y` — **dẫn xuất, không chọn**.
@@ -176,7 +215,7 @@ export const DAI_KHOI_NGANG = 46.8
  * tương quan ở đúng những mốc bóng ra biên — những mốc có sức phân biệt
  * **cao nhất**.
  */
-export const HE_SO_TAM_NGANG = 1 - DAI_KHOI_NGANG / RONG_SAN
+export const HE_SO_TAM_NGANG = 1 - DAI_KHOI_NGANG_TOI_DA / RONG_SAN
 
 /**
  * Tâm khối lùi **sau** quả bóng bao nhiêu mét, theo chiều tấn công.
@@ -196,6 +235,26 @@ export const HE_SO_TAM_NGANG = 1 - DAI_KHOI_NGANG / RONG_SAN
  * và một phép kiểm ở `khoiDoiHinh.test.ts` ràng nó **lớn hơn 0** đúng vì thế.
  */
 export const LUI_TAM_KHOI = 2
+
+/**
+ * Số phút cuối trận mà đội **đang dẫn** lùi khối (**T834**, AC-40.16).
+ *
+ * ⚠️ **Nó đếm từ `tongPhut`, không từ 90** — tức phút **79–84** trên 10 mã, chứ
+ * **không** phút 75. Không trận nào dài đúng 90 phút: đo được **94–99** phút vì
+ * bù giờ, và **D167** chốt đọc *"trận 90 phút"* của AC là *"trận đủ độ dài"*.
+ * Lấy 90 làm mốc ở đây sẽ cho một cửa sổ dài **19–24** phút thay vì 15.
+ */
+export const SO_PHUT_CUOI = 15
+
+/**
+ * Tâm dọc khối lùi bao nhiêu mét khi đội đang dẫn ở 15 phút cuối, mét.
+ *
+ * ❗ **Con số được QUÉT, và độ dốc của nó chỉ `0,51` mỗi mét** — không `1` như
+ * một phép tịnh tiến thuần sẽ cho, vì cú lùi đi qua `kepSauHangThu` cùng phép
+ * kẹp `docThapNhat` và cả `tachChen`. Xem **R88** cho phép đo đầy đủ và cho lý
+ * do ngưỡng *"mỗi mẫu ≥ 3 m"* của AC-40.16 **không dựng được**.
+ */
+export const LUI_KHI_DAN = 12
 /**
  * Chỗ đứng theo sơ đồ của thủ môn, cách vạch vôi nhà bao nhiêu mét.
  *
@@ -236,7 +295,13 @@ export function hinhKhoi(bc: BoiCanhKhoi): HinhKhoi {
   }
 
   const daiDoc = DAI_KHOI_DOC
-  const daiNgang = DAI_KHOI_NGANG
+  /*
+    ❗ **Bề ngang rộng ra khi đội này có bóng** (T834, AC-40.5). Đó là nửa thứ
+    hai của mệnh đề mà `D165` dùng để bác phương án *"chỉ nhân hai bảng tỉ lệ"*:
+    hiệu của một **hằng số** với chính nó là `0`, nên bề ngang **phải** đọc
+    quyền sở hữu mới có một hiệu để đo.
+  */
+  const daiNgang = bc.coBong ? DAI_KHOI_NGANG_TOI_DA : DAI_KHOI_NGANG
 
   const bx = Math.min(Math.max(bc.bong.x, 0), DAI_SAN)
   const by = Math.min(Math.max(bc.bong.y, 0), RONG_SAN)
@@ -258,8 +323,22 @@ export function hinhKhoi(bc: BoiCanhKhoi): HinhKhoi {
     môn của chính mình.
   */
   const docThapNhat = SAU_KHUNG_THU_MON + SAN_GIAN_NGUOI + daiDoc / 2
+  /*
+    ❗ **Đội đang DẪN ở 15 phút cuối thì lùi khối** (T834, AC-40.16).
+
+    ⚠️ Phép lùi đi **trước** phép kẹp, không sau: kẹp sau thì cú lùi không bao
+    giờ đẩy mép sau qua vạch vôi, còn lùi sau khi kẹp thì nó đẩy được — đúng lỗi
+    mà `docThapNhat` được dựng để chặn, và `luiKhoi` của `T833` cũng áp lại phép
+    kẹp vì cùng lý do.
+
+    📌 **Hoà thì KHÔNG lùi**: `hieuSoBanThang > 0` chứ `>= 0`. AC nói *"một đội
+    đang dẫn"*, và một đội hoà không đang dẫn — nếu đọc `>= 0` thì **cả hai** đội
+    lùi ở mọi trận hoà, tức phép đo của AC-40.16 có mẫu mà mệnh đề thì sai.
+  */
+  const cuoiTran = bc.phut >= bc.tongPhut - SO_PHUT_CUOI
+  const luiVeGiuTiSo = cuoiTran && bc.hieuSoBanThang > 0 ? LUI_KHI_DAN : 0
   const tamTheoChieu = Math.min(
-    Math.max(bDoc - LUI_TAM_KHOI, docThapNhat),
+    Math.max(bDoc - LUI_TAM_KHOI - luiVeGiuTiSo, docThapNhat),
     DAI_SAN - daiDoc / 2,
   )
 

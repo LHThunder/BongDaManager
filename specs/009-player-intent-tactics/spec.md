@@ -202,12 +202,17 @@ chọn có ảnh hưởng tới những gì đang diễn ra**.
       > ⏳ **CHƯA ĐẠT sau T832 (2026-12-02): 36,64 m · 51,86%**, nền `47,26 m · 33,15%`. Dải
       > **trung bình đã vào đúng giữa** `30–40`, nhưng tỉ lệ còn thiếu `18,1` điểm — tức vấn đề
       > là **phương sai**, không phải mean. **Bảy** giả thuyết đã đo và bác; xem **R86**.
-- [x] AC-40.2 — KHI cùng điều kiện ấy THÌ khoảng cách **ngang sân** của cùng mười người PHẢI
+- [ ] AC-40.2 — KHI cùng điều kiện ấy THÌ khoảng cách **ngang sân** của cùng mười người PHẢI
       nằm trong **35–45 m**, ở ít nhất **70%** số mốc thoả điều kiện.
-      > ✅ **ĐẠT, T832 (2026-12-02): 39,94 m · 97,08%** số mốc trong dải, đo trên 10 mã / 18.265
-      > mốc. Nền trước đó: **32,52 m · 8,52%** — vế này đi từ *gần như rỗng* sang *gần như kín*.
-      > 📌 Và nó đạt **không cần một phép kẹp nào**, khác hẳn AC-40.1: cả bốn đích ngang vốn đã
-      > quanh hộp khối, nên chỉ cần hộp có bề ngang đọc trạng thái là đủ.
+      > ⏳ **ĐẠT Ở T832 RỒI MẤT LẠI Ở T834 — và lần mất là một ĐÁNH ĐỔI người dùng chốt, không
+      > một hồi quy lọt lưới.** `8,52% → 97,46%` (T832) `→ 64,56%` (T834).
+      > 🧮 Hai AC ghép nối qua `kem-nguoi`: hai đầu dải ngang của đội **phòng ngự** do những ô
+      > mang mã kèm giữ, mà người kèm đi theo **đối thủ** — tức theo cái hộp mà
+      > `GIAN_KHI_CO_BONG` của **AC-40.5** vừa nới. Không điểm nào trong không gian tham số xanh
+      > cả hai; `34/16` là điểm giữ vế này **cao nhất** trong các biến thể cho cả 20 đội qua
+      > ngưỡng 5 m của AC-40.5. Ba đòn bẩy gỡ ghép nối đều bị phép đo bác — xem **D193**, **R89**.
+      > 📌 Một cổng ở `doMucDich.test.ts` ghim `0,6456` và khẳng định nó **dưới** ngưỡng, nên
+      > ngày ai sửa nó lên thì phép kiểm đỏ chứ không trôi.
 - [x] AC-40.3 — KHI bóng dịch sang một biên THÌ tâm ngang của khối mười người PHẢI dịch cùng
       chiều: hệ số tương quan giữa toạ độ ngang của bóng và tâm ngang của khối, đo trên cả
       trận, PHẢI **từ 0,6 trở lên**.
@@ -230,9 +235,16 @@ chọn có ảnh hưởng tới những gì đang diễn ra**.
       > mốc: mỗi cửa sổ `'lui-ve'` là một quãng **không ai kèm**, hợp lệ theo AC này và vi
       > phạm theo AC kia. **9.780** mốc như thế trên 10 mã. Đây là một mâu thuẫn của **spec**,
       > không của mã, và nó cần người dùng chọn ngưỡng nào nhường.
-- [ ] AC-40.5 — KHI đội đang có bóng THÌ khoảng cách **ngang sân** của mười người ngoài thủ môn
+- [x] AC-40.5 — KHI đội đang có bóng THÌ khoảng cách **ngang sân** của mười người ngoài thủ môn
       PHẢI **lớn hơn** so với khi chính đội ấy không có bóng, đo trung bình trên cả trận, chênh
       lệch PHẢI **từ 5 m trở lên**.
+      > ✅ **ĐẠT, T834 (2026-12-03): +6,043 m trung bình, nhỏ nhất +5,176, CẢ 20/20 đội qua.**
+      > Nền trước lát 1 là **−0,090 m** với 19/20 giá trị **âm** — tức đội có bóng dàn **hẹp
+      > hơn**, ngược hẳn bóng đá thật, và đó là một trong ba phát hiện đã dựng nên spec này.
+      > ❗❗ **Và nó được mua bằng AC-40.2**, vế mà T832 vừa đưa lên 97,46% và nay tụt về
+      > **64,56%**: hai AC ghép nối qua `kem-nguoi`, vì hai đầu dải ngang của đội phòng ngự do
+      > những người kèm giữ, mà họ đi theo đội tấn công — đội vừa được nới rộng. Người dùng chốt
+      > đánh đổi; xem **D193** và **R89**.
 
 *Thể lực:*
 
@@ -268,6 +280,14 @@ chọn có ảnh hưởng tới những gì đang diễn ra**.
 - [ ] AC-40.16 — KHI 15 phút cuối trận bắt đầu VÀ một đội đang dẫn THÌ tâm dọc khối của đội dẫn
       PHẢI lùi về phía khung thành nhà so với trung bình của chính họ ở 15 phút trước đó, và
       chênh lệch PHẢI **từ 3 m trở lên**.
+      > ⏳ **CƠ CHẾ XONG ở T834, nhưng ngưỡng 3 m KHÔNG dựng được như một mệnh đề TỪNG MẪU.**
+      > Lùi trung bình **+3,91 m** ở `LUI_KHI_DAN = 12` — qua ngưỡng — nhưng dải từng mẫu là
+      > **−4,41 … +13,89 m** và chỉ **5/9** mẫu qua. Nguyên nhân là **định nghĩa phép đo**: tâm
+      > dọc khối theo quả bóng, nên hiệu hai cửa sổ 15 phút chủ yếu đo **chỗ trận đấu diễn ra**,
+      > không đo ý định của đội. Và mẫu mỏng theo cấu trúc: chỉ **9/20** cặp đội-trận có một đội
+      > đang dẫn ở phút `tongPhut − 15`. Xem **R88**; cách đọc nào được gác là việc của người dùng.
+      > 📌 *"15 phút cuối"* bắt đầu ở `tongPhut − 15`, tức phút **79–84**, **không** phút 75 —
+      > và con số ấy nay được **kiểm** chứ chỉ khai (**D167**).
 
 ### US-41: Mỗi người không cầm bóng có một mục đích gọi tên được
 

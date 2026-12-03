@@ -315,8 +315,8 @@ describe('phép đo CÓ MẪU THẬT — chống rỗng (T742, AC-45.6)', () => 
       bước dọc của khối, nên ít cặp mốc qua được cổng *"đang lùi"* và cổng
       *"đang chạy ngang"* — người ta đi những quãng ngắn hơn mỗi mốc.
     */
-    expect(KQ.soMau['AC-38.4(lùi)']).toBe(263)
-    expect(KQ.soMau['AC-38.4(ngang)']).toBe(2288)
+    expect(KQ.soMau['AC-38.4(lùi)']).toBe(271)
+    expect(KQ.soMau['AC-38.4(ngang)']).toBe(2369)
   })
 })
 
@@ -385,8 +385,15 @@ describe('NĂM VẾ ĐẠT trên chính tệp (T742, AC-45.6)', () => {
     /*
       ghim lại (**T832**): **4 → 1**, theo chiều **TỐT** — và nó là vế tốt lên
       nhiều nhất của cả bảng (tỉ lệ `−69%`).
+
+      ✅✅ **T834: 1 → 0 — VỀ LẠI SẠCH HẲN trên mã[0]**, và đó đúng là *"một tin
+      tốt cần người đọc chú ý"* mà chú thích dưới đây đã viết trước. Cú lùi khối
+      của AC-40.16 cho người ta **đi lùi ít gắt hơn**: họ lùi theo cả khối thay
+      vì giật về từng người. ⚠️ Nhưng `AC-38.4(lùi)` là vế **cuối cùng** từng
+      sạch, và nó sạch lại trên **một** mã — bảng 10 mã vẫn `6/2.802`, nên đây
+      không phải *"nợ cơ học đã trả"*.
     */
-    expect(DEM.get('AC-38.4(lùi)') ?? 0).toBe(1)
+    expect(DEM.get('AC-38.4(lùi)') ?? 0).toBe(0)
     expect(KQ.soMau['AC-38.4(lùi)']).toBeGreaterThan(0)
   })
 
@@ -1321,8 +1328,8 @@ const NEN_10_MA: Readonly<Record<string, TuMau>> = {
   // T832: 1_375/1_508_250 → 3_092; T833: → **3_195/1_508_250**
   'AC-38.1(i)': { tu: 3_195, mau: 1_508_250 },
   // T829: 23 → 62; T865: 62 → **212**.
-  // T832: 196/1_508_250 → 430; T833: → **486/1_508_250**
-  'AC-38.1(ii)': { tu: 486, mau: 1_508_250 },
+  // T832: 196 → 430; T833: → 486; T834: → **523/1_508_250**
+  'AC-38.1(ii)': { tu: 523, mau: 1_508_250 },
   // T861 ghim XUỐNG: nền 8 → T860 20 → nay **7**, thấp hơn cả nền ban đầu.
   // T862 ghim XUỐNG: T861 7 → nay **0**. Vế này nay SẠCH HẲN.
   // T865: 0 → **1.478**
@@ -1356,8 +1363,8 @@ const NEN_10_MA: Readonly<Record<string, TuMau>> = {
   // T832: 2_087/8_755 → 2_082/8_761; T833: → **2_086/8_765**
   'AC-38.6(dải)': { tu: 2_086, mau: 8_765 },
   // T829: ×1,001; T865: → **1.484/1.885**, tỉ lệ GIẢM nhẹ.
-  // T832: 1_482/1_842 → 1_489/1_849; T833: → **1_493/1_853**
-  'AC-38.6(thời gian bay)': { tu: 1_493, mau: 1_853 },
+  // T832: 1_482/1_842 → 1_489; T833: → 1_493; T834: → **1_494/1_854**
+  'AC-38.6(thời gian bay)': { tu: 1_494, mau: 1_854 },
   // Tử số giữ 26; mẫu 265.650 → 265.496.
   // T829: 26/265.351 → 30/259.143; T865: → **306/377.434**.
   // T832: 349/375_259 → **513/381_133**
@@ -1580,8 +1587,8 @@ describe('NỀN nợ cơ học trên 10 mã, canh bằng TỈ LỆ (T820, điề
 */
 const NEN_MOT_MA: Readonly<Record<string, TuMau>> = {
   // T865: 0 → **143** — vế này THÔI sạch, và đó là mất mát thật.
-  // T832: 169/149_475 → **319/149_475**
-  'AC-38.1(i)': { tu: 319, mau: 149_475 },
+  // T832: 169/149_475 → 319; T834: → **364/149_475**
+  'AC-38.1(i)': { tu: 364, mau: 149_475 },
   // T829: 1 → 2; T865: 2 → **15**
   // T832: 14/149_475 → 48/149_475; T833: → **65/149_475**
   'AC-38.1(ii)': { tu: 65, mau: 149_475 },

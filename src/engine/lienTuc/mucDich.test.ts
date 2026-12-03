@@ -9,7 +9,12 @@ import {
   type Diem,
 } from './coHoc'
 import { choDungDoiHinhMet, GIAN_TRONG_VUNG } from './viTriMet'
-import { hinhKhoi, type PhanUngMatBong } from './khoiDoiHinh'
+import type { BenSan } from '../hinhHocSan'
+import {
+  hinhKhoi,
+  type BoiCanhKhoi,
+  type PhanUngMatBong,
+} from './khoiDoiHinh'
 /*
   📌 **Vì sao `hangThuCuoiNgoaiThuMon(...)!` có dấu `!` ở mọi lời gọi dưới đây.**
   Hàm ấy trả `number | undefined` (T825): `undefined` là **câu trả lời** cho một
@@ -124,6 +129,11 @@ function doiMau(ben: 'nha' | 'khach'): Partial<BoiCanhDoi> {
  * `doiPhuongCamBong` mặc định `true` vì đó là nhánh có cả ba vai phòng ngự —
  * nhánh tấn công được gọi riêng ở từng phép kiểm cần nó.
  */
+/** Bối cảnh khối mặc định cho các phép kiểm mục đích — không bóng, đầu trận. */
+function bcKhoi(ben: BenSan, bong: Diem): BoiCanhKhoi {
+  return { ben, bong, coBong: false, phut: 0, tongPhut: 95, hieuSoBanThang: 0 }
+}
+
 function bcDoiMau(sua: Partial<BoiCanhDoi> = {}): BoiCanhDoi {
   const nha = doiMau('nha')
   const khach = choDungMau('khach')
@@ -159,7 +169,7 @@ function bcNguoiMau(sua: Partial<BoiCanhNguoi> = {}): BoiCanhNguoi {
       gõ tay ở đây là một chỗ để phép kẹp dọc của `dichTheoMucDich` thử một hộp
       mà engine không bao giờ phát.
     */
-    khoi: hinhKhoi({ ben: 'nha', bong: bc.bong }),
+    khoi: hinhKhoi(bcKhoi('nha', bc.bong)),
     hangThuDoiPhuong: bc.hangThuDoiPhuong,
     nguoiBiKem: bc.viTriDoiPhuong[6]!,
     ...sua,
@@ -480,7 +490,7 @@ describe('giai đoạn B — đích theo mục đích', () => {
                   choDung,
                   bong,
                   tamKhoi: choDung,
-                  khoi: hinhKhoi({ ben, bong }),
+                  khoi: hinhKhoi(bcKhoi(ben, bong)),
                   hangThuDoiPhuong,
                   nguoiBiKem,
                 })
@@ -689,7 +699,7 @@ describe('giai đoạn C — phân công cấp đội', () => {
             choDung: bc.choDung[o]!,
             bong: bc.bong,
             tamKhoi: tamDoiHinh(bc.choDung, bc.coMat),
-            khoi: hinhKhoi({ ben: bc.ben, bong: bc.bong }),
+            khoi: hinhKhoi(bcKhoi(bc.ben, bc.bong)),
             hangThuDoiPhuong: bc.hangThuDoiPhuong,
             nguoiBiKem:
               pc[o]!.oKem >= 0 ? bc.viTriDoiPhuong[pc[o]!.oKem]! : null,
@@ -1028,7 +1038,7 @@ describe('giai đoạn C — phân công cấp đội', () => {
             choDung: bc.choDung[o]!,
             bong,
             tamKhoi,
-            khoi: hinhKhoi({ ben, bong }),
+            khoi: hinhKhoi(bcKhoi(ben, bong)),
             hangThuDoiPhuong: bc.hangThuDoiPhuong,
             nguoiBiKem:
               pc[o]!.oKem >= 0 ? bc.viTriDoiPhuong[pc[o]!.oKem]! : null,

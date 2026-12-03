@@ -1305,7 +1305,7 @@ describe('AC-41.9 — quả bóng đi theo người dẫn (T858)', () => {
       của người dẫn, nên chặng **dẫn** thật (sau khi anh ta tới chỗ bóng) dài
       hơn một chút — vẫn là một mẫu **mỏng**, đúng như T858 đã khai.
     */
-    expect(soMocDan, 'số mốc dẫn').toBe(196)
+    expect(soMocDan, 'số mốc dẫn').toBe(198)
 
     /*
       ❗ **AC-41.9 đạt với lề GẤP BỐN: `0,50` m so với ngưỡng `2` m.**
@@ -1332,7 +1332,7 @@ describe('AC-41.9 — quả bóng đi theo người dẫn (T858)', () => {
       AC-41.9 vì thế đi từ **gấp bốn** xuống **gấp 3,2** — vẫn rộng, và con số
       được ghim chứ làm tròn.
     */
-    expect(xaNhat).toBeCloseTo(0.6204, 4)
+    expect(xaNhat).toBeCloseTo(0.5000, 4)
     // Và nó vẫn dưới `TAM_CHAM_BONG`, nên `nguoiChamBong` luôn nêu tên anh ta.
     expect(xaNhat).toBeLessThan(TAM_CHAM_BONG)
 
@@ -1346,10 +1346,10 @@ describe('AC-41.9 — quả bóng đi theo người dẫn (T858)', () => {
     expect(vLonNhat).toBeLessThanOrEqual(
       TRAN_TOC_DO_TUYET_DOI + leLo(TRAN_TOC_DO_TUYET_DOI),
     )
-    expect(tongV / soMocDan, 'tốc độ bóng dẫn trung bình').toBeCloseTo(4.944, 2)
+    expect(tongV / soMocDan, 'tốc độ bóng dẫn trung bình').toBeCloseTo(4.866, 2)
 
     // ❗ `2.665 → 2.086`. KHÔNG phải 0 — xem khối ⚠️ ở trên.
-    expect(bongTuDoChamHonSan, 'bóng tự do mà chậm hơn sàn 12 m/s').toBe(2_086)
+    expect(bongTuDoChamHonSan, 'bóng tự do mà chậm hơn sàn 12 m/s').toBe(2_085)
     expect(bongTuDoChamHonSan, 'phải THẤP hơn nền trước T858').toBeLessThan(2_665)
   })
 
@@ -1380,7 +1380,7 @@ describe('AC-41.9 — quả bóng đi theo người dẫn (T858)', () => {
       lt = phut.tt
     }
     // ⚠️ CHỐNG RỖNG hai lớp: có mốc có người giữ, VÀ trong đó có mốc bóng chạy.
-    expect(mocCoGiu, 'mốc có người giữ, mã[0]').toBe(1_746)
+    expect(mocCoGiu, 'mốc có người giữ, mã[0]').toBe(1_733)
     /*
       ⚠️ **15, không 127 — mã[0] cho thấy mẫu MỎNG rõ hơn cả con số 10 mã.**
       1.771 mốc có người giữ, nhưng chỉ **15** trong đó quả bóng đang **chạy**:
@@ -1388,6 +1388,6 @@ describe('AC-41.9 — quả bóng đi theo người dẫn (T858)', () => {
       chậm, hoặc nằm chờ trong chặng tiếp cận. Chặng **dẫn** thật là một phần
       nhỏ, và `⚠️ CHỐNG RỖNG` ở đây canh đúng cái nhỏ ấy.
     */
-    expect(mocCoGiuMaBongChay, 'trong đó bóng đang chạy').toBe(14)
+    expect(mocCoGiuMaBongChay, 'trong đó bóng đang chạy').toBe(13)
   })
 })

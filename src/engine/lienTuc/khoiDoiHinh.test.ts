@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { PositionId } from '../../domain/types'
+import type { BenSan } from '../hinhHocSan'
+import type { Diem } from './coHoc'
 import { DAI_SAN, RONG_SAN, TAM_X, TAM_Y, trongSan } from '../hinhHocSan'
 import { BAN_KINH_TRANH, SAN_GIAN_NGUOI } from './coHoc'
 import { cauHinhMau, MA_TRAN_CO_DINH } from '../__fixtures__/doiMau'
@@ -13,12 +15,17 @@ import {
   hinhKhoi,
   LUI_TAM_KHOI,
   SAU_KHUNG_THU_MON,
+  DAI_KHOI_NGANG_TOI_DA,
+  GIAN_KHI_CO_BONG,
   GIAY_CUA_SO_MAT_BONG,
   luiKhoi,
   LUI_KHI_PHAN_UNG,
   phanUngMatBong,
+  LUI_KHI_DAN,
   SO_COT_LUOI,
   SO_DAI_LUOI,
+  SO_PHUT_CUOI,
+  type BoiCanhKhoi,
   type PhanUngMatBong,
 } from './khoiDoiHinh'
 import { GIAN_TRONG_VUNG } from './viTriMet'
@@ -99,6 +106,30 @@ const BONG_QUET = [0, 10, 26.25, TAM_X, 78.75, 95, DAI_SAN].flatMap((x) =>
 
 const BEN = ['nha', 'khach'] as const
 
+/**
+ * Bối cảnh khối mặc định: **không** có bóng, đầu trận, tỉ số hoà.
+ *
+ * 📌 Một hàm dựng chứ 27 object literal: `T834` thêm bốn trường vào
+ * `BoiCanhKhoi`, và một phép kiểm phải nói **trường nào nó quan tâm** chứ nhắc
+ * lại cả bốn. Mặc định chọn nhánh *"không bóng, không cuối trận"* vì đó là nhánh
+ * mà mọi `it` viết trước T834 vốn đo.
+ */
+function bcKhoi(
+  ben: BenSan,
+  bong: Diem,
+  sua: Partial<BoiCanhKhoi> = {},
+): BoiCanhKhoi {
+  return {
+    ben,
+    bong,
+    coBong: false,
+    phut: 0,
+    tongPhut: 95,
+    hieuSoBanThang: 0,
+    ...sua,
+  }
+}
+
 /** Mười ô ngoài thủ môn của một sơ đồ. */
 function oNgoaiThuMon(soDo: readonly PositionId[]): readonly number[] {
   const ra: number[] = []
@@ -127,7 +158,7 @@ describe('hinhKhoi — cái hộp luôn trong sân (T832)', () => {
   it('bốn biên của hộp nằm trong sân ở MỌI chỗ bóng, cả hai bên', () => {
     for (const ben of BEN) {
       for (const bong of BONG_QUET) {
-        const k = hinhKhoi({ ben, bong })
+        const k = hinhKhoi(bcKhoi(ben, bong))
         expect(trongSan(k.tamDoc - k.daiDoc / 2, k.tamNgang - k.daiNgang / 2)).toBe(
           true,
         )
@@ -145,7 +176,7 @@ describe('hinhKhoi — cái hộp luôn trong sân (T832)', () => {
       { x: TAM_X, y: -1 },
     ]) {
       for (const ben of BEN) {
-        const k = hinhKhoi({ ben, bong })
+        const k = hinhKhoi(bcKhoi(ben, bong))
         expect(trongSan(k.tamDoc - k.daiDoc / 2, k.tamNgang - k.daiNgang / 2)).toBe(
           true,
         )
@@ -162,30 +193,39 @@ describe('hinhKhoi — cái hộp luôn trong sân (T832)', () => {
       { x: TAM_X, y: NaN },
       { x: Infinity, y: TAM_Y },
     ]) {
-      expect(() => hinhKhoi({ ben: 'nha', bong })).toThrow(/hữu hạn/)
+      expect(() => hinhKhoi(bcKhoi('nha', bong))).toThrow(/hữu hạn/)
     }
   })
 })
 
 describe('hinhKhoi — hai tâm là hàm của quả bóng (T832)', () => {
-  it('hệ số tâm ngang là DẪN XUẤT `1 − daiNgang/RONG_SAN`, không một số gõ tay', () => {
-    expect(HE_SO_TAM_NGANG).toBeCloseTo(1 - DAI_KHOI_NGANG / RONG_SAN, 12)
+  it('hệ số tâm ngang dẫn từ bề LỚN NHẤT, không từ bề của mốc (T834)', () => {
+    /*
+      ❗ **`DAI_KHOI_NGANG_TOI_DA`, không `DAI_KHOI_NGANG`** — và một phép đo bác
+      phương án kia: dẫn từ bề không-bóng cho `tamNgang` dịch tới `±10,6 m`, nên
+      hộp của đội **có bóng** chạm `44,6 + 25 = 69,6` m, **ra khỏi** sân rộng 68.
+      `it` *"bốn biên của hộp nằm trong sân"* dưới kia là chỗ điều ấy bị bắt.
+    */
+    expect(DAI_KHOI_NGANG_TOI_DA).toBe(DAI_KHOI_NGANG + GIAN_KHI_CO_BONG)
+    expect(HE_SO_TAM_NGANG).toBeCloseTo(
+      1 - DAI_KHOI_NGANG_TOI_DA / RONG_SAN,
+      12,
+    )
     /*
       ⚠️ **Và nó là biên CHẶT.** Nới thêm một chút là hộp ra khỏi sân khi bóng
       ở sát biên — tức phép kiểm *"bốn biên trong sân"* trên kia đỏ. Phép kiểm
       này nói ra rằng hệ số **không** còn chỗ nới.
     */
-    expect((RONG_SAN / 2) * HE_SO_TAM_NGANG + DAI_KHOI_NGANG / 2).toBeCloseTo(
-      RONG_SAN / 2,
-      10,
-    )
+    expect(
+      (RONG_SAN / 2) * HE_SO_TAM_NGANG + DAI_KHOI_NGANG_TOI_DA / 2,
+    ).toBeCloseTo(RONG_SAN / 2, 10)
   })
 
   it('tâm ngang TĂNG CHẶT theo `bong.y` trên sân — đúng điều T832 đòi', () => {
     for (const ben of BEN) {
       let truoc = -Infinity
       for (let y = 0; y <= RONG_SAN; y += 1) {
-        const t = hinhKhoi({ ben, bong: { x: TAM_X, y } }).tamNgang
+        const t = hinhKhoi(bcKhoi(ben, { x: TAM_X, y })).tamNgang
         expect(t).toBeGreaterThan(truoc)
         truoc = t
       }
@@ -194,8 +234,8 @@ describe('hinhKhoi — hai tâm là hàm của quả bóng (T832)', () => {
 
   it('tâm ngang KHÔNG lật theo bên — nếu lật thì AC-40.3 cho một đội `r` âm', () => {
     for (const bong of BONG_QUET) {
-      expect(hinhKhoi({ ben: 'nha', bong }).tamNgang).toBeCloseTo(
-        hinhKhoi({ ben: 'khach', bong }).tamNgang,
+      expect(hinhKhoi(bcKhoi('nha', bong)).tamNgang).toBeCloseTo(
+        hinhKhoi(bcKhoi('khach', bong)).tamNgang,
         12,
       )
     }
@@ -204,13 +244,10 @@ describe('hinhKhoi — hai tâm là hàm của quả bóng (T832)', () => {
   it('tâm dọc đơn điệu theo bóng, và hai bên PHẢN CHIẾU nhau qua tâm sân', () => {
     let truoc = -Infinity
     for (let x = 0; x <= DAI_SAN; x += 1) {
-      const nha = hinhKhoi({ ben: 'nha', bong: { x, y: TAM_Y } }).tamDoc
+      const nha = hinhKhoi(bcKhoi('nha', { x, y: TAM_Y })).tamDoc
       expect(nha).toBeGreaterThanOrEqual(truoc)
       truoc = nha
-      const khach = hinhKhoi({
-        ben: 'khach',
-        bong: { x: DAI_SAN - x, y: TAM_Y },
-      }).tamDoc
+      const khach = hinhKhoi(bcKhoi('khach', { x: DAI_SAN - x, y: TAM_Y })).tamDoc
       expect(nha + khach).toBeCloseTo(DAI_SAN, 10)
     }
   })
@@ -222,7 +259,7 @@ describe('hinhKhoi — hai tâm là hàm của quả bóng (T832)', () => {
       nếu một ngày nó thành 0 thì phép kiểm này nói ra chứ không im lặng.
     */
     expect(LUI_TAM_KHOI).toBeGreaterThan(0)
-    const k = hinhKhoi({ ben: 'nha', bong: { x: TAM_X, y: TAM_Y } })
+    const k = hinhKhoi(bcKhoi('nha', { x: TAM_X, y: TAM_Y }))
     expect(k.tamDoc).toBeCloseTo(TAM_X - LUI_TAM_KHOI, 10)
   })
 
@@ -233,7 +270,7 @@ describe('hinhKhoi — hai tâm là hàm của quả bóng (T832)', () => {
       đẩy một hậu vệ khỏi thủ môn của chính mình. Bản đầu kẹp ở `daiDoc/2`, tức
       mép sau **đúng trên vạch vôi** — xem chú thích trong `hinhKhoi`.
     */
-    const sau = hinhKhoi({ ben: 'nha', bong: { x: 0, y: TAM_Y } })
+    const sau = hinhKhoi(bcKhoi('nha', { x: 0, y: TAM_Y }))
     expect(sau.tamDoc).toBeCloseTo(
       SAU_KHUNG_THU_MON + SAN_GIAN_NGUOI + DAI_KHOI_DOC / 2,
       10,
@@ -242,7 +279,7 @@ describe('hinhKhoi — hai tâm là hàm của quả bóng (T832)', () => {
       SAU_KHUNG_THU_MON + SAN_GIAN_NGUOI,
       10,
     )
-    const truoc = hinhKhoi({ ben: 'nha', bong: { x: DAI_SAN, y: TAM_Y } })
+    const truoc = hinhKhoi(bcKhoi('nha', { x: DAI_SAN, y: TAM_Y }))
     expect(truoc.tamDoc).toBeCloseTo(DAI_SAN - DAI_KHOI_DOC / 2, 10)
   })
 })
@@ -259,7 +296,7 @@ describe('choDungKhoiMet — bề khối ĐÚNG BẰNG hộp, với mọi sơ đ
       const os = oNgoaiThuMon(soDo)
       for (const ben of BEN) {
         for (const bong of BONG_QUET) {
-          const khoi = hinhKhoi({ ben, bong })
+          const khoi = hinhKhoi(bcKhoi(ben, bong))
           const b = be(choDungKhoiMet(soDo, ben, khoi), os)
           expect(b.doc, `${ten}/${ben}`).toBeCloseTo(khoi.daiDoc, 9)
           expect(b.ngang, `${ten}/${ben}`).toBeCloseTo(khoi.daiNgang, 9)
@@ -269,7 +306,7 @@ describe('choDungKhoiMet — bề khối ĐÚNG BẰNG hộp, với mọi sơ đ
   })
 
   it('BA SƠ ĐỒ cho CÙNG một bề khối — bề không phụ thuộc sơ đồ', () => {
-    const khoi = hinhKhoi({ ben: 'nha', bong: { x: 30, y: 20 } })
+    const khoi = hinhKhoi(bcKhoi('nha', { x: 30, y: 20 }))
     const bes = CAC_SO_DO.map(([, soDo]) =>
       be(choDungKhoiMet(soDo, 'nha', khoi), oNgoaiThuMon(soDo)),
     )
@@ -292,7 +329,7 @@ describe('choDungKhoiMet — bề khối ĐÚNG BẰNG hộp, với mọi sơ đ
     for (const [ten, soDo] of CAC_SO_DO) {
       for (const ben of BEN) {
         for (const bong of BONG_QUET) {
-          for (const d of choDungKhoiMet(soDo, ben, hinhKhoi({ ben, bong }))) {
+          for (const d of choDungKhoiMet(soDo, ben, hinhKhoi(bcKhoi(ben, bong)))) {
             expect(trongSan(d.x, d.y), `${ten}/${ben}`).toBe(true)
           }
         }
@@ -302,7 +339,7 @@ describe('choDungKhoiMet — bề khối ĐÚNG BẰNG hộp, với mọi sơ đ
 })
 
 describe('choDungKhoiMet — ba lời hứa của T814 còn nguyên (T832)', () => {
-  const khoi = hinhKhoi({ ben: 'nha', bong: { x: 40, y: 25 } })
+  const khoi = hinhKhoi(bcKhoi('nha', { x: 40, y: 25 }))
 
   it('TẤT ĐỊNH: cùng đội hình ra cùng kết quả', () => {
     expect(choDungKhoiMet(SO_DO_4_4_2, 'nha', khoi)).toEqual(
@@ -322,7 +359,7 @@ describe('choDungKhoiMet — ba lời hứa của T814 còn nguyên (T832)', () 
     for (const [ten, soDo] of CAC_SO_DO) {
       for (const ben of BEN) {
         for (const bong of BONG_QUET) {
-          const cho = choDungKhoiMet(soDo, ben, hinhKhoi({ ben, bong }))
+          const cho = choDungKhoiMet(soDo, ben, hinhKhoi(bcKhoi(ben, bong)))
           const os = oNgoaiThuMon(soDo)
           for (let i = 0; i < os.length; i += 1) {
             for (let j = i + 1; j < os.length; j += 1) {
@@ -399,7 +436,7 @@ describe('choDungKhoiMet — ba lời hứa của T814 còn nguyên (T832)', () 
     const con =
       (GIAN_TRONG_VUNG * khoi.daiNgang) / (khoi.daiNgang + GIAN_TRONG_VUNG)
     expect(Math.abs(cho[1]!.y - cho[2]!.y)).toBeCloseTo(con, 9)
-    expect(con).toBeCloseTo(8.2394, 4)
+    expect(con).toBeCloseTo(7.7273, 4)
     /* và bề khối VẪN đúng bằng hộp — đó là cả mục đích của phép co */
     expect(be(cho, oNgoaiThuMon(haiBien)).ngang).toBeCloseTo(khoi.daiNgang, 9)
   })
@@ -415,14 +452,14 @@ describe('choDungKhoiMet — thủ môn nằm NGOÀI khối (T832)', () => {
       const nha = choDungKhoiMet(
         SO_DO_4_4_2,
         'nha',
-        hinhKhoi({ ben: 'nha', bong }),
+        hinhKhoi(bcKhoi('nha', bong)),
       )[0]!
       expect(nha.x).toBe(SAU_KHUNG_THU_MON)
       expect(nha.y).toBe(TAM_Y)
       const khach = choDungKhoiMet(
         SO_DO_4_4_2,
         'khach',
-        hinhKhoi({ ben: 'khach', bong }),
+        hinhKhoi(bcKhoi('khach', bong)),
       )[0]!
       expect(khach.x).toBe(DAI_SAN - SAU_KHUNG_THU_MON)
     }
@@ -434,7 +471,7 @@ describe('choDungKhoiMet — thủ môn nằm NGOÀI khối (T832)', () => {
       quyết, và `AC-40.1` — nói *"mười cầu thủ ngoài thủ môn"* bằng chữ — sẽ đo
       một đại lượng khác hẳn thứ nó khai.
     */
-    const khoi = hinhKhoi({ ben: 'nha', bong: { x: 80, y: 34 } })
+    const khoi = hinhKhoi(bcKhoi('nha', { x: 80, y: 34 }))
     const cho = choDungKhoiMet(SO_DO_4_4_2, 'nha', khoi)
     const muoi = be(cho, oNgoaiThuMon(SO_DO_4_4_2))
     const muoiMot = be(cho, [...Array(11).keys()])
@@ -462,7 +499,7 @@ describe('choDungKhoiMet — ca biên của lưới (T832)', () => {
       'DL',
       'DR',
     ]
-    const khoi = hinhKhoi({ ben: 'nha', bong: { x: 50, y: 30 } })
+    const khoi = hinhKhoi(bcKhoi('nha', { x: 50, y: 30 }))
     const cho = choDungKhoiMet(motDai, 'nha', khoi)
     for (const o of oNgoaiThuMon(motDai)) {
       expect(Number.isFinite(cho[o]!.x)).toBe(true)
@@ -479,7 +516,7 @@ describe('choDungKhoiMet — ca biên của lưới (T832)', () => {
     const cho = choDungKhoiMet(
       toanGK,
       'nha',
-      hinhKhoi({ ben: 'nha', bong: { x: 50, y: 30 } }),
+      hinhKhoi(bcKhoi('nha', { x: 50, y: 30 })),
     )
     for (const d of cho) {
       expect(Number.isFinite(d.x)).toBe(true)
@@ -572,17 +609,17 @@ describe('luiKhoi — hộp lùi mà vẫn trong sân (T833)', () => {
   const giuaSan = { x: TAM_X, y: TAM_Y }
 
   it('lùi 0 trả CHÍNH cái hộp vào — không một đối tượng mới nào', () => {
-    const k = hinhKhoi({ ben: 'nha', bong: giuaSan })
+    const k = hinhKhoi(bcKhoi('nha', giuaSan))
     expect(luiKhoi(k, 'nha', 0)).toBe(k)
   })
 
   it('lùi về phía khung thành NHÀ, đúng chiều, ở cả hai bên', () => {
-    const nha = hinhKhoi({ ben: 'nha', bong: giuaSan })
+    const nha = hinhKhoi(bcKhoi('nha', giuaSan))
     expect(luiKhoi(nha, 'nha', LUI_KHI_PHAN_UNG).tamDoc).toBeCloseTo(
       nha.tamDoc - LUI_KHI_PHAN_UNG,
       10,
     )
-    const khach = hinhKhoi({ ben: 'khach', bong: giuaSan })
+    const khach = hinhKhoi(bcKhoi('khach', giuaSan))
     expect(luiKhoi(khach, 'khach', LUI_KHI_PHAN_UNG).tamDoc).toBeCloseTo(
       khach.tamDoc + LUI_KHI_PHAN_UNG,
       10,
@@ -590,7 +627,7 @@ describe('luiKhoi — hộp lùi mà vẫn trong sân (T833)', () => {
   })
 
   it('KHÔNG đổi ba đại lượng kia — chỉ tâm dọc dịch', () => {
-    const k = hinhKhoi({ ben: 'nha', bong: { x: 70, y: 20 } })
+    const k = hinhKhoi(bcKhoi('nha', { x: 70, y: 20 }))
     const l = luiKhoi(k, 'nha', LUI_KHI_PHAN_UNG)
     expect(l.tamNgang).toBe(k.tamNgang)
     expect(l.daiDoc).toBe(k.daiDoc)
@@ -600,7 +637,7 @@ describe('luiKhoi — hộp lùi mà vẫn trong sân (T833)', () => {
   it('hộp sau khi lùi VẪN trong sân ở mọi chỗ bóng, cả hai bên', () => {
     for (const ben of BEN) {
       for (const bong of BONG_QUET) {
-        const l = luiKhoi(hinhKhoi({ ben, bong }), ben, LUI_KHI_PHAN_UNG)
+        const l = luiKhoi(hinhKhoi(bcKhoi(ben, bong)), ben, LUI_KHI_PHAN_UNG)
         expect(trongSan(l.tamDoc - l.daiDoc / 2, l.tamNgang - l.daiNgang / 2)).toBe(
           true,
         )
@@ -617,7 +654,7 @@ describe('luiKhoi — hộp lùi mà vẫn trong sân (T833)', () => {
       đúng cái lỗi mà `docThapNhat` của `hinhKhoi` được dựng để chặn — và nó sẽ
       dồn bốn hậu vệ cộng thủ môn vào vài mét vuông.
     */
-    const sau = hinhKhoi({ ben: 'nha', bong: { x: 0, y: TAM_Y } })
+    const sau = hinhKhoi(bcKhoi('nha', { x: 0, y: TAM_Y }))
     expect(luiKhoi(sau, 'nha', LUI_KHI_PHAN_UNG).tamDoc).toBe(sau.tamDoc)
     expect(luiKhoi(sau, 'nha', 50).tamDoc).toBe(sau.tamDoc)
   })
@@ -681,5 +718,133 @@ describe('AC-40.4 trên 10 mã: cả HAI nhánh đọc được từ cột mục
   it('và hai con số được ghim, nên một nhánh biến mất thì phép kiểm ĐỎ', () => {
     expect(DEM.luiVe).toBe(9_780)
     expect(DEM.epLai).toBe(50_560)
+  })
+})
+
+/*
+  ====================================================================
+  BỀ NGANG THEO SỞ HỮU, VÀ LÙI KHỐI Ở 15 PHÚT CUỐI (T834).
+  ====================================================================
+*/
+describe('AC-40.5 — bề ngang rộng ra khi có bóng (T834)', () => {
+  const giuaSan = { x: TAM_X, y: TAM_Y }
+
+  it('rộng thêm ĐÚNG `GIAN_KHI_CO_BONG`, và không đổi bề dọc', () => {
+    const khong = hinhKhoi(bcKhoi('nha', giuaSan))
+    const co = hinhKhoi(bcKhoi('nha', giuaSan, { coBong: true }))
+    expect(co.daiNgang - khong.daiNgang).toBeCloseTo(GIAN_KHI_CO_BONG, 10)
+    expect(co.daiDoc).toBe(khong.daiDoc)
+    expect(co.tamDoc).toBe(khong.tamDoc)
+    expect(co.tamNgang).toBe(khong.tamNgang)
+  })
+
+  it('`GIAN_KHI_CO_BONG` trên SÀN 5 m mà AC-40.5 nêu', () => {
+    /*
+      AC đòi hiệu của hai bề **đo được** ≥ 5 m. Bề hộp phải hơn thế, vì hiệu đo
+      được chỉ bằng một phần hiệu hộp — xem bảng quét ở `khoiDoiHinh.ts`.
+    */
+    expect(GIAN_KHI_CO_BONG).toBeGreaterThanOrEqual(5)
+  })
+
+  it('hộp của đội CÓ BÓNG cũng luôn trong sân — mọi chỗ bóng, hai bên', () => {
+    for (const ben of BEN) {
+      for (const bong of BONG_QUET) {
+        const k = hinhKhoi(bcKhoi(ben, bong, { coBong: true }))
+        expect(k.daiNgang).toBe(DAI_KHOI_NGANG_TOI_DA)
+        expect(trongSan(k.tamDoc - k.daiDoc / 2, k.tamNgang - k.daiNgang / 2)).toBe(
+          true,
+        )
+        expect(trongSan(k.tamDoc + k.daiDoc / 2, k.tamNgang + k.daiNgang / 2)).toBe(
+          true,
+        )
+      }
+    }
+  })
+
+  it('và bề khối của mười người ĐÚNG bằng hộp rộng ấy, với mọi sơ đồ', () => {
+    for (const [ten, soDo] of CAC_SO_DO) {
+      const os = oNgoaiThuMon(soDo)
+      for (const ben of BEN) {
+        for (const bong of BONG_QUET) {
+          const khoi = hinhKhoi(bcKhoi(ben, bong, { coBong: true }))
+          const b = be(choDungKhoiMet(soDo, ben, khoi), os)
+          expect(b.ngang, `${ten}/${ben}`).toBeCloseTo(khoi.daiNgang, 9)
+        }
+      }
+    }
+  })
+})
+
+describe('AC-40.16 — đội dẫn lùi khối ở 15 phút cuối (T834)', () => {
+  const giuaSan = { x: TAM_X, y: TAM_Y }
+  const TONG = 97
+
+  /** Hộp của `nha` ở phút `phut` với hiệu số `hieu`. */
+  const tamDocCua = (phut: number, hieu: number): number =>
+    hinhKhoi(
+      bcKhoi('nha', giuaSan, {
+        phut,
+        tongPhut: TONG,
+        hieuSoBanThang: hieu,
+      }),
+    ).tamDoc
+
+  it('⚠️ CHỐNG RỖNG: cửa sổ tính từ `tongPhut`, KHÔNG từ 90', () => {
+    /*
+      ❗ Không trận nào dài đúng 90 phút — đo được **94–99** (**D167**). Lấy 90
+      làm mốc cho một cửa sổ dài **19–24** phút thay vì 15, tức phép đo của
+      AC-40.16 so hai cửa sổ **chồng nhau**.
+    */
+    expect(SO_PHUT_CUOI).toBe(15)
+    const bienThat = TONG - SO_PHUT_CUOI
+    expect(bienThat).toBe(82)
+    /* Phút 82 lùi; phút 81 thì không — và phút 76 (biên nếu lấy 90) cũng không. */
+    expect(tamDocCua(82, 1)).toBeLessThan(tamDocCua(81, 1))
+    expect(tamDocCua(76, 1)).toBe(tamDocCua(81, 1))
+  })
+
+  it('lùi ĐÚNG `LUI_KHI_DAN` khi đang dẫn, và phép kẹp không cắn ở giữa sân', () => {
+    expect(tamDocCua(90, 1)).toBeCloseTo(tamDocCua(90, 0) - LUI_KHI_DAN, 10)
+  })
+
+  it('CA NGƯỢC: HOÀ thì KHÔNG lùi, và đang BỊ DẪN cũng không', () => {
+    /*
+      AC nói *"một đội **đang dẫn**"*. Đọc `>= 0` sẽ cho **cả hai** đội lùi ở mọi
+      trận hoà, tức phép đo có mẫu mà mệnh đề thì sai.
+    */
+    const khongCuoi = tamDocCua(50, 0)
+    expect(tamDocCua(90, 0)).toBe(khongCuoi)
+    expect(tamDocCua(90, -1)).toBe(khongCuoi)
+    expect(tamDocCua(90, -3)).toBe(khongCuoi)
+  })
+
+  it('khối lùi KHÔNG đẩy mép sau qua vạch vôi — phép kẹp vẫn gác', () => {
+    for (const ben of BEN) {
+      for (const bong of BONG_QUET) {
+        const k = hinhKhoi(
+          bcKhoi(ben, bong, {
+            phut: 90,
+            tongPhut: TONG,
+            hieuSoBanThang: 3,
+          }),
+        )
+        expect(trongSan(k.tamDoc - k.daiDoc / 2, k.tamNgang)).toBe(true)
+        expect(trongSan(k.tamDoc + k.daiDoc / 2, k.tamNgang)).toBe(true)
+      }
+    }
+  })
+
+  it('hai đội lùi theo HAI CHIỀU NGƯỢC nhau — mỗi đội về khung thành mình', () => {
+    const sua = { phut: 90, tongPhut: TONG, hieuSoBanThang: 2 }
+    const nha = hinhKhoi(bcKhoi('nha', giuaSan, sua)).tamDoc
+    const nhaKhong = hinhKhoi(
+      bcKhoi('nha', giuaSan, { ...sua, hieuSoBanThang: 0 }),
+    ).tamDoc
+    expect(nha).toBeLessThan(nhaKhong)
+    const khach = hinhKhoi(bcKhoi('khach', giuaSan, sua)).tamDoc
+    const khachKhong = hinhKhoi(
+      bcKhoi('khach', giuaSan, { ...sua, hieuSoBanThang: 0 }),
+    ).tamDoc
+    expect(khach).toBeGreaterThan(khachKhong)
   })
 })
