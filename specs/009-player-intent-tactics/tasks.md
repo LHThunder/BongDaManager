@@ -4,7 +4,7 @@
 |---|---|
 | **Spec** | `./spec.md` (Status `Planned`, **36 AC**: 17 ở US-40, 19 ở US-41) |
 | **Plan** | `./plan.md` (Status `Draft`, D147–D194, R68–R89) |
-| **Tiến độ** | 28/49 |
+| **Tiến độ** | 29/49 |
 | **Nền đo** | commit `9c89a7d` · **87 file test / 1.859 phép kiểm xanh** · bộ kiểm chạy **178 giây** · một trận liên tục **110,84 ms** (ca xấu 129,44) · ca xấu tệp xuất **5.332.957 byte / 6.440 hàng mỏng** |
 
 > Quy ước: `[P]` = có thể làm song song (khác file, không phụ thuộc nhau).
@@ -661,7 +661,7 @@
   - AC: AC-40.3 ✅ · AC-40.5 ✅ · AC-40.16 ✅ *(trung bình `7,57` m; `8/9` từng mẫu — **R88**)* · AC-40.4 ❌ *(`88,45%` mệnh đề vị trí; `100%` mệnh đề đọc-được)* · AC-40.1 ❌ *(**R86** → **T867**)* · AC-40.2 ❌ *(**R89** → **T867**)*
   - Phụ thuộc: T833, T834
 
-- [ ] **T836** — Chạy năm điều kiện RA và báo số.
+- [x] **T836** — Chạy năm điều kiện RA và báo số.
   - File: —
   - Xong khi: như T831, năm điều kiện đủ.
   - AC: —
@@ -683,7 +683,12 @@
   - 📌 **Cổng AC-38.8 giữ lề 4,5 lần:** `4/8.933 = 0,0448%` so với trần `0,002`. Nó là cổng **tỉ lệ** mà người dùng chốt ở T832 thay cho ngoại lệ có tên, và đây là lần đầu nó được đọc sau ba task đổi hành vi.
   - 📌 **AC-45.11:** tệp xấu nhất `5.655.876` byte, **dư 48,6%** trần 11 MB (23 tình huống, 6.440 hàng mỏng). Lát 2 thêm `~13.571` byte so với T848 — và không một byte nào vào **khối mỏng**, vì lát này không thêm cột nào.
   - ❗❗ **BA VẾ ĐỎ mà năm điều kiện RA KHÔNG che, và chúng phải được nói cùng lúc với chữ "đạt":** AC-40.1 `48,08%` (**R86** → **T867**), AC-40.2 `64,56%` (**R89** → **T867**), AC-40.4 `88,45%` ở mệnh đề vị trí (lệch cửa sổ, **D195**). Năm điều kiện RA là **cổng hồi quy**, không phải bằng chứng rằng lát đã trả AC của nó.
-  - ⏳ **NỬA THỨ HAI: người dùng xem một trận và phán** — **R77**, rủi ro duy nhất của plan này mà máy không giảm được. Hai tiền lệ *"11 cặp khiêu vũ"* (T814) và *"giật cục"* (T817) đều xanh hết phép kiểm mà người dùng xem vẫn thấy sai; lát 1 thì không. Ba chỗ đáng nhìn ở lát này, nói **trước** khi xem: khối nay **hẹp ngang khi không bóng** (34 m) và **rộng** khi có bóng (50 m) — chênh ấy là AC-40.5; đội vừa mất bóng có lúc **thôi kèm hẳn** trong 4 giây (cửa sổ `'lui-ve'`); và đội đang dẫn **lùi 12 m** ở 15 phút cuối.
+  - ✅✅ **NỬA THỨ HAI ĐÃ XONG: người dùng xem và phán "KHÁC RỒI" (2026-12-03).** Trận mã **`K7M2R9XQ4B`** — đúng mã[0] của `MA_TRAN_CO_DINH`, nên trận họ xem **chính là** trận mọi con số của lát 2 được đo trên — chế độ **liên tục**, góc nhìn **sa bàn**, 11 người mỗi đội, **90 phút**.
+  - 📌 **Góc nhìn xác nhận bằng HẰNG SỐ, không bằng nhãn nút:** `viewBox = 104,02352941176471 × 64`, đúng `KHUNG_SA_BAN` — cùng cách lát 1 đã làm.
+  - 📌 **90 phút chứ 20 như lát 1, và đó là chủ ý:** ở 20 phút thì `tongPhut − 15` rơi vào phút **7**, nên đội nào dẫn sẽ ngồi sâu suốt ba phần tư trận — một **hiện vật của độ dài trận**, không của mô hình, và nó sẽ làm người xem phán sai vì một lý do sai.
+  - ❗ **Ba chỗ được nói TRƯỚC khi xem**, để chúng không thành lời bào chữa sau: bề ngang khối đổi theo quyền sở hữu (34 m ↔ 50 m — chênh ấy **là** AC-40.5); đội vừa mất bóng có lúc **thôi kèm hẳn** 4 giây (cửa sổ `'lui-ve'`); đội đang dẫn **lùi 12 m** ở 15 phút cuối.
+  - ⚠️ **Và một thứ tôi QUAN SÁT ĐƯỢC, nói ra trước khi họ phán:** qua ba khung ở các phút khác nhau, người của **cả hai** đội bó cụm quanh quả bóng khá chặt — sáu tám người một đám, vài người rời rạc ngoài. Nó khớp với AC-40.2 đang đỏ (**64,56%**, bề khối không bóng chỉ `34` m), tức có thể đúng là cái giá AC-40.5 mua, nay **nhìn thấy được**. Người dùng xem và vẫn phán *"khác rồi"* — nên cụm ấy **không** phải thứ làm họ thấy sai, và điều đó đáng ghi: nó phân biệt được cái **đo ra đỏ** với cái **nhìn ra sai**.
+  - ✅ **R77 — rủi ro DUY NHẤT của plan này mà máy không giảm được — vì thế đã trả lần thứ hai.** Hai tiền lệ *"11 cặp khiêu vũ"* (T814) và *"giật cục"* (T817) đều xanh hết phép kiểm mà người dùng xem vẫn thấy sai; lát 1 và lát 2 thì không.
 
 ---
 
