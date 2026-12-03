@@ -666,6 +666,24 @@
   - Xong khi: như T831, năm điều kiện đủ.
   - AC: —
   - Phụ thuộc: T835
+  - ⏳ **NỬA MÁY XONG 2026-12-03 — năm điều kiện đạt cả năm. CÒN NỬA NGƯỜI (R77).**
+
+    | | điều kiện | đo được |
+    |---|---|---|
+    | 1 | bộ kiểm | **91 file / 2.055** phép kiểm xanh · `tsc --noEmit` sạch |
+    | 2 | vân tay 10 mã | **773 dòng, 0 lệch** (71/87/73/79/78/75/80/80/71/79) |
+    | 3 | nợ cơ học 007 | cổng *"không tăng"* xanh |
+    | 4 | dây bẫy sa bàn | AC-49.1 · AC-49.2 · AC-46.5 · AC-49.6 (2D **và** sa bàn) |
+    | 5 | đường kết cục | **không một dòng** |
+
+  - ✅ **Điều kiện 5 sạch hơn cả lát 1, và đó là con số đáng nhìn nhất:** `git diff ecbcd05..HEAD` trên `theLuc.ts`, `tran.ts`, `vung.ts`, `sucManh.ts`, `chuoiBong.ts`, `diemCauThu.ts` trả **rỗng**. Lát 1 còn phải khai một ngoại lệ có tên (hai dòng `export` của `sucManh.ts`, T859); lát 2 **không một ngoại lệ nào**. Mười một file đã đổi đều nằm trong `lienTuc/`, cộng **một** file kiểm ở `src/ui/` (`viTriVe.test.ts`) — cùng ngoại lệ đã khai ở lát 1.
+  - ✅ **Điều kiện 2 nói một điều mạnh hơn "xanh":** lát 2 dời **vị trí** của 22 người ở mọi mốc — hình khối mới, phép kẹp đích, cửa sổ phản ứng, lùi khối — mà **không một dòng** dòng sự kiện nào đổi. Vân tay khớp **từng ký tự** với lát 1. Đó là bằng chứng cho giả định mục 10 của spec (*"vị trí không quyết định kết cục"*), đo chứ khai.
+  - ⚠️ **Điều kiện 3 phải đọc đúng chữ: "không tệ đi so với NỀN ĐÃ NÊU LẠI", không "nợ cơ học không tăng".** Nền được nêu lại **năm lần** trong lát này (T832, T833, T834 ×2, và một lần nữa ở T834) và người dùng chốt nhận mỗi lần. So với nền **trước lát 2**: AC-38.1(i) 10 mã `1.375 → 3.195` (**×2,32**), AC-38.1(ii) `196 → 523` (**×2,67**). 📌 Và cổng còn **lề**: vài vế hiện nằm **dưới** nền đã ghim (AC-38.3(i) `2.656/297.797` so với nền `3.425/308.599`), vì `khongTang` chỉ nêu lại vế nào đỏ.
+  - ✅ **R80 KHÔNG nổ.** Rủi ro ấy khai rằng mô hình chỗ đứng mới sẽ phá AC-49.6/AC-49.7 của spec 011 — hai AC người dùng đã **xem bằng mắt rồi phán đạt** — và rằng AC-40.1 *"đòi nén khối, tức đẩy đúng chiều xấu"*. Cả bốn dây bẫy xanh suốt lát, kể cả ở biến thể hộp hẹp nhất đã quét (`30/17`).
+  - 📌 **Cổng AC-38.8 giữ lề 4,5 lần:** `4/8.933 = 0,0448%` so với trần `0,002`. Nó là cổng **tỉ lệ** mà người dùng chốt ở T832 thay cho ngoại lệ có tên, và đây là lần đầu nó được đọc sau ba task đổi hành vi.
+  - 📌 **AC-45.11:** tệp xấu nhất `5.655.876` byte, **dư 48,6%** trần 11 MB (23 tình huống, 6.440 hàng mỏng). Lát 2 thêm `~13.571` byte so với T848 — và không một byte nào vào **khối mỏng**, vì lát này không thêm cột nào.
+  - ❗❗ **BA VẾ ĐỎ mà năm điều kiện RA KHÔNG che, và chúng phải được nói cùng lúc với chữ "đạt":** AC-40.1 `48,08%` (**R86** → **T867**), AC-40.2 `64,56%` (**R89** → **T867**), AC-40.4 `88,45%` ở mệnh đề vị trí (lệch cửa sổ, **D195**). Năm điều kiện RA là **cổng hồi quy**, không phải bằng chứng rằng lát đã trả AC của nó.
+  - ⏳ **NỬA THỨ HAI: người dùng xem một trận và phán** — **R77**, rủi ro duy nhất của plan này mà máy không giảm được. Hai tiền lệ *"11 cặp khiêu vũ"* (T814) và *"giật cục"* (T817) đều xanh hết phép kiểm mà người dùng xem vẫn thấy sai; lát 1 thì không. Ba chỗ đáng nhìn ở lát này, nói **trước** khi xem: khối nay **hẹp ngang khi không bóng** (34 m) và **rộng** khi có bóng (50 m) — chênh ấy là AC-40.5; đội vừa mất bóng có lúc **thôi kèm hẳn** trong 4 giây (cửa sổ `'lui-ve'`); và đội đang dẫn **lùi 12 m** ở 15 phút cuối.
 
 ---
 
