@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Spec** | `./spec.md` (Status `Planned`, **36 AC**: 17 ở US-40, 19 ở US-41) |
-| **Plan** | `./plan.md` (Status `Draft`, D147–D193, R68–R89) |
+| **Plan** | `./plan.md` (Status `Draft`, D147–D194, R68–R89) |
 | **Tiến độ** | 28/48 |
 | **Nền đo** | commit `9c89a7d` · **87 file test / 1.859 phép kiểm xanh** · bộ kiểm chạy **178 giây** · một trận liên tục **110,84 ms** (ca xấu 129,44) · ca xấu tệp xuất **5.332.957 byte / 6.440 hàng mỏng** |
 
@@ -632,7 +632,29 @@
   - File: `src/engine/lienTuc/doMucDich.ts`, `src/engine/lienTuc/doMucDich.test.ts`
   - Xong khi: sáu vế xanh trên 10 mã, mỗi vế có `it` **⚠️ CHỐNG RỖNG** và một ca ngược; **AC-40.1 và AC-40.5 chuyển từ ❌ sang ✅** so với bảng nền của T823, và hai con số ấy ghi vào chú thích.
   - ⚠️ **AC-40.2 và AC-40.3 đạt sẵn trước spec này** (T823). Phép kiểm của chúng ở lại làm **dây bẫy chống hồi quy** — vì T832 thay chính cái hằng số đang làm AC-40.2 đạt.
-  - AC: AC-40.1, AC-40.2, AC-40.3, AC-40.4, AC-40.5, AC-40.16
+  - ⏳ **BỘ ĐO XONG 2026-12-03, nhưng KHÔNG TICK: điều kiện ra đòi *"sáu vế xanh"* và BA vế đỏ.** `doMucDich.test.ts` **43 → 50** phép kiểm; `CAC_VE_MUC_DICH` **11 → 13**; `daiKhoi` trả thêm `tamDoc`. Bộ kiểm 91 file / **2.055** phép kiểm xanh, `tsc` sạch.
+
+    | AC | đo được | ngưỡng | |
+    |---|---|---|---|
+    | AC-40.1 dải dọc trong 30–40 m | **48,08%** | ≥ 70% | ❌ **R86** |
+    | AC-40.2 dải ngang trong 35–45 m | **64,56%** | ≥ 70% | ❌ **R89** |
+    | AC-40.3 tương quan `r` | **0,8351–0,8916** | ≥ 0,6 | ✅ lề **0,235** |
+    | AC-40.4 theo **vị trí** | **88,55%** (719/812) | 100% | ❌ |
+    | AC-40.4 theo **cột mục đích** | **100%** (814 dấu/812 lần) | 100% | ✅ |
+    | AC-40.5 chênh dải ngang | **+6,04 m** (nhỏ nhất `5,18`) | ≥ 5 m | ✅ **20/20** |
+    | AC-40.16 lùi khối, **trung bình** | **+4,14 m** | ≥ 3 m | ✅ |
+    | AC-40.16 lùi khối, **từng mẫu** | **5/9** | 9/9 | ❌ **R88** |
+
+  - ✅ **Hai vế CUỐI của US-40 nay có bộ đo**, và cả hai đọc **thuần từ tệp** — kể cả tỉ số, dựng từ `nhat_ky` (`'ban_thang'`). Đó đúng triết lý **AC-45.6**: *kiểm được từ bên ngoài*, và nó giữ `doMucDich` là một **hàm thuần**, thứ cho phép bơm một tệp giả để dựng ca ngược.
+  - 🐞 **Và phép tính phút đầu tiên của tôi SAI MỘT NỬA, phép đo bắt được (D194).** Mã[0] có `thoi_luong_phut = 94` nhưng chỉ số mốc chạy `0 … 5.639` trên **5.980** hàng — tức có hàng **trùng** chỉ số, và `5.639 / BUOC_MOI_PHUT` cho phút lớn nhất là **47**. Cả hai cửa sổ rỗng, vế báo `soMau = 0` — một vế **rỗng**, không một vế đạt. Nguyên nhân: `BUOC_MOI_PHUT = 120` là số **bước tích phân**, không số mốc được **ghi**. Tệp **không mang phút của từng hàng**, nên cửa sổ lấy theo **tỉ lệ hàng** — và sai số của phép ấy được đo: hai cửa sổ cho **954** và **955** hàng, lệch **0,1%**.
+  - 🐞 **Một bẫy của chính bộ test ngược, và nó làm ca ngược đầu của tôi báo ĐẠT:** `doiCho` của `tepSach` hoán vị `y` của hai ô `j = 1` và `j = 2`, mà ô **12** — người cầm bóng của đội khách trong tệp giả — **chính là** `j = 1`. Để `doiCho` bật là cho **người cầm bóng tự dịch**, nên đủ hai người của đội kia *"lại gần"* anh ta mà không ai chạy một mét nào. Ca ngược phải tắt **cả** `dich` **và** `doiCho`.
+  - ❗❗ **BA CÂU HỎI task này giao cho người dùng, không tự quyết:**
+    1. **AC-40.1** đứng ở `48,08%` so với ngưỡng `70%` — bảy giả thuyết đã bị phép đo bác (**R86**).
+    2. **AC-40.16** — gác *từng mẫu* (đỏ vĩnh viễn, nhiễu ±13 m trên 9 mẫu) hay *trung bình* (`4,14` m, xanh)? **R88**.
+    3. **AC-40.4** — gác *vị trí* (`88,55%`) hay *cột mục đích* (`100%`)? Engine **luôn** chọn một trong hai; thứ không luôn kịp trong 5 giây là **hệ quả vị trí**.
+    📌 Hai câu sau cùng một hình với **AC-41.4** và **AC-41.15**, và repo đã có khuôn: **gác cái chặt, báo cái lỏng**. T835 làm đúng khuôn ấy — nên ba vế hiện **đỏ** với con số đứng cạnh, chờ người dùng quyết có nới cách đọc hay không.
+  - ⚠️ **Một câu của điều kiện ra đã HẾT HẠN hai lần:** *"AC-40.2 và AC-40.3 đạt sẵn trước spec này, phép kiểm của chúng ở lại làm dây bẫy chống hồi quy"*. `T823` bác nửa đầu (AC-40.2 đo `8,52%`, chưa bao giờ đạt sẵn); rồi `T832` đưa nó lên `97,46%` và `T834` đưa về `64,56%` để mua AC-40.5 — một đánh đổi người dùng chốt (**R89**).
+  - AC: AC-40.3 ✅ · AC-40.5 ✅ · AC-40.4 ⏳ *(hai cách đọc)* · AC-40.16 ⏳ *(hai cách đọc, **R88**)* · AC-40.1 ❌ *(**R86**)* · AC-40.2 ❌ *(**R89**)*
   - Phụ thuộc: T833, T834
 
 - [ ] **T836** — Chạy năm điều kiện RA và báo số.

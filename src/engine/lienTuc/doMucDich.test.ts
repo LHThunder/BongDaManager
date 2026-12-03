@@ -15,6 +15,7 @@ import {
   TI_LE_DUNG_IM_TOI_DA,
   TI_LE_MOC_CO_KEM,
   TI_LE_MOC_DU_MUC_DICH,
+  LUI_TOI_THIEU_40_16,
   TI_LE_MOC_TOI_THIEU,
   TI_LE_VUOT_TOI_DA,
   TUONG_QUAN_TOI_THIEU,
@@ -77,7 +78,7 @@ describe('phép đo CÓ MẪU THẬT — chống rỗng (T822)', () => {
       T866 (AC-41.1, AC-41.3, AC-41.14, AC-41.15) — bốn vế chỉ đo được sau khi
       `T848` nối 22 cột mục đích vào khối mỏng.
     */
-    expect(CAC_VE_MUC_DICH).toHaveLength(11)
+    expect(CAC_VE_MUC_DICH).toHaveLength(13)
   })
 
   it('⚠️ CHỐNG RỖNG — AC-40.1: 1.748 mốc thoả điều kiện, không 2', () => {
@@ -1731,5 +1732,252 @@ describe('phép đo ĐỘC LẬP THỨ TỰ CỘT (T822, D151)', () => {
       moc: { ...goc.moc, khoa_bong: ['x', 'y', 'z'] },
     }
     expect(() => doMucDich(thieu)).toThrow("tệp không có cột bóng 'nguoi_giu'")
+  })
+})
+
+/*
+  ====================================================================
+  HAI VẾ CUỐI CỦA US-40 (T835).
+  ====================================================================
+*/
+describe('AC-40.4 và AC-40.16 trên mã[0] (T835)', () => {
+  it('⚠️ CHỐNG RỖNG — AC-40.4: 69 lần mất bóng, không 0', () => {
+    /*
+      ⚠️ Mẫu là **lần bóng đổi chủ** đọc theo cách lấp tiến, và chỉ những lần có
+      một người cầm bóng **mới** thấy được trong cửa sổ `5` giây. Một lần đổi chủ
+      mà cả cửa sổ không ai cầm bóng **không vào mẫu** — mệnh đề *"giảm khoảng
+      cách tới người cầm bóng mới"* không phát biểu được khi chưa có ai cầm.
+    */
+    expect(KQ.soMau['AC-40.4']).toBe(69)
+    expect(KQ.soDo['AC-40.4:soLanMatBong']).toBe(69)
+  })
+
+  it('📊 AC-40.4 — HAI CÁCH ĐỌC, và chúng cho hai kết luận khác nhau', () => {
+    /*
+      ❗❗ **Cách đọc VỊ TRÍ cho `89,86%`; cách đọc CỘT MỤC ĐÍCH cho `100%`.**
+
+      AC-40.4 đòi hai thứ trong một câu: đội ấy **làm** một trong hai việc, và
+      việc đã chọn **đọc được** trong dữ liệu trận. Hai nửa ấy đo ra hai con số:
+
+      | cách đọc | mã[0] | nghĩa |
+      |---|---|---|
+      | vị trí — ≥ 2 người lại gần, **hoặc** tâm dọc lùi | **62/69** | hệ quả |
+      | cột mục đích — ≥ 2 mã kèm, **hoặc** 0 mã kèm | **69/69** | lựa chọn |
+
+      🧮 **Engine LUÔN chọn một trong hai** (`47 + 22 = 69`), và đó là điều `T833`
+      dựng. Thứ không luôn kịp là **hệ quả vị trí** trong `5` giây: một đội chọn
+      `'lui-ve'` ở mốc mà quả bóng vừa đi về phía sân đối phương thì tâm dọc khối
+      của họ **dâng** theo bóng, nên phép đo không thấy cú lùi dù vai đã phát.
+
+      📌 Phép kiểm gác **cách đọc vị trí** — cái chặt, và cái mà AC viết trong
+      ngoặc — và **báo** cách đọc kia. Cùng khuôn AC-41.4 (cung 45° so với góc
+      đôi một) và AC-41.15 (chẵn so với có lề).
+    */
+    expect(KQ.soDo['AC-40.4:coPhanUng']).toBe(62)
+    expect(KQ.soDo['AC-40.4:tiLeCoPhanUng']).toBeCloseTo(0.89855072, 7)
+    expect(KQ.soDo['AC-40.4:soEpLai']).toBe(47)
+    expect(KQ.soDo['AC-40.4:soLuiVe']).toBe(35)
+    expect(KQ.soDo['AC-40.4:soCaHai']).toBe(20)
+    /* Cách đọc cột mục đích: 47 + 22 = 69 = mẫu, tức KHÔNG một lần nào trống. */
+    expect(KQ.soDo['AC-40.4:dauEpLai']).toBe(47)
+    expect(KQ.soDo['AC-40.4:dauLuiVe']).toBe(22)
+    expect(
+      (KQ.soDo['AC-40.4:dauEpLai'] ?? 0) + (KQ.soDo['AC-40.4:dauLuiVe'] ?? 0),
+    ).toBe(KQ.soMau['AC-40.4'])
+  })
+
+  it('⚠️ CHỐNG RỖNG — AC-40.16: một mẫu, và cửa sổ đọc từ `tongPhut`', () => {
+    /*
+      ⚠️ **Mẫu là MỘT mỗi trận, và chỉ khi có đội đang dẫn** ở phút
+      `tongPhut − 15`. Mã[0] có `hieuSoVaoCuaSo = −1`, tức **khách** dẫn một bàn
+      ở phút **79** — và `79 = 94 − 15`, không `75`, vì trận dài **94** phút.
+    */
+    expect(KQ.soMau['AC-40.16']).toBe(1)
+    expect(KQ.soDo['AC-40.16:tongPhut']).toBe(94)
+    expect(KQ.soDo['AC-40.16:hieuSoVaoCuaSo']).toBe(-1)
+    /* `1` = khách — xem `soDo['AC-40.16:doiDan']`. */
+    expect(KQ.soDo['AC-40.16:doiDan']).toBe(1)
+    /*
+      📌 **Hai cửa sổ gần bằng nhau về số hàng: 954 và 955.** Đó là bằng chứng
+      rằng phép lấy cửa sổ **theo tỉ lệ hàng** không lệch — tệp không mang phút
+      của từng hàng, nên đây là thứ duy nhất nó cho.
+    */
+    expect(KQ.soDo['AC-40.16:soMocTruoc']).toBe(954)
+    expect(KQ.soDo['AC-40.16:soMocCuoi']).toBe(955)
+    expect(KQ.soDo['AC-40.16:lui']).toBeCloseTo(-1.3067, 3)
+  })
+})
+
+describe('bộ test NGƯỢC cho hai vế cuối (T835)', () => {
+  it('CA NGƯỢC — AC-40.4: khối ĐỨNG IM sau khi mất bóng ⇒ đúng một vi phạm', () => {
+    /*
+      `dich: 0` **cộng** `doiCho: false` ở mọi mốc cho một tệp mà **không ai dịch
+      một mét nào**, nên không hai người nào lại gần người cầm bóng mới **và**
+      tâm dọc khối không lùi — cả hai nhánh của AC đều trống. `MOC_SACH` đổi chủ
+      ở mốc thứ ba, nên mẫu có thật.
+
+      🐞 **`doiCho: false` là bắt buộc, và lý do đáng ghi:** phép hoán vị `y` của
+      `doiCho` đổi chỗ hai ô `j = 1` và `j = 2`, mà ô **12** — người cầm bóng của
+      đội khách trong tệp này — **chính là** `j = 1`. Nên để `doiCho` bật là cho
+      **người cầm bóng tự dịch**, và khi ấy đủ hai người của đội kia *"lại gần"*
+      anh ta mà không ai chạy một mét nào. Ca ngược đầu của tôi mắc đúng bẫy ấy
+      và báo `soEpLai = 1`.
+    */
+    const vp = dungMotCua(
+      tepSach(
+        MOC_SACH.map((m) => ({ ...m, dich: 0, doiCho: false })),
+      ),
+      'AC-40.4',
+    )
+    expect(vp.nguong).toBe(1)
+    expect(vp.ghiChu).toMatch(/không ép lại cũng không lùi khối/)
+  })
+
+  it('CA NGƯỢC — AC-40.16: đội dẫn mà khối KHÔNG lùi ⇒ đúng một vi phạm', () => {
+    /*
+      Tệp sạch có `thoi_luong_phut: 1` và `nhat_ky` rỗng, nên `hieuSoVaoCuaSo`
+      bằng `0` và vế này **không có mẫu** — đúng, một trận hoà không có đội dẫn.
+      Ca ngược vì thế phải **dựng** một trận đủ dài cùng một bàn thắng.
+    */
+    const goc = tepSach()
+    const tep: TepXuat = {
+      ...goc,
+      khoi_dau: { ...goc.khoi_dau, thoi_luong_phut: 30 },
+      nhat_ky: [
+        {
+          phut: '10:00',
+          loai: 'ban_thang',
+          doi: 'A',
+          cau_thu: 'A1',
+          x: null,
+          y: null,
+          ket_qua: null,
+          ghi_chu: null,
+        },
+      ],
+    }
+    const vp = dungMotCua(tep, 'AC-40.16')
+    expect(vp.nguong).toBe(3)
+    expect(vp.ghiChu).toMatch(/đội nha đang dẫn 1 ở phút 15/)
+  })
+
+  it('CA NGƯỢC — AC-40.16: trận HOÀ thì KHÔNG có mẫu, không có vi phạm', () => {
+    /*
+      ⚠️ Một vế **rỗng** và một vế **đạt** trả về cùng một `viPham` rỗng, nên
+      `soMau` là thứ duy nhất phân biệt. Ở đây `0` là **đúng**: AC nói *"VÀ một
+      đội đang dẫn"*, nên một trận hoà không phát biểu được mệnh đề nào.
+    */
+    const kq = doMucDich(tepSach())
+    expect(kq.soMau['AC-40.16']).toBe(0)
+    expect(kq.viPham.filter((v) => v.ve === 'AC-40.16')).toHaveLength(0)
+  })
+})
+
+describe('BẢNG SÁU CON SỐ CỦA US-40 trên 10 mã (T835)', () => {
+  /*
+    ❗❗ **Điều kiện ra của `T835` là *"sáu vế xanh"*, và BA trong sáu không
+    xanh — nên task này giao một BẢNG, không một dấu tích.**
+
+    Và điều kiện ra ấy còn một nửa không đạt được: nó viết *"AC-40.1 và AC-40.5
+    chuyển từ ❌ sang ✅"*. `AC-40.5` đã chuyển (T834). `AC-40.1` thì **không**,
+    và bảy giả thuyết đã bị phép đo bác — **R86**. Không hạ ngưỡng, không khai
+    đạt.
+
+    ⚠️ **AC-40.2 còn đi NGƯỢC chiều điều kiện ra:** `tasks.md` T835 viết
+    *"AC-40.2 và AC-40.3 đạt sẵn trước spec này, phép kiểm của chúng ở lại làm
+    dây bẫy chống hồi quy"*. Câu ấy **hết hạn** hai lần: `T823` đã bác nửa đầu
+    (AC-40.2 đo `8,52%`, chưa bao giờ đạt sẵn), rồi `T832` đưa nó lên `97,46%`
+    và `T834` đưa về `64,56%` để mua AC-40.5 — một đánh đổi người dùng chốt
+    (**R89**).
+
+    📊 **BA CÂU HỎI task này giao cho người dùng, không tự quyết:**
+
+    1. **AC-40.1** đứng ở `48,08%` so với ngưỡng `70%` — **R86**.
+    2. **AC-40.16** đạt theo **trung bình** (`4,14` m ≥ 3) và không đạt theo
+       **từng mẫu** (`5/9`) — **R88**. Cách đọc nào được gác?
+    3. **AC-40.4** đạt theo **cột mục đích** (`100%`) và không đạt theo **vị
+       trí** (`88,55%`). Cùng một hình với câu 2.
+  */
+  it('sáu con số, và BA trong sáu không xanh', () => {
+    let mauDoc = 0
+    let docTrongDai = 0
+    let ngangTrongDai = 0
+    let lanMatBong = 0
+    let coPhanUng = 0
+    let dauEp = 0
+    let dauLui = 0
+    let mau16 = 0
+    const rs: number[] = []
+    const chenhs: number[] = []
+    const luis: number[] = []
+    for (const ma of MA_TRAN_CO_DINH) {
+      const kq = doMucDich(dungTepXuat(cauHinhMau(ma)))
+      const n = kq.soMau['AC-40.1'] ?? 0
+      mauDoc += n
+      docTrongDai += (kq.soDo['AC-40.1:tiLeTrongDai'] ?? 0) * n
+      ngangTrongDai += (kq.soDo['AC-40.2:tiLeTrongDai'] ?? 0) * n
+      lanMatBong += kq.soDo['AC-40.4:soLanMatBong'] ?? 0
+      coPhanUng += kq.soDo['AC-40.4:coPhanUng'] ?? 0
+      dauEp += kq.soDo['AC-40.4:dauEpLai'] ?? 0
+      dauLui += kq.soDo['AC-40.4:dauLuiVe'] ?? 0
+      mau16 += kq.soMau['AC-40.16'] ?? 0
+      if ((kq.soMau['AC-40.16'] ?? 0) > 0) luis.push(kq.soDo['AC-40.16:lui']!)
+      for (const doi of ['nha', 'khach'] as const) {
+        rs.push(kq.soDo[`AC-40.3:r-${doi}`] ?? NaN)
+        chenhs.push(kq.soDo[`AC-40.5:chenh-${doi}`] ?? NaN)
+      }
+    }
+
+    /* ⚠️ CHỐNG RỖNG ở mức bảng. */
+    expect(mauDoc).toBe(18340)
+    expect(lanMatBong).toBe(812)
+    expect(mau16).toBe(9)
+    expect(luis).toHaveLength(9)
+
+    /*
+      | AC | đo được | ngưỡng | |
+      |---|---|---|---|
+      | AC-40.1 dải dọc trong 30–40 m | **48,08%** | ≥ 70% | ❌ **R86** |
+      | AC-40.2 dải ngang trong 35–45 m | **64,56%** | ≥ 70% | ❌ **R89** |
+      | AC-40.3 tương quan `r` | **0,8351–0,8916** | ≥ 0,6 | ✅ lề **0,235** |
+      | AC-40.4 phản ứng, đọc theo **vị trí** | **88,55%** | 100% | ❌ |
+      | AC-40.4 phản ứng, đọc theo **cột mục đích** | **100,00%** (814 dấu / 812 lần) | 100% | ✅ |
+      | AC-40.5 chênh dải ngang | **+6,04 m** (nhỏ nhất `5,18`) | ≥ 5 m | ✅ **20/20** |
+      | AC-40.16 lùi khối, **trung bình** | **+4,14 m** | ≥ 3 m | ✅ |
+      | AC-40.16 lùi khối, **từng mẫu** | **5/9** | 9/9 | ❌ **R88** |
+    */
+    expect(docTrongDai / mauDoc).toBeLessThan(TI_LE_MOC_TOI_THIEU)
+    expect(docTrongDai / mauDoc).toBeCloseTo(0.48075245, 7)
+
+    expect(ngangTrongDai / mauDoc).toBeLessThan(TI_LE_MOC_TOI_THIEU)
+    expect(ngangTrongDai / mauDoc).toBeCloseTo(0.64563795, 7)
+
+    for (const r of rs) expect(r).toBeGreaterThanOrEqual(TUONG_QUAN_TOI_THIEU)
+    expect(Math.min(...rs)).toBeCloseTo(0.8351, 3)
+
+    expect(coPhanUng / lanMatBong).toBeLessThan(1)
+    expect(coPhanUng).toBe(719)
+    /*
+      Cách đọc cột mục đích: mọi lần mất bóng **đều** có một trong hai dấu.
+
+      📌 **Tổng là 814, không 812 — và HAI cái lẻ ấy là thật, không một sai số.**
+      Cửa sổ `5` giây có thể **bắc qua biên chuỗi kế tiếp**, nơi vai được chia
+      lại; hai cửa sổ vì thế mang **cả hai** dấu (một hàng có ≥ 2 mã kèm, một
+      hàng khác có 0). Nên phép khẳng định đúng là *"ít nhất một dấu mỗi lần"*,
+      và con số `814` được ghim để hai cái lẻ ấy không trôi thành mười.
+    */
+    expect(dauEp + dauLui).toBeGreaterThanOrEqual(lanMatBong)
+    expect(dauEp + dauLui).toBe(814)
+
+    for (const c of chenhs) {
+      expect(c).toBeGreaterThanOrEqual(CHENH_NGANG_TOI_THIEU)
+    }
+    expect(Math.min(...chenhs)).toBeCloseTo(5.1757, 3)
+
+    const tbLui = luis.reduce((a, b) => a + b, 0) / luis.length
+    expect(tbLui).toBeGreaterThanOrEqual(LUI_TOI_THIEU_40_16)
+    expect(tbLui).toBeCloseTo(4.1445, 3)
+    /* Và từng mẫu thì KHÔNG — đúng 5 trên 9, xem R88. */
+    expect(luis.filter((l) => l >= LUI_TOI_THIEU_40_16)).toHaveLength(5)
   })
 })

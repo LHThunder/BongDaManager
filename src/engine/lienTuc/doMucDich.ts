@@ -94,7 +94,9 @@ export const CAC_VE_MUC_DICH = [
   'AC-40.1',
   'AC-40.2',
   'AC-40.3',
+  'AC-40.4',
   'AC-40.5',
+  'AC-40.16',
   'AC-41.1',
   'AC-41.3',
   'AC-41.4',
@@ -145,6 +147,37 @@ export const TI_LE_MOC_TOI_THIEU = 0.7
 
 /** AC-40.3: hệ số tương quan Pearson tối thiểu. */
 export const TUONG_QUAN_TOI_THIEU = 0.6
+
+/**
+ * AC-40.4: cửa sổ phản ứng sau khi mất bóng, **giây**.
+ *
+ * ❗ **Lấy biên TRÊN của dải `3–5` giây mà AC nêu, không trung điểm** — và đó là
+ * một lựa chọn của **phép đo**, khác lựa chọn của **engine**. AC nói đội ấy phải
+ * làm một trong hai việc *"trong 3–5 giây kế tiếp"*, tức `5` giây là **hạn**:
+ * một phản ứng xuất hiện ở giây thứ tư vẫn hợp lệ. Đo bằng cửa sổ `3` giây sẽ
+ * gọi một phản ứng hợp lệ là vi phạm. (`khoiDoiHinh.ts` chọn `4` cho **cơ chế**
+ * vì ở đó con số là **độ dài** của cửa sổ, không phải một hạn.)
+ */
+export const GIAY_CUA_SO_40_4 = 5
+
+/**
+ * Số **chỉ số mốc** của cửa sổ ấy.
+ *
+ * ⚠️ **Một chỉ số mốc là MỘT GIÂY ở phần thường, không nửa giây** — đo được trên
+ * mã[0]: chỉ số chạy `0 … 5.639` trên một trận **94** phút, tức `60` một phút.
+ * `BUOC_MOI_PHUT = 120` là số **bước tích phân**, không số mốc được ghi, và lẫn
+ * hai thứ ấy làm cửa sổ dài gấp đôi.
+ */
+export const MOC_CUA_SO_40_4 = GIAY_CUA_SO_40_4
+
+/** AC-40.4: *"ít nhất hai người giảm khoảng cách tới người cầm bóng mới"*. */
+export const SO_NGUOI_EP_LAI = 2
+
+/** AC-40.16: số phút cuối trận mà vế này đo. */
+export const SO_PHUT_CUOI_40_16 = 15
+
+/** AC-40.16: tâm dọc khối của đội dẫn phải lùi ít nhất bấy nhiêu mét. */
+export const LUI_TOI_THIEU_40_16 = 3
 
 /** AC-40.5: chênh dải ngang có bóng − không bóng, m. */
 export const CHENH_NGANG_TOI_THIEU = 5
@@ -442,9 +475,11 @@ function daiKhoi(
 ): {
   readonly doc: number
   readonly ngang: number
+  readonly tamDoc: number
   readonly tamNgang: number
   readonly trungDiemNgang: number
 } {
+  let tongX = 0
   let xMin = Infinity
   let xMax = -Infinity
   let yMin = Infinity
@@ -457,6 +492,7 @@ function daiKhoi(
     if (x > xMax) xMax = x
     if (y < yMin) yMin = y
     if (y > yMax) yMax = y
+    tongX += x
     tongY += y
   }
   /*
@@ -472,6 +508,8 @@ function daiKhoi(
   return {
     doc: xMax - xMin,
     ngang: yMax - yMin,
+    /* Tâm **dọc** — AC-40.4 và AC-40.16 đo nó, AC-40.3 thì không (T835). */
+    tamDoc: tongX / khoi.length,
     tamNgang: tongY / khoi.length,
     trungDiemNgang: (yMin + yMax) / 2,
   }
@@ -1446,6 +1484,218 @@ export function doMucDich(tep: TepXuat): KetQuaDoMucDich {
         TI_LE_DUNG_IM_TOI_DA,
         `${luotDungIm}/${luot} lượt dưới ${NGUONG_DUNG_YEN} m/s (${luotMoHo} lượt trong dải mờ ±${LE_TOC.toFixed(2)} m/s)`,
       )
+    }
+  }
+
+  /*
+    ====================================================================
+    AC-40.4 VÀ AC-40.16 — HAI VẾ CUỐI CỦA US-40, ĐO TRÊN CHÍNH TỆP (T835).
+    ====================================================================
+
+    ❗ **Hai vế này là hai vế DUY NHẤT của US-40 chưa có trong `CAC_VE_MUC_DICH`
+    trước task này**, và lý do đồ thị phụ thuộc: `T823` dựng bộ đo khi `T833` và
+    `T834` chưa tồn tại, nên không có hành vi nào để đo.
+
+    ⚠️ **Cả hai đọc THUẦN TỪ TỆP, kể cả tỉ số** — `nhat_ky` mang `'ban_thang'`
+    cùng `doi` và `phut`, nên tỉ số theo thời gian dựng lại được mà không nhập
+    một dòng trạng thái engine nào. Đó đúng là triết lý **AC-45.6**: *kiểm được
+    từ bên ngoài*.
+  */
+
+  /* ---- AC-40.4: phản ứng trong 5 giây sau khi mất bóng ---- */
+  let soLanMatBong = 0
+  let coPhanUng = 0
+  let soEpLai = 0
+  let soLuiVe = 0
+  let soCaHai = 0
+  /* Dấu hiệu trên CỘT MỤC ĐÍCH — nửa "đọc được trong dữ liệu trận" của AC. */
+  let dauEpLai = 0
+  let dauLuiVe = 0
+
+  for (let h = 1; h < hang.length; h += 1) {
+    const mat = doiCoBong[h - 1]
+    const duoc = doiCoBong[h]
+    if (mat === null || duoc === null || mat === duoc) continue
+
+    const r0 = hang[h]!
+    const moc0 = soTai(r0, 0)
+    /* Hàng cuối còn trong cửa sổ, và ô người cầm bóng mới đầu tiên thấy được. */
+    let hCuoi = h
+    let oGiuMoi = -1
+    for (let k = h; k < hang.length; k += 1) {
+      if (soTai(hang[k]!, 0) - moc0 > MOC_CUA_SO_40_4) break
+      hCuoi = k
+      if (oGiuMoi < 0) {
+        const g = nguoiGiu(hang[k]!)
+        if (g >= 0 && g < CHI_SO_TRONG_TAI) oGiuMoi = g
+      }
+    }
+    /*
+      ⚠️ **Không ai cầm bóng trong cả cửa sổ ⇒ KHÔNG VÀO MẪU**, không tính là vi
+      phạm. Mệnh đề *"ít nhất hai người giảm khoảng cách tới người cầm bóng
+      mới"* không có nghĩa khi chưa có người cầm bóng mới nào, và gọi nó là vi
+      phạm là đo một câu không phát biểu được.
+    */
+    if (oGiuMoi < 0 || hCuoi === h) continue
+
+    const rC = hang[hCuoi]!
+    soLanMatBong += 1
+    soMau['AC-40.4'] = (soMau['AC-40.4'] ?? 0) + 1
+
+    const gx0 = soTai(r0, oCua(cot, oGiuMoi, 'x'))
+    const gy0 = soTai(r0, oCua(cot, oGiuMoi, 'y'))
+    const gxC = soTai(rC, oCua(cot, oGiuMoi, 'x'))
+    const gyC = soTai(rC, oCua(cot, oGiuMoi, 'y'))
+
+    let soGanLai = 0
+    for (const i of khoiCua[mat]) {
+      const d0 = Math.hypot(
+        soTai(r0, oCua(cot, i, 'x')) - gx0,
+        soTai(r0, oCua(cot, i, 'y')) - gy0,
+      )
+      const dC = Math.hypot(
+        soTai(rC, oCua(cot, i, 'x')) - gxC,
+        soTai(rC, oCua(cot, i, 'y')) - gyC,
+      )
+      if (dC < d0 - LE_DAI) soGanLai += 1
+    }
+    const epLai = soGanLai >= SO_NGUOI_EP_LAI
+
+    const chieu = mat === 'nha' ? 1 : -1
+    const tam0 = daiKhoi(r0, cot, khoiCua[mat]).tamDoc
+    const tamC = daiKhoi(rC, cot, khoiCua[mat]).tamDoc
+    const luiVe = (tamC - tam0) * chieu < -LE_DAI
+
+    if (epLai) soEpLai += 1
+    if (luiVe) soLuiVe += 1
+    if (epLai && luiVe) soCaHai += 1
+    if (epLai || luiVe) coPhanUng += 1
+
+    /*
+      Nửa thứ hai của AC: việc đã chọn **đọc được** trong dữ liệu trận. Quét cột
+      mục đích của cả cửa sổ — `'ep-lai'` để lại ≥ 2 ô mang `kem-nguoi`,
+      `'lui-ve'` để lại **0** ô mang nó (T833, **D192**).
+    */
+    let thayEp = false
+    let thayLui = false
+    for (let k = h; k <= hCuoi; k += 1) {
+      let kem = 0
+      for (const i of bc.moiONguoi) {
+        if ((i < SO_O_MOI_BEN ? 'nha' : 'khach') !== mat) continue
+        if (mdTai(hang[k]!, i) === MA_KEM) kem += 1
+      }
+      if (kem >= SO_NGUOI_EP_LAI) thayEp = true
+      if (kem === 0) thayLui = true
+    }
+    if (thayEp) dauEpLai += 1
+    if (thayLui) dauLuiVe += 1
+  }
+
+  if (soLanMatBong > 0) {
+    const tiLe = coPhanUng / soLanMatBong
+    soDo['AC-40.4:soLanMatBong'] = soLanMatBong
+    soDo['AC-40.4:coPhanUng'] = coPhanUng
+    soDo['AC-40.4:tiLeCoPhanUng'] = tiLe
+    soDo['AC-40.4:soEpLai'] = soEpLai
+    soDo['AC-40.4:soLuiVe'] = soLuiVe
+    soDo['AC-40.4:soCaHai'] = soCaHai
+    soDo['AC-40.4:dauEpLai'] = dauEpLai
+    soDo['AC-40.4:dauLuiVe'] = dauLuiVe
+    /*
+      ⚠️ **Ngưỡng là `1` — AC nói PHẢI, không nói "ở ít nhất bao nhiêu phần
+      trăm".** Mọi lần mất bóng phải có một trong hai việc; một lần không có là
+      một vi phạm, và `them` báo đúng tỉ lệ ấy.
+    */
+    if (coPhanUng < soLanMatBong) {
+      them(
+        'AC-40.4',
+        tiLe,
+        1,
+        `${soLanMatBong - coPhanUng}/${soLanMatBong} lần mất bóng không ép lại cũng không lùi khối trong ${GIAY_CUA_SO_40_4} giây (ép lại ${soEpLai}, lùi về ${soLuiVe}, cả hai ${soCaHai}); dấu trên cột mục đích: ép lại ${dauEpLai}, lùi về ${dauLuiVe}`,
+      )
+    }
+  }
+
+  /* ---- AC-40.16: đội đang dẫn lùi khối ở 15 phút cuối ---- */
+  const tongPhut = tep.khoi_dau.thoi_luong_phut
+  /** Hiệu số bàn thắng của **đội nhà** sau phút `p`, dựng từ `nhat_ky`. */
+  const hieuSoSauPhut = (p: number): number => {
+    let hs = 0
+    for (const d of tep.nhat_ky) {
+      if (d.loai !== 'ban_thang') continue
+      const phut = Number.parseInt(d.phut.slice(0, 2), 10)
+      if (!Number.isFinite(phut) || phut > p) continue
+      hs += d.doi === 'A' ? 1 : -1
+    }
+    return hs
+  }
+  const bienCuoi = tongPhut - SO_PHUT_CUOI_40_16
+  const hieuVaoCuaSo = hieuSoSauPhut(bienCuoi)
+  soDo['AC-40.16:tongPhut'] = tongPhut
+  soDo['AC-40.16:hieuSoVaoCuaSo'] = hieuVaoCuaSo
+
+  if (hieuVaoCuaSo !== 0) {
+    const doiDan: Doi = hieuVaoCuaSo > 0 ? 'nha' : 'khach'
+    const chieu = doiDan === 'nha' ? 1 : -1
+    let tongCuoi = 0
+    let nCuoi = 0
+    let tongTruoc = 0
+    let nTruoc = 0
+    /*
+      ❗❗ **CỬA SỔ LẤY THEO TỈ LỆ HÀNG, không theo chỉ số mốc — và lý do là một
+      phép đo bác cách kia.**
+
+      🐞 Bản đầu tính phút bằng `floor(chiSoMoc / BUOC_MOI_PHUT) + 1`. Đo trên
+      mã[0]: `thoi_luong_phut = 94`, nhưng chỉ số mốc chạy `0 … 5.639` trên
+      **5.980** hàng — tức có hàng **trùng** chỉ số, và `5.639 / 120` cho phút
+      lớn nhất là **47**, đúng một nửa. Cả hai cửa sổ vì thế **rỗng**, và vế này
+      báo `soMau = 0` — một vế rỗng, không một vế đạt.
+
+      ⚠️ **Tệp KHÔNG mang phút của từng hàng.** Khối mỏng có `1 + 4 + 25×3 + 22`
+      cột và không cột nào là phút; `nhat_ky` có phút nhưng không gióng theo
+      hàng. Thứ duy nhất tệp cho là `thoi_luong_phut` cùng **thứ tự** hàng, nên
+      cửa sổ được lấy theo **tỉ lệ hàng**.
+
+      📌 **Sai số, nói ra chứ không che:** phép này đúng nếu số hàng mỗi phút
+      **đều nhau**. Chúng không đều hẳn — cửa sổ dày của `T731` ghi mốc sát hơn —
+      nên biên cửa sổ lệch nhiều nhất bằng số hàng của **một** phút, tức
+      `≈ 1/94` của trận. Trên một cửa sổ **15 phút** đó là dưới **0,5%**, và
+      `soDo` báo cả hai số hàng để người đọc thấy chúng gần nhau.
+    */
+    const hBienCuoi = Math.floor((hang.length * bienCuoi) / tongPhut)
+    const hBienTruoc = Math.floor(
+      (hang.length * (bienCuoi - SO_PHUT_CUOI_40_16)) / tongPhut,
+    )
+    for (let h = 0; h < hang.length; h += 1) {
+      const r = hang[h]!
+      const t = daiKhoi(r, cot, khoiCua[doiDan]).tamDoc
+      if (h >= hBienCuoi) {
+        tongCuoi += t
+        nCuoi += 1
+      } else if (h >= hBienTruoc) {
+        tongTruoc += t
+        nTruoc += 1
+      }
+    }
+    if (nCuoi > 0 && nTruoc > 0) {
+      soMau['AC-40.16'] = (soMau['AC-40.16'] ?? 0) + 1
+      const tbCuoi = tongCuoi / nCuoi
+      const tbTruoc = tongTruoc / nTruoc
+      const lui = (tbTruoc - tbCuoi) * chieu
+      soDo['AC-40.16:doiDan'] = doiDan === 'nha' ? 0 : 1
+      soDo['AC-40.16:soMocCuoi'] = nCuoi
+      soDo['AC-40.16:soMocTruoc'] = nTruoc
+      soDo['AC-40.16:tamDocCuoi'] = tbCuoi
+      soDo['AC-40.16:tamDocTruoc'] = tbTruoc
+      soDo['AC-40.16:lui'] = lui
+      if (lui < LUI_TOI_THIEU_40_16) {
+        them(
+          'AC-40.16',
+          lui,
+          LUI_TOI_THIEU_40_16,
+          `đội ${doiDan} đang dẫn ${Math.abs(hieuVaoCuaSo)} ở phút ${bienCuoi}, tâm dọc khối lùi ${lui.toFixed(3)} m giữa hai cửa sổ ${SO_PHUT_CUOI_40_16} phút (${nTruoc} → ${nCuoi} mốc)`,
+        )
+      }
     }
   }
 

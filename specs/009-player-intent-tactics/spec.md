@@ -233,8 +233,14 @@ chọn có ảnh hưởng tới những gì đang diễn ra**.
       > `kem-nguoi` (**50.560**).
       > ⚠️ **Và nó ĐỐI NHAU theo cấu trúc với AC-41.14**, vế đòi có người kèm ở ≥ 90% số
       > mốc: mỗi cửa sổ `'lui-ve'` là một quãng **không ai kèm**, hợp lệ theo AC này và vi
-      > phạm theo AC kia. **9.780** mốc như thế trên 10 mã. Đây là một mâu thuẫn của **spec**,
+      > phạm theo AC kia. **9.774** mốc như thế trên 10 mã. Đây là một mâu thuẫn của **spec**,
       > không của mã, và nó cần người dùng chọn ngưỡng nào nhường.
+      > ⏳ **T835 đo nó trên tệp, và HAI CÁCH ĐỌC cho hai kết luận:** theo **cột mục đích**
+      > `100%` (814 dấu trên 812 lần mất bóng) — engine **luôn** chọn một trong hai; theo
+      > **vị trí**, tức mệnh đề mà AC viết trong ngoặc, **88,55%** (719/812). Thứ không luôn
+      > kịp trong 5 giây là **hệ quả vị trí**: một đội chọn *lùi về* ở mốc mà quả bóng vừa đi
+      > về phía sân đối phương thì tâm dọc khối của họ **dâng** theo bóng. Cách đọc nào được
+      > gác là việc của người dùng — cùng hình với AC-41.4 và AC-41.15.
 - [x] AC-40.5 — KHI đội đang có bóng THÌ khoảng cách **ngang sân** của mười người ngoài thủ môn
       PHẢI **lớn hơn** so với khi chính đội ấy không có bóng, đo trung bình trên cả trận, chênh
       lệch PHẢI **từ 5 m trở lên**.
